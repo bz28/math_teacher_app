@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { SubmissionsInboxRow } from "@/lib/api";
+import { FlagPills } from "@/components/school/teacher/_pieces/flag-pills";
 import { StatusPill } from "@/components/school/teacher/_pieces/status-pill";
 import { sectionCounts } from "../_lib/section-counts";
 
@@ -62,9 +63,11 @@ export function SectionReviewBand({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {r.flagged > 0 && (
-                  <StatusPill tone="red" icon="⚑" label={`${r.flagged} flagged`} />
-                )}
+                <FlagPills
+                  worthALook={r.worth_a_look}
+                  photoProblems={r.photo_problems}
+                  tooLong={r.too_long}
+                />
                 {toApprove > 0 && <StatusPill tone="amber" label={`${toApprove} to approve`} />}
                 {toPublish > 0 && <StatusPill tone="info" label={`${toPublish} to publish`} />}
               </div>
