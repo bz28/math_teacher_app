@@ -9,6 +9,7 @@ from sqlalchemy import Integer, and_, case, func, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.flagged import flagged_case
 from api.core.late_policy import section_due_column
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_teacher
@@ -22,7 +23,7 @@ from api.models.integrity_check import IntegrityCheckSubmission
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
-from api.routes.teacher_courses import flagged_case, get_teacher_course
+from api.routes.teacher_courses import get_teacher_course
 
 router = APIRouter()
 
