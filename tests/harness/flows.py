@@ -54,6 +54,7 @@ from tests.harness.flows_homework import (
 )
 from tests.harness.flows_review import review_integrity_flow, review_page_flow
 from tests.harness.flows_student_history import student_history_flow
+from tests.harness.flows_course_nav import course_nav_flow
 from tests.harness.seed import (
     WORKSHOP_FLOW_FIGURE,
     Seed,
@@ -604,9 +605,10 @@ _FLOWS = (
     _retake_photos_flow, _reopen_resubmit_flow,
     _join_class_flow, _submit_homework_flow, _grade_publish_flow,
     _workshop_steps_flow, review_page_flow, student_history_flow, review_integrity_flow,
-    generation_survives_leaving_flow, generation_key_keeps_every_job_flow, create_homework_flow,
-    add_from_bank_flow, add_from_bank_on_homework_flow, duplicate_homework_flow,
-    change_section_due_date_flow, inline_due_then_dialog_flow,
+    generation_survives_leaving_flow, generation_key_keeps_every_job_flow,
+    create_homework_flow, add_from_bank_flow, add_from_bank_on_homework_flow,
+    duplicate_homework_flow, change_section_due_date_flow, inline_due_then_dialog_flow,
+    course_nav_flow,
 )
 
 

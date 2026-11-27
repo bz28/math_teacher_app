@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
+import { courseTabHref } from "./_lib/course-tab-href";
 import { useRouter } from "next/navigation";
 import { teacher, type BankItem } from "@/lib/api";
 import { pointsRange } from "@/lib/points";
@@ -66,13 +67,8 @@ export default function HomeworkDetailPage({
   const [hw, setHw] = useState<HomeworkDetail | null>(null);
   const [showDueDates, setShowDueDates] = useState(false);
   const [loading, setLoading] = useState(true);
-  // Back link points at whichever tab the assignment came from — HW
-  // for type=homework, Practice for type=practice. Falls back to HW
-  // while the assignment is still loading (matches prior behavior).
-  const backHref =
-    `/school/teacher/courses/${courseId}?tab=${
-      hw?.type === "practice" ? "practice" : "homework"
-    }`;
+  // Back up to whichever tab the assignment is listed on.
+  const backHref = courseTabHref(courseId, hw?.type);
   const goBack = () => router.push(backHref);
   const [editingProblems, setEditingProblems] = useState(false);
   // Soft confirm on Publish, for things that are usually mistakes but
