@@ -37,7 +37,7 @@ def test_flow_names_cover_all_journeys() -> None:
         "workshop_steps", "student_insights", "confirm_reading", "retake_photos",
         "reopen_resubmit", "student_history", "review_page", "review_integrity",
         "generation_survives_leaving", "generation_key_keeps_every_job", "create_homework",
-        "add_from_bank", "add_from_bank_on_homework",
+        "add_from_bank", "add_from_bank_on_homework", "duplicate_homework",
     } <= set(names)
     assert len(names) == len(set(names))  # no dup selectors
 
