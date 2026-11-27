@@ -44,7 +44,7 @@ from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 from tests.harness.browser import HarnessBrowser
 from tests.harness.flow_result import FLOW_TIMEOUT_MS as _TIMEOUT_MS
 from tests.harness.flow_result import FlowResult
-from tests.harness.flows_due_dates import change_section_due_date_flow
+from tests.harness.flows_due_dates import change_section_due_date_flow, inline_due_then_dialog_flow
 from tests.harness.flows_generation import generation_key_keeps_every_job_flow, generation_survives_leaving_flow
 from tests.harness.flows_homework import (
     add_from_bank_flow,
@@ -606,7 +606,7 @@ _FLOWS = (
     _workshop_steps_flow, review_page_flow, student_history_flow, review_integrity_flow,
     generation_survives_leaving_flow, generation_key_keeps_every_job_flow, create_homework_flow,
     add_from_bank_flow, add_from_bank_on_homework_flow, duplicate_homework_flow,
-    change_section_due_date_flow,
+    change_section_due_date_flow, inline_due_then_dialog_flow,
 )
 
 

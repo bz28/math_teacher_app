@@ -9,6 +9,7 @@ from sqlalchemy import Integer, and_, case, func, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.late_policy import section_due_column
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_teacher
 from api.models.assignment import (
@@ -54,7 +55,8 @@ async def submissions_inbox(
         select(
             Assignment.id,
             Assignment.title,
-            Assignment.due_at,
+            # Each row is one section: its own date.
+            section_due_column(),
             Section.id,
             Section.name,
         )
@@ -66,7 +68,7 @@ async def submissions_inbox(
             Assignment.type == "homework",
             Assignment.status == "published",
         )
-        .order_by(Assignment.due_at.asc().nullslast(), Assignment.created_at.desc())
+        .order_by(section_due_column().asc().nullslast(), Assignment.created_at.desc())
     )).all()
     if not pairs:
         return {"rows": []}
