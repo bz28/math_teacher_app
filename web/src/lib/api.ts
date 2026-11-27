@@ -16,6 +16,7 @@ import type { DraftState } from "./student-history.ts";
 type Schemas = components["schemas"];
 export type StudentContext = Schemas["StudentContext"];
 export type DraftHomework = Schemas["DraftHomework"];
+export type Drafts = Schemas["Drafts"];
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/v1";
 const DEFAULT_TIMEOUT = 15_000;
@@ -1947,7 +1948,7 @@ export const teacher = {
   /** The teacher's draft homework, most recently edited first (a few;
    *  `total` counts them all). Home's "Drafts in progress". */
   drafts() {
-    return apiFetch<Schemas["Drafts"]>("/teacher/drafts");
+    return apiFetch<Drafts>("/teacher/drafts");
   },
   /** Grades tab roster — one row per (student × section). Only
    *  counts HWs that are published, assigned, and past due. */
