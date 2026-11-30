@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { PracticedSection } from "@/lib/api";
-import { practicedGroups, type StudentGroup } from "../_lib/practiced-groups";
+import { chipClass, practicedGroups, type StudentGroup } from "../_lib/practiced-groups";
 
 /**
  * Who has practiced a published set, per period: "11 of 25 in Period 1
@@ -78,11 +78,7 @@ function GroupRow({ sectionId, group }: { sectionId: string; group: StudentGroup
           {group.students.map((st) => (
             <li
               key={st.id}
-              className={
-                group.muted
-                  ? "rounded-[--radius-pill] border border-dashed border-border-light px-2.5 py-0.5 text-[12px] font-medium text-text-muted"
-                  : "rounded-[--radius-pill] border border-border-light bg-bg-subtle px-2.5 py-0.5 text-[12px] font-medium text-text-secondary"
-              }
+              className={chipClass(group.muted)}
             >
               {st.name}
             </li>

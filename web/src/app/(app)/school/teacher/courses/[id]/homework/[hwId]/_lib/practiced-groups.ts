@@ -32,3 +32,11 @@ export function practicedGroups(section: {
   ];
   return groups.filter((g) => g.students.length > 0);
 }
+
+const CHIP = "rounded-[--radius-pill] border px-2.5 py-0.5 text-[12px] font-medium text-text-secondary";
+
+/** A student chip's classes. Muted is a dashed outline with no fill; the
+ *  text stays text-secondary, since text-muted fails AA at 12px. */
+export function chipClass(muted: boolean): string {
+  return muted ? `${CHIP} border-dashed border-border` : `${CHIP} border-border-light bg-bg-subtle`;
+}

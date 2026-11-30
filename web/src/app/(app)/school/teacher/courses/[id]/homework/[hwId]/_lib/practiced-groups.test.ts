@@ -3,7 +3,7 @@
 //   this path treats [id] as a glob and runs nothing)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { practicedGroups } from "./practiced-groups.ts";
+import { chipClass, practicedGroups } from "./practiced-groups.ts";
 
 const st = (name: string) => ({ id: name.toLowerCase(), name });
 const did = ["Ana", "Ben", "Cal"].map(st);
@@ -42,4 +42,13 @@ test("nobody practiced: only Not yet, open", () => {
 
 test("a period with no students has no groups", () => {
   assert.deepEqual(practicedGroups({ practiced_students: [], not_yet: [] }), []);
+});
+
+test("muted chips differ by a dashed outline, never by AA-failing text", () => {
+  assert.match(chipClass(true), /\bborder-dashed\b/);
+  assert.doesNotMatch(chipClass(false), /\bborder-dashed\b/);
+  for (const muted of [true, false]) {
+    assert.match(chipClass(muted), /\btext-text-secondary\b/);
+    assert.doesNotMatch(chipClass(muted), /\btext-text-muted\b/);
+  }
 });
