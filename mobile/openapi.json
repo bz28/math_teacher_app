@@ -2582,6 +2582,19 @@
         "title": "EntitlementsResponse",
         "type": "object"
       },
+      "EraseSchoolRequest": {
+        "properties": {
+          "confirm_name": {
+            "title": "Confirm Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm_name"
+        ],
+        "title": "EraseSchoolRequest",
+        "type": "object"
+      },
       "ExtractionFinalAnswerOut": {
         "additionalProperties": true,
         "description": "One per-problem final answer Vision read off the page.",
@@ -10920,6 +10933,131 @@
           }
         ],
         "summary": "Update School",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/schools/{school_id}/erase": {
+      "post": {
+        "description": "Permanently delete every account and all coursework in the school,\nfor a district's deletion request or contract end. Returns the\ndeletion record to send the district (api/core/school_data.py).",
+        "operationId": "erase_school_data_v1_admin_schools__school_id__erase_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EraseSchoolRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Erase School Data V1 Admin Schools  School Id  Erase Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Erase School Data",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/schools/{school_id}/export": {
+      "get": {
+        "description": "A ZIP of the school's student data, or one student's\n(api/core/school_data.py). Recorded in the activity log.",
+        "operationId": "export_school_data_v1_admin_schools__school_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "School Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export School Data",
         "tags": [
           "admin"
         ]
