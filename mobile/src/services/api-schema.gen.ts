@@ -452,6 +452,49 @@ export interface paths {
         patch: operations["update_school_v1_admin_schools__school_id__patch"];
         trace?: never;
     };
+    "/v1/admin/schools/{school_id}/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erase School Data
+         * @description Permanently delete every account and all coursework in the school,
+         *     for a district's deletion request or contract end. Returns the
+         *     deletion record to send the district (api/core/school_data.py).
+         */
+        post: operations["erase_school_data_v1_admin_schools__school_id__erase_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/schools/{school_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export School Data
+         * @description A ZIP of the school's student data, or one student's
+         *     (api/core/school_data.py). Recorded in the activity log.
+         */
+        get: operations["export_school_data_v1_admin_schools__school_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/schools/{school_id}/invite": {
         parameters: {
             query?: never;
@@ -5186,6 +5229,11 @@ export interface components {
             /** Subscription Tier */
             subscription_tier: string;
         };
+        /** EraseSchoolRequest */
+        EraseSchoolRequest: {
+            /** Confirm Name */
+            confirm_name: string;
+        };
         /**
          * ExtractionFinalAnswerOut
          * @description One per-problem final answer Vision read off the page.
@@ -8405,6 +8453,76 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erase_school_data_v1_admin_schools__school_id__erase_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EraseSchoolRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_school_data_v1_admin_schools__school_id__export_get: {
+        parameters: {
+            query?: {
+                student_id?: string | null;
+            };
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

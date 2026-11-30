@@ -569,6 +569,12 @@ export const api = {
   updateSchool: (id: string, body: UpdateSchoolBody) => mutate<{ status: string }>(`/admin/schools/${id}`, "PATCH", body),
   inviteTeacher: (schoolId: string, email: string) =>
     mutate<{ status: string; invite_url: string }>(`/admin/schools/${schoolId}/invite`, "POST", { email }),
+  /** ZIP of a school's student data, or one student's (district request). */
+  exportSchoolData: (id: string, studentId?: string) =>
+    download(`/admin/schools/${id}/export`, studentId ? { student_id: studentId } : undefined),
+  /** Contract-end erase: permanent. Needs the school's exact name. */
+  eraseSchoolData: (id: string, confirmName: string) =>
+    mutate<SchoolErasureRecord>(`/admin/schools/${id}/erase`, "POST", { confirm_name: confirmName }),
   deleteSchool: (id: string) =>
     mutate<{ status: string; teachers_unlinked: number; invites_deleted: number }>(`/admin/schools/${id}`, "DELETE"),
   cancelInvite: (schoolId: string, inviteId: string) =>
@@ -987,6 +993,23 @@ export interface CreateSchoolBody {
   city?: string;
   state?: string;
   notes?: string;
+}
+
+/** What erasing a school removed: the record sent to the district. */
+export interface SchoolErasureRecord {
+  school: string;
+  school_id: string;
+  erased_at: string;
+  erased_by: string;
+  students_deleted: number;
+  teachers_deleted: number;
+  courses_deleted: number;
+  submissions_deleted: number;
+  earlier_attempts_deleted: number;
+  teacher_reports_deleted: number;
+  photos_deleted: number;
+  ai_log_entries_scrubbed: number;
+  statement: string;
 }
 
 export interface UpdateSchoolBody {
