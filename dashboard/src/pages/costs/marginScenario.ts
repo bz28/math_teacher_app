@@ -17,7 +17,7 @@ import { ALL_SCHOOLS } from "../../lib/urlScope.ts";
 export const STAGES: Stage[] = ["vision", "grading", "integrity", "generation", "tutoring"];
 
 /** The operator's own assumptions: nothing in the data says what these are. */
-export const ASSUMED = {
+const ASSUMED = {
   enrollment: 92,
   studentsPerClass: 24,
   subjects: 1,

@@ -94,11 +94,6 @@ export function isAtRisk({ lastActiveAt, failedCalls = 0 }: RiskInput): boolean 
   return d > STALE_AFTER_DAYS;
 }
 
-/** Healthy = active and not throwing failed AI calls. */
-export function isHealthy({ lastActiveAt, failedCalls = 0 }: RiskInput): boolean {
-  return failedCalls === 0 && activityStatus(lastActiveAt) === "active";
-}
-
 /**
  * Human window label for a cost/metric figure, from an hours value.
  * Cost must never be shown without one of these next to it.

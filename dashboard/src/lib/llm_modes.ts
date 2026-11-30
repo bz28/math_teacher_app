@@ -74,18 +74,3 @@ export function bucketFor(fnName: string): string {
   return "Other";
 }
 
-// Per-function color palette. Hues picked so deutan/protan-confusable
-// pairs don't sit on adjacent stack-bar segments — the integrity pair
-// uses indigo + magenta rather than the more obvious indigo + violet.
-export const FUNCTION_COLORS: Record<string, string> = {
-  [LLM_MODES.IMAGE_EXTRACT]: "#0ea5e9",
-  [LLM_MODES.INTEGRITY_EXTRACT]: "#22d3ee",
-  [LLM_MODES.BANK_EXTRACT]: "#06b6d4",
-  [LLM_MODES.AI_GRADING]: "#10b981",
-  [LLM_MODES.INTEGRITY_AGENT]: "#6366f1",
-  [LLM_MODES.INTEGRITY_ANSWER_EQUIVALENCE]: "#ec4899",
-};
-
-export function colorForFunction(fnName: string): string {
-  return FUNCTION_COLORS[fnName] ?? "#94a3b8";
-}

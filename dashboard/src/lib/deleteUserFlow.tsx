@@ -45,7 +45,7 @@ function countLine(n: number, one: string, many: string): string {
 }
 
 /** True when deleting this account destroys something. */
-export function hasImpact(i: UserDeleteImpact): boolean {
+function hasImpact(i: UserDeleteImpact): boolean {
   return (
     i.assignments_destroyed > 0 ||
     i.submissions_destroyed > 0 ||
