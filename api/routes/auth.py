@@ -25,6 +25,7 @@ from api.core.auth import (
     rotate_refresh_token,
     verify_password,
 )
+from api.core.deidentify import erase_user_content
 from api.core.email import send_email
 from api.core.entitlements import (
     FREE_DAILY_CHAT_LIMIT,
@@ -809,9 +810,8 @@ async def delete_account(
                 detail="You have active courses. Please delete or transfer them before deleting your account.",
             )
 
-    # Anonymize analytics: set user_id = NULL on sessions and llm_calls
-    await db.execute(update(Session).where(Session.user_id == user.id).values(user_id=None))
-    await db.execute(update(LLMCall).where(LLMCall.user_id == user.id).values(user_id=None))
+    # Tutoring chats go; the AI call log is de-identified (see api/core/deidentify.py).
+    await erase_user_content(db, user)
 
     # Hard delete PII and user-specific data
     await db.execute(delete(WorkSubmission).where(WorkSubmission.user_id == user.id))
