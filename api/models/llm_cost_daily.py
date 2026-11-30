@@ -29,10 +29,17 @@ class LLMCostDaily(Base):
         UUID(as_uuid=True), ForeignKey("schools.id", ondelete="SET NULL"),
         nullable=True, index=True,
     )
-    # The teacher the calls count for: the teacher who made them, else the
-    # teacher who set the homework they ran on. Null when neither. SET NULL
-    # on delete, so an erased teacher leaves only an unattributed cost.
+    # The two teachers a call counts for, as the raw log's whose-call rule
+    # (api/core/llm_attribution.call_owners) credits them: the teacher who
+    # made the calls, and the teacher who set the homework they ran on. A
+    # co-teacher regrading counts for both; one teacher on their own
+    # homework, once. SET NULL on delete, so an erased teacher leaves only
+    # an unattributed cost.
     teacher_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+    homework_teacher_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True, index=True,
     )

@@ -173,7 +173,7 @@ async def call_summary(db: AsyncSession, conds: list[Any]) -> dict[str, Any]:
     failures = (await db.execute(
         select(
             LLMCall.id, LLMCall.function, LLMCall.model, LLMCall.created_at,
-            LLMCall.latency_ms, LLMCall.retry_count, LLMCall.submission_id,
+            LLMCall.latency_ms, LLMCall.retry_count, LLMCall.submission_id, LLMCall.deidentified_at,
             LLMCall.output_text,
         )
         .where(*conds, LLMCall.success.is_(False))
@@ -204,7 +204,7 @@ async def call_summary(db: AsyncSession, conds: list[Any]) -> dict[str, Any]:
                 "retry_count": f.retry_count,
                 "submission_id": str(f.submission_id) if f.submission_id else None,
                 "deleted_submission": is_deleted_submission_call(
-                    f.function, f.submission_id, f.created_at,
+                    f.function, f.submission_id, f.created_at, f.deidentified_at,
                 ),
                 # Failed calls store the error in output_text.
                 "error": (f.output_text or "")[:300] or None,
@@ -511,7 +511,7 @@ async def llm_calls(
                 # A submission-pipeline call whose submission was deleted.
                 # Still the student's (user_id) — labelled, never re-homed.
                 "deleted_submission": is_deleted_submission_call(
-                    c.function, c.submission_id, c.created_at,
+                    c.function, c.submission_id, c.created_at, c.deidentified_at,
                 ),
                 "metadata": c.call_metadata,
                 # The ID of the system prompt this call sent, not its

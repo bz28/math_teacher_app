@@ -294,15 +294,17 @@ async def test_bad_ids_are_400(client: AsyncClient, world: dict[str, Any]) -> No
 def test_deleted_submission_label_covers_the_whole_pipeline_since_stamping() -> None:
     after = SUBMISSION_STAMPED_SINCE + timedelta(days=1)
     # Graph feedback runs inside the grading pass on one submission.
-    assert is_deleted_submission_call(LLMMode.GRAPH_FEEDBACK, None, after)
-    assert is_deleted_submission_call(LLMMode.AI_GRADING, None, after)
+    assert is_deleted_submission_call(LLMMode.GRAPH_FEEDBACK, None, after, None)
+    assert is_deleted_submission_call(LLMMode.AI_GRADING, None, after, None)
     # Before the pipeline stamped submission_id the NULL means "never
     # recorded", not "deleted".
     before = SUBMISSION_STAMPED_SINCE - timedelta(days=1)
-    assert not is_deleted_submission_call(LLMMode.AI_GRADING, None, before)
+    assert not is_deleted_submission_call(LLMMode.AI_GRADING, None, before, None)
     # Not a pipeline call, or a call that still has its submission.
-    assert not is_deleted_submission_call("generate_questions", None, after)
-    assert not is_deleted_submission_call(LLMMode.AI_GRADING, uuid.uuid4(), after)
+    assert not is_deleted_submission_call("generate_questions", None, after, None)
+    assert not is_deleted_submission_call(LLMMode.AI_GRADING, uuid.uuid4(), after, None)
+    # The 60-day strip clears submission_id; that isn't a deleted submission.
+    assert not is_deleted_submission_call(LLMMode.AI_GRADING, None, after, after)
 
 
 async def test_owners_in_keeps_only_those_owners(world: dict[str, Any]) -> None:
@@ -355,13 +357,17 @@ async def test_sql_and_row_forms_of_deleted_submission_agree(world: dict[str, An
             _call(function=LLMMode.GRAPH_FEEDBACK, user_id=sam, submission_id=None, cost_usd=0.1),
             _call(function=LLMMode.AI_GRADING, user_id=sam, submission_id=None, cost_usd=0.1,
                   created_at=SUBMISSION_STAMPED_SINCE - timedelta(days=3)),
+            # Stripped at 60 days: no submission_id, but nothing was deleted.
+            _call(function=LLMMode.AI_GRADING, submission_id=None, cost_usd=0.1,
+                  deidentified_at=datetime.now(UTC)),
         ])
         await s.commit()
         rows = (await s.execute(
-            select(LLMCall.id, LLMCall.function, LLMCall.submission_id, LLMCall.created_at)
+            select(LLMCall.id, LLMCall.function, LLMCall.submission_id, LLMCall.created_at,
+                   LLMCall.deidentified_at)
         )).all()
         by_row = {r.id for r in rows if is_deleted_submission_call(
-            r.function, r.submission_id, r.created_at,
+            r.function, r.submission_id, r.created_at, r.deidentified_at,
         )}
         by_sql = set((await s.execute(
             select(LLMCall.id).where(deleted_submission_calls())

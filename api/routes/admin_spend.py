@@ -31,7 +31,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import DateTime, cast, exists, func, literal, select, union_all
+from sqlalchemy import DateTime, cast, exists, false, func, literal, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.selectable import Subquery
 
@@ -120,10 +120,22 @@ class SpendFacts:
         """The scope's conditions on llm_calls, rolled-up days left out."""
         return _raw_conds(self.scope, self.raw_from)
 
+    def rolled(self) -> list[Any]:
+        """The scope's conditions on the rollup, up to `raw_from`."""
+        return _rolled_conds(self.scope, self.raw_from)
+
 
 def _raw_conds(scope: SpendScope, raw_from: datetime | None) -> list[Any]:
     after = [] if raw_from is None else [LLMCall.created_at >= raw_from]
     return [*scope.raw(), *after]
+
+
+def _rolled_conds(scope: SpendScope, raw_from: datetime | None) -> list[Any]:
+    # Bounded by the watermark read once per request, so days the daily job
+    # rolls up mid-request stay on the raw side instead of counting twice.
+    if raw_from is None:
+        return [false()]
+    return [*scope.rolled(), LLMCostDaily.day < raw_from.date()]
 
 
 async def spend_facts(db: AsyncSession, scope: SpendScope) -> SpendFacts:
@@ -136,7 +148,7 @@ async def spend_facts(db: AsyncSession, scope: SpendScope) -> SpendFacts:
     rolled = select(
         _rolled_at().label("at"), LLMCostDaily.school_id, LLMCostDaily.function,
         LLMCostDaily.model, LLMCostDaily.call_count, LLMCostDaily.cost_usd,
-    ).where(*scope.rolled())
+    ).where(*_rolled_conds(scope, raw_from))
     return SpendFacts(scope, raw_from, union_all(raw, rolled).subquery("spend_facts"))
 
 
@@ -307,7 +319,9 @@ async def _breakdown(
     graded homework counts for the student AND their teacher. So those
     rows don't sum to the total, and the remainder (calls tied to no
     teacher, or no student) is its own row rather than silently dropped.
-    Rolled-up days count for the teacher stored on them and for no student.
+    Rolled-up days count for the two teachers stored on them (the one who
+    made the calls and the one who set the homework, once if the same) and
+    for no student.
     """
     f = facts.rows
     in_window = window.covers(f.c.at)
@@ -343,7 +357,7 @@ async def _breakdown(
     role = group_by  # "teacher" | "student"
     people = select(User.id).where(User.role == role)
     raw = [*facts.raw(), window.covers(LLMCall.created_at)]
-    rolled = [*facts.scope.rolled(), window.covers(_rolled_at())]
+    rolled = [*facts.rolled(), window.covers(_rolled_at())]
     owners = call_owners(*raw, owners_in=people)
     by_owner: list[Any] = [
         select(
@@ -354,15 +368,19 @@ async def _breakdown(
         .join(LLMCall, LLMCall.id == owners.c.call_id)
         .group_by(owners.c.owner_id),
     ]
+    t = LLMCostDaily
     if role == "teacher":
-        by_owner.append(
-            select(
-                LLMCostDaily.teacher_id, func.sum(LLMCostDaily.call_count),
-                func.sum(LLMCostDaily.cost_usd),
+        by_owner += [
+            select(t.teacher_id, func.sum(t.call_count), func.sum(t.cost_usd))
+            .where(*rolled, t.teacher_id.in_(people))
+            .group_by(t.teacher_id),
+            select(t.homework_teacher_id, func.sum(t.call_count), func.sum(t.cost_usd))
+            .where(
+                *rolled, t.homework_teacher_id.in_(people),
+                t.homework_teacher_id.is_distinct_from(t.teacher_id),
             )
-            .where(*rolled, LLMCostDaily.teacher_id.in_(people))
-            .group_by(LLMCostDaily.teacher_id)
-        )
+            .group_by(t.homework_teacher_id),
+        ]
     attributed = union_all(*by_owner).subquery("attributed")
     rows = (await db.execute(
         select(
@@ -389,8 +407,11 @@ async def _breakdown(
         select(func.count().label("calls"), func.coalesce(func.sum(LLMCall.cost_usd), 0.0).label("cost"))
         .where(*raw, ~exists().where(owners.c.call_id == LLMCall.id))
     )).one()
+    def no_teacher(col: Any) -> Any:
+        return col.is_(None) | col.notin_(people)
+
     unowned = (
-        [LLMCostDaily.teacher_id.is_(None) | LLMCostDaily.teacher_id.notin_(people)]
+        [no_teacher(t.teacher_id), no_teacher(t.homework_teacher_id)]
         if role == "teacher" else []
     )
     rolled_nobody = (await db.execute(

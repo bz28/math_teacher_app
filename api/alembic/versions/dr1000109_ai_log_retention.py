@@ -46,6 +46,8 @@ def upgrade() -> None:
                   sa.ForeignKey("schools.id", ondelete="SET NULL"), nullable=True),
         sa.Column("teacher_id", postgresql.UUID(as_uuid=True),
                   sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column("homework_teacher_id", postgresql.UUID(as_uuid=True),
+                  sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
         sa.Column("function", sa.String(50), nullable=False),
         sa.Column("model", sa.String(100), nullable=False),
         sa.Column("preview", sa.Boolean(), nullable=False),
@@ -59,6 +61,7 @@ def upgrade() -> None:
     op.create_index("ix_llm_cost_daily_day", "llm_cost_daily", ["day"])
     op.create_index("ix_llm_cost_daily_school_id", "llm_cost_daily", ["school_id"])
     op.create_index("ix_llm_cost_daily_teacher_id", "llm_cost_daily", ["teacher_id"])
+    op.create_index("ix_llm_cost_daily_homework_teacher_id", "llm_cost_daily", ["homework_teacher_id"])
 
 
 def downgrade() -> None:

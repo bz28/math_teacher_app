@@ -63,18 +63,24 @@ SUBMISSION_STAMPED_SINCE = datetime(2026, 9, 6, 15, 22, tzinfo=UTC)
 
 def is_deleted_submission_call(
     function: str, submission_id: object, created_at: datetime,
+    deidentified_at: datetime | None,
 ) -> bool:
     """The row-level form of `deleted_submission_calls()`."""
     return (
         submission_id is None
+        and deidentified_at is None
         and function in SUBMISSION_FUNCTIONS
         and created_at >= SUBMISSION_STAMPED_SINCE
     )
 
 
 def deleted_submission_calls() -> ColumnElement[bool]:
+    """Submission calls whose submission was deleted. A de-identified call
+    lost its submission_id to the 60-day strip (api/core/deidentify.py), not
+    to a delete, so it isn't one."""
     return and_(
         LLMCall.submission_id.is_(None),
+        LLMCall.deidentified_at.is_(None),
         LLMCall.function.in_(SUBMISSION_FUNCTIONS),
         LLMCall.created_at >= SUBMISSION_STAMPED_SINCE,
     )

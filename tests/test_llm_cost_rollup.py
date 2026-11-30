@@ -9,6 +9,7 @@ work still left out. Only the per-student breakdown changes, by design.
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -18,9 +19,12 @@ from sqlalchemy import func, inspect, select, update
 
 from api.core.ai_log_retention import run_retention
 from api.database import get_session_factory
+from api.models.assignment import Submission
 from api.models.llm_call import LLMCall
 from api.models.llm_cost_daily import LLMCostDaily
-from tests.test_admin_spend import _call, _get, _rows, _seed
+from api.routes.admin_helpers import Window
+from api.routes.admin_spend import SpendScope, _total, spend_facts
+from tests.test_admin_spend import _call, _get, _rows, _seed, _user
 
 OLD = (datetime.now(UTC) - timedelta(days=90)).replace(hour=15, minute=0, second=0, microsecond=0)
 RANGE = {"from": OLD.date().isoformat(), "to": OLD.date().isoformat()}
@@ -100,3 +104,39 @@ async def test_each_day_is_rolled_up_once_and_recent_days_read_the_log(client: A
     body = await _get(client, w, **{"from": RANGE["from"], "to": datetime.now(UTC).date().isoformat()})
     assert body["total_cost"] == pytest.approx(10.0)
     assert body["total_calls"] == 4
+
+
+async def test_a_co_teachers_call_counts_for_both_teachers_after_the_strip(client: AsyncClient) -> None:
+    w = await _seed()
+    async with get_session_factory()() as s:
+        co = _user("teacher", None, name="Mr C")
+        s.add(co)
+        await s.flush()
+        sub = (await s.execute(
+            select(Submission.id).where(Submission.student_id == uuid.UUID(w.student_id))
+        )).scalar_one()
+        # Mr C regrades Sam's homework, set by Ms T: it counts for both.
+        s.add(_call(0.5, school_id=uuid.UUID(w.radnor_id), user_id=co.id, submission_id=sub))
+        await s.commit()
+    await _age_every_call()
+    before = _rows(await _get(client, w, group_by="teacher", **RANGE))
+    assert before["Mr C"]["cost"] == pytest.approx(0.5)
+    assert before["Ms T"]["cost"] == pytest.approx(5.5)
+
+    await _retain()
+    after = _rows(await _get(client, w, group_by="teacher", **RANGE))
+    assert {k: (r["calls"], pytest.approx(r["cost"])) for k, r in after.items()} == {
+        k: (r["calls"], pytest.approx(r["cost"])) for k, r in before.items()
+    }
+
+
+async def test_a_rollup_committed_mid_request_is_not_counted_twice() -> None:
+    await _seed()
+    await _age_every_call()
+    window = Window(OLD - timedelta(days=1), OLD + timedelta(days=1))
+    async with get_session_factory()() as s:
+        facts = await spend_facts(s, SpendScope())
+        before = await _total(s, facts, window)
+        await s.commit()  # end the read so the next statement sees new rows
+        await _retain()  # the daily job rolls the day up meanwhile
+        assert await _total(s, facts, window) == pytest.approx(before)
