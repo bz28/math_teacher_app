@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
@@ -27,10 +28,15 @@ export function MarketingAnalytics({ vercel, gaId }: { vercel: boolean; gaId?: s
   const pathname = usePathname();
   const tracked = isMarketingPath(pathname);
 
-  // Set during render, not in an effect: the app router pushes the new URL
-  // during commit, before effects run, and GA's history listener would log a
-  // page_view for a product page in between. Idempotent, so safe in render.
-  if (gaId) setGaDisabled(gaId, !tracked);
+  // Off eagerly, on lazily. Leaving a marketing page, GA is switched off
+  // during render: the app router pushes the new URL during commit, before
+  // effects run, and GA's history listener would otherwise log the product
+  // page. Arriving on one, it's switched back on only after commit, so a
+  // render that suspends or is dropped never leaves GA on for a product URL.
+  if (gaId && !tracked) setGaDisabled(gaId, true);
+  useEffect(() => {
+    if (gaId && tracked) setGaDisabled(gaId, false);
+  }, [gaId, tracked]);
 
   return (
     <>
