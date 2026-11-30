@@ -59,10 +59,7 @@ async def roll_up_before(db: AsyncSession, cutoff: datetime) -> int:
 
     caller = aliased(User)
     student = aliased(User)
-    teacher = func.coalesce(
-        case((caller.role == "teacher", LLMCall.user_id)),
-        Assignment.teacher_id,
-    )
+    teacher = case((caller.role == "teacher", LLMCall.user_id))
     preview = or_(
         func.coalesce(caller.is_preview, false()),
         func.coalesce(student.is_preview, false()),
@@ -78,6 +75,7 @@ async def roll_up_before(db: AsyncSession, cutoff: datetime) -> int:
             day,
             LLMCall.school_id,
             teacher,
+            Assignment.teacher_id,
             LLMCall.function,
             LLMCall.model,
             preview,
@@ -94,12 +92,12 @@ async def roll_up_before(db: AsyncSession, cutoff: datetime) -> int:
         .outerjoin(student, student.id == Submission.student_id)
         .outerjoin(Assignment, Assignment.id == Submission.assignment_id)
         .where(*where)
-        .group_by(day, LLMCall.school_id, teacher, LLMCall.function, LLMCall.model, preview)
+        .group_by(day, LLMCall.school_id, teacher, Assignment.teacher_id, LLMCall.function, LLMCall.model, preview)
     )
     t = LLMCostDaily
     result = await db.execute(
         insert(t).from_select(
-            [t.id, t.day, t.school_id, t.teacher_id, t.function, t.model, t.preview,
+            [t.id, t.day, t.school_id, t.teacher_id, t.homework_teacher_id, t.function, t.model, t.preview,
              t.call_count, t.input_tokens, t.output_tokens, t.cache_read_tokens,
              t.cache_write_tokens, t.cost_usd],
             groups,
