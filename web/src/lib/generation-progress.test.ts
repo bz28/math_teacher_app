@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   generatingLabel,
-  generationJobsKey,
   generationProgress,
   idsToRemember,
   expiredJobIds,
@@ -63,8 +62,6 @@ test("a started job is tracked with only the jobs still running", () => {
   assert.deepEqual(next.map((x) => x.id), ["c", "d", "e"]);
   // Starting the same job twice doesn't track it twice.
   assert.deepEqual(withStartedJob(next, j("e", "running")).map((x) => x.id), ["c", "d", "e"]);
-  // The page restores from the key the wizard writes.
-  assert.equal(generationJobsKey("hw1"), "hw-gen-hw1");
 });
 
 test("starting a job builds on the latest jobs, not the ones seen at click time", () => {

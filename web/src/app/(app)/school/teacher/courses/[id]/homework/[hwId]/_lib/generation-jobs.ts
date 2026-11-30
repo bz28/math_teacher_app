@@ -3,7 +3,9 @@
  * in sessionStorage under `hw-gen-<homework id>`. The new-homework and
  * new-practice wizards hand their jobs over this way; the homework page
  * shows their progress, and the question review page polls them to grow
- * its queue and to hold "Publish homework" until they finish.
+ * its queue and to hold "Publish homework" until they finish. Generate
+ * more on the homework page writes its jobs here too (useGenerationJobs'
+ * startJob), so both pages see them.
  */
 export function generationJobsKey(assignmentId: string): string {
   return `hw-gen-${assignmentId}`;
@@ -20,17 +22,4 @@ export function parseGenerationJobs(raw: string | null): string[] | null {
   } catch {
     return null;
   }
-}
-
-/** The stored list with `jobId` added once. */
-export function withGenerationJob(raw: string | null, jobId: string): string {
-  const ids = parseGenerationJobs(raw) ?? [];
-  return JSON.stringify(ids.includes(jobId) ? ids : [...ids, jobId]);
-}
-
-/** Adds a job started on the homework page ("Generate more"), so the
- *  question review page sees it the same way it sees the wizard's. */
-export function rememberGenerationJob(assignmentId: string, jobId: string): void {
-  const key = generationJobsKey(assignmentId);
-  sessionStorage.setItem(key, withGenerationJob(sessionStorage.getItem(key), jobId));
 }

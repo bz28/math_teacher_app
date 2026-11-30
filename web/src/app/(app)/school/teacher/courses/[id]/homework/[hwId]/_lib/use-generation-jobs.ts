@@ -5,11 +5,11 @@ import { teacher, type BankJob } from "@/lib/api";
 import { jobNotices } from "@/lib/job-notice";
 import {
   expiredJobIds,
-  generationJobsKey,
   generationProgress,
   idsToRemember,
   startJobUpdate,
 } from "@/lib/generation-progress";
+import { generationJobsKey } from "./generation-jobs";
 import {
   BANK_JOB_POLL_INTERVAL_MS,
   BANK_JOB_POLL_LIMIT_MS,

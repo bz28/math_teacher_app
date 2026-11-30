@@ -87,10 +87,3 @@ export function expiredJobIds(
 ): string[] {
   return runningIds.filter((id) => now - (firstSeen.get(id) ?? now) > limitMs);
 }
-
-/** Where the homework page keeps the ids of the jobs feeding it, so they
- *  are picked up again after the teacher leaves and comes back (the
- *  wizard writes the same key). */
-export function generationJobsKey(assignmentId: string): string {
-  return `hw-gen-${assignmentId}`;
-}
