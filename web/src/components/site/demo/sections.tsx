@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DEMO_EMAIL, DEMO_MINUTES, MAIL_LINK } from "./constants";
+import { MAIL_LINK } from "./constants";
 
 /** One band of the page under the hero; bands alternate white and mint.
  *  `labelledBy` is the id of the band's own h2, so the landmark's name is
@@ -60,47 +60,6 @@ export function DemoPrivacy() {
           </li>
         ))}
       </ul>
-    </Band>
-  );
-}
-
-const FAQ: { q: string; a: ReactNode }[] = [
-  {
-    q: "Who should come?",
-    a: "Whoever grades the homework, and whoever would approve a pilot. Teachers book alone all the time; add your admin to the invite whenever you like.",
-  },
-  {
-    q: "Do I need to prepare anything?",
-    a: "No. Bring a topic you’re teaching if you like. To see grading on real handwriting, bring a page of your own worked answers, not a student’s.",
-  },
-  {
-    q: "Is this a sales pitch?",
-    a: `It’s the product itself, shown live. If it isn’t a fit, you’ll know in ${DEMO_MINUTES} minutes, and so will we.`,
-  },
-  {
-    q: "Need a different time, or a later date?",
-    a: (
-      <>
-        Email{" "}
-        <a href={`mailto:${DEMO_EMAIL}`} className={MAIL_LINK}>{DEMO_EMAIL}</a>{" "}
-        with a few times that suit you, and we&rsquo;ll write back within one school day.
-      </>
-    ),
-  },
-];
-
-export function DemoFaq() {
-  return (
-    <Band tint labelledBy="demo-faq">
-      <h2 id="demo-faq" className={H2}>Before you book</h2>
-      <dl className="m-0 border-t-[1.5px] border-hairline">
-        {FAQ.map((f) => (
-          <div key={f.q} className="flex flex-col gap-2 border-b-[1.5px] border-hairline py-5">
-            <dt className="text-lg font-bold">{f.q}</dt>
-            <dd className="m-0 max-w-[46em] text-base leading-[1.55] text-[#33413A]">{f.a}</dd>
-          </div>
-        ))}
-      </dl>
     </Band>
   );
 }

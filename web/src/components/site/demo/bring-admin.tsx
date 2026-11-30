@@ -4,11 +4,19 @@ import { useState } from "react";
 import { DEMO_MINUTES } from "./constants";
 import { Band } from "./sections";
 
-const SUBJECT = `Worth ${DEMO_MINUTES} minutes? AI grading that keeps teachers in charge`;
-const NOTE = [
-  "Hi, I've been looking at Veradic, which grades photographed math homework and shows teachers who needs help first. I see and approve every grade; nothing posts on its own. Veradic acts as a FERPA school official, never trains AI on student work, and will sign our DPA.",
+const SUBJECT = `A responsible way to handle AI in our math classes, ${DEMO_MINUTES} minutes?`;
+/** The note, in blocks: a paragraph, or a list of points. */
+const NOTE: (string | string[])[] = [
+  "Hi, students are already using AI on homework, and we can't easily tell who actually understands their work. I've been looking at Veradic, which uses AI responsibly on our side instead:",
+  [
+    "It checks understanding: after submitting, each student briefly explains their own work, so we see who really gets it and who may have copied.",
+    "It helps students who are stuck without handing them the answer.",
+    "It saves teacher time: it writes homework from what we're teaching and grades handwritten work. Teachers approve every grade.",
+  ],
+  "Student data stays ours: they act as a FERPA school official, never train AI on student work, and sign our DPA.",
   `They do a ${DEMO_MINUTES}-minute demo: veradicai.com/demo. Could you join me?`,
 ];
+const BODY = NOTE.map((b) => (typeof b === "string" ? b : b.map((x) => `- ${x}`).join("\n"))).join("\n\n");
 
 const BUTTON =
   "inline-flex items-center gap-2 whitespace-nowrap rounded-[6px] border-[1.5px] border-ink bg-white px-[18px] py-3 text-[15px] font-extrabold text-ink transition-colors hover:bg-ink hover:text-white";
@@ -21,8 +29,8 @@ const ICON = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strok
  */
 export function BringYourAdmin() {
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
-  const text = `Subject: ${SUBJECT}\n\n${NOTE.join("\n\n")}`;
-  const mailto = `mailto:?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(NOTE.join("\n\n"))}`;
+  const text = `Subject: ${SUBJECT}\n\n${BODY}`;
+  const mailto = `mailto:?subject=${encodeURIComponent(SUBJECT)}&body=${encodeURIComponent(BODY)}`;
 
   async function copy() {
     try {
@@ -62,9 +70,15 @@ export function BringYourAdmin() {
           <figcaption className="text-[13px] text-ink-soft">
             Subject: <b className="text-ink">{SUBJECT}</b>
           </figcaption>
-          {NOTE.map((p) => (
-            <p key={p.slice(0, 20)} className="m-0">{p}</p>
-          ))}
+          {NOTE.map((b, i) =>
+            typeof b === "string" ? (
+              <p key={i} className="m-0">{b}</p>
+            ) : (
+              <ul key={i} className="m-0 flex list-disc flex-col gap-1.5 pl-5">
+                {b.map((x) => <li key={x}>{x}</li>)}
+              </ul>
+            ),
+          )}
         </figure>
       </div>
     </Band>
