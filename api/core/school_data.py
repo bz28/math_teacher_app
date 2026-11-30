@@ -28,6 +28,7 @@ import os
 import tempfile
 import uuid
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import Any
 
@@ -70,7 +71,8 @@ async def build_export(
     understanding_checks.json (the full conversations), tutoring_sessions.json
     and photos/.
     """
-    student_filter = [User.school_id == school.id, User.role == "student"]
+    # A teacher's preview "student" is the teacher's own sandbox, not a student.
+    student_filter = [User.school_id == school.id, User.role == "student", User.preview_owner_id.is_(None)]
     if student_id is not None:
         student_filter.append(User.id == student_id)
     students = (await db.execute(select(User).where(*student_filter).order_by(User.name))).scalars().all()
@@ -143,37 +145,60 @@ async def build_export(
         "problem": s.problem, "started_at": _iso(s.created_at), "conversation": s.exchanges,
     } for s in sessions]
 
-    # Written to a temporary file one photo at a time, so a school's worth of
-    # homework photos never sits in memory. A photo missing from storage is
-    # listed in the README instead of failing the whole export.
+    # Built off the event loop in one worker thread, into a temporary file,
+    # so neither memory nor other requests suffer. Photos are fetched a few at
+    # a time and stored uncompressed (JPEG/PNG don't shrink). A photo missing
+    # from storage is listed in the README instead of failing the export; if
+    # every one of several photos fails, storage itself is broken and the
+    # export fails.
+    files = {
+        "students.csv": _csv(
+            [{"student_id": str(s.id), "name": s.name, "email": s.email, "grade_level": s.grade_level,
+              "joined_at": _iso(s.created_at)} for s in students],
+            ["student_id", "name", "email", "grade_level", "joined_at"]),
+        "grades.csv": _csv(grades_csv, [
+            "student_id", "student_name", "assignment", "submitted_at", "final_score",
+            "teacher_score", "ai_score", "published_score", "teacher_notes"]),
+        "submissions.json": json.dumps(submissions, indent=2, default=str),
+        "understanding_checks.json": json.dumps(checks_out, indent=2, default=str),
+        "tutoring_sessions.json": json.dumps(sessions_out, indent=2, default=str),
+    }
+    header = [
+        f"Student data export for {school.name}",
+        f"Generated {datetime.now(UTC).isoformat()} by Veradic",
+        f"Students: {len(students)}; submissions: {len(submissions)}",
+    ]
+    return await asyncio.to_thread(_write_zip, files, photos, header)
+
+
+_PHOTO_FETCH_BATCH = 8
+
+
+def _write_zip(files: dict[str, str], photos: list[tuple[str, dict[str, Any]]], header: list[str]) -> str:
     fd, path = tempfile.mkstemp(prefix="veradic-export-", suffix=".zip")
     os.close(fd)
     missing: list[str] = []
+
+    def fetch(entry: dict[str, Any]) -> bytes | None:
+        try:
+            return photo_store.backend().get(entry["key"])
+        except Exception:  # noqa: BLE001 - one lost object must not sink the export
+            return None
+
     try:
-        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-            z.writestr("students.csv", _csv(
-                [{"student_id": str(s.id), "name": s.name, "email": s.email, "grade_level": s.grade_level,
-                  "joined_at": _iso(s.created_at)} for s in students],
-                ["student_id", "name", "email", "grade_level", "joined_at"]))
-            z.writestr("grades.csv", _csv(grades_csv, [
-                "student_id", "student_name", "assignment", "submitted_at", "final_score",
-                "teacher_score", "ai_score", "published_score", "teacher_notes"]))
-            z.writestr("submissions.json", json.dumps(submissions, indent=2, default=str))
-            z.writestr("understanding_checks.json", json.dumps(checks_out, indent=2, default=str))
-            z.writestr("tutoring_sessions.json", json.dumps(sessions_out, indent=2, default=str))
-            for zip_path, entry in photos:
-                try:
-                    data = await asyncio.to_thread(photo_store.backend().get, entry["key"])
-                except Exception:  # noqa: BLE001 - one lost object must not sink the export
-                    missing.append(zip_path)
-                    continue
-                z.writestr(zip_path, data)
-            readme = [
-                f"Student data export for {school.name}",
-                f"Generated {datetime.now(UTC).isoformat()} by Veradic",
-                f"Students: {len(students)}; submissions: {len(submissions)}; "
-                f"photos: {len(photos) - len(missing)}",
-            ]
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z, ThreadPoolExecutor(_PHOTO_FETCH_BATCH) as pool:
+            for name, text in files.items():
+                z.writestr(name, text)
+            for start in range(0, len(photos), _PHOTO_FETCH_BATCH):
+                batch = photos[start:start + _PHOTO_FETCH_BATCH]
+                for (zip_path, _), data in zip(batch, pool.map(fetch, [e for _, e in batch]), strict=True):
+                    if data is None:
+                        missing.append(zip_path)
+                    else:
+                        z.writestr(zip_path, data, compress_type=zipfile.ZIP_STORED)
+            if len(photos) >= 3 and len(missing) == len(photos):
+                raise RuntimeError("No homework photo could be read from storage; export aborted.")
+            readme = [*header, f"Photos: {len(photos) - len(missing)}"]
             if missing:
                 readme.append(f"Photos that could not be read from storage: {', '.join(missing)}")
             z.writestr("README.txt", "\n".join(readme) + "\n")
