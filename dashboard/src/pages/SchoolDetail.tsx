@@ -1301,7 +1301,7 @@ function EraseSchoolPanel({
             <button
               onClick={erase}
               disabled={busy || typed.trim() !== schoolName}
-              style={{ ...btnPrimary, background: "var(--danger)", borderColor: "var(--danger)", opacity: busy || typed.trim() !== schoolName ? 0.5 : 1 }}
+              style={{ ...btnPrimary, background: "var(--danger)", opacity: busy || typed.trim() !== schoolName ? 0.5 : 1 }}
             >
               {busy ? "Erasing…" : "Erase permanently"}
             </button>
