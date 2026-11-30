@@ -45,6 +45,7 @@ from tests.harness.browser import HarnessBrowser
 from tests.harness.flow_result import FLOW_TIMEOUT_MS as _TIMEOUT_MS
 from tests.harness.flow_result import FlowResult
 from tests.harness.flows_generation import generation_key_keeps_every_job_flow, generation_survives_leaving_flow
+from tests.harness.flows_homework import create_homework_flow
 from tests.harness.flows_review import review_integrity_flow, review_page_flow
 from tests.harness.flows_student_history import student_history_flow
 from tests.harness.seed import (
@@ -596,9 +597,8 @@ _FLOWS = (
     _login_flow, _logout_flow, _student_insights_flow, _confirm_reading_flow,
     _retake_photos_flow, _reopen_resubmit_flow,
     _join_class_flow, _submit_homework_flow, _grade_publish_flow,
-    _workshop_steps_flow, review_page_flow, student_history_flow,
-    review_integrity_flow, generation_survives_leaving_flow,
-    generation_key_keeps_every_job_flow,
+    _workshop_steps_flow, review_page_flow, student_history_flow, review_integrity_flow,
+    generation_survives_leaving_flow, generation_key_keeps_every_job_flow, create_homework_flow,
 )
 
 
