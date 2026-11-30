@@ -32,8 +32,8 @@ import { useProblemHash, useScrollToProblem } from "../lib/anchor";
 // and the DECISIONS this run produced (AI grade, integrity verdict,
 // teacher action) — not the raw UUID. Below the header, every logged
 // LLM call is grouped by pipeline stage into a chronological timeline;
-// failed calls open expanded with the error visible, and every row
-// carries inline debug + session actions.
+// failed calls open expanded with the error visible, and a row from a
+// session links to that session's calls.
 
 type PillMeta = { tone: PillTone; label: string };
 
