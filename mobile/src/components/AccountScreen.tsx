@@ -22,7 +22,14 @@ import { BackButton } from "./BackButton";
 import { usePaywallStore } from "../stores/paywall";
 import { useTrialEligibility } from "../hooks/useTrialEligibility";
 import { ThemeToggle } from "./ThemeToggle";
-import { clearAuth, deleteAccount, getUserName, getUserRole, getUserSchoolId } from "../services/api";
+import {
+  clearAuth,
+  deleteAccount,
+  getUserName,
+  getUserRole,
+  getUserSchoolId,
+  requestAccountDeletion,
+} from "../services/api";
 import { exportMyData } from "../utils/exportData";
 import { useEntitlementStore } from "../stores/entitlements";
 import { LEGAL_URLS } from "../constants/legal";
@@ -136,6 +143,30 @@ export function AccountScreen({ onBack, onLogout, onAccountDeleted }: AccountScr
         },
       },
     ]);
+  };
+
+  // A school's student can't delete their own account; they ask, and a
+  // teacher decides. The server ignores a repeat request.
+  const handleRequestDeletion = () => {
+    Alert.alert(
+      "Ask to delete your account?",
+      "Your account belongs to your school, so your teacher decides. If they approve, your account and all your work in every class are deleted for good.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Send request",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await requestAccountDeletion();
+              Alert.alert("Request sent", "Your teacher will review it.");
+            } catch (e) {
+              Alert.alert("Couldn't send the request", e instanceof Error ? e.message : "Try again.");
+            }
+          },
+        },
+      ],
+    );
   };
 
   const handleConfirmDelete = async () => {
@@ -287,11 +318,12 @@ export function AccountScreen({ onBack, onLogout, onAccountDeleted }: AccountScr
 
         {/* Delete Account. A student's account belongs to their school
             (FERPA, the district's data agreement), so the server refuses
-            student self-deletion; deletion goes through the school. */}
+            student self-deletion; they request it and a teacher decides. */}
         {getUserRole() === "student" && getUserSchoolId() ? (
-          <Text style={[styles.deleteText, { textAlign: "center", paddingHorizontal: 24 }]}>
-            Your account belongs to your school. Ask your teacher if you want it deleted.
-          </Text>
+          <AnimatedPressable style={styles.deleteButton} onPress={handleRequestDeletion} scaleDown={0.97}>
+            <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
+            <Text style={styles.deleteText}>Request Account Deletion</Text>
+          </AnimatedPressable>
         ) : (
           <AnimatedPressable style={styles.deleteButton} onPress={handleDeleteAccount} scaleDown={0.97}>
             <Ionicons name="trash-outline" size={18} color={colors.textMuted} />

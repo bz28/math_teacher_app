@@ -148,7 +148,7 @@ async def register(
         body.enforce_invite_only_signup()
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    if not body.accept_terms:
+    if body.accept_terms is False:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Please agree to the Terms of Service and Privacy Policy to create an account.",
@@ -253,8 +253,8 @@ async def register(
         grade_level=body.grade_level,
         role=role,
         school_id=school_id,
-        terms_version=TERMS_VERSION,
-        terms_accepted_at=datetime.now(UTC),
+        terms_version=TERMS_VERSION if body.accept_terms else None,
+        terms_accepted_at=datetime.now(UTC) if body.accept_terms else None,
     )
     db.add(user)
     await db.flush()
@@ -658,6 +658,7 @@ async def me(
         tours_seen=user.tours_seen,
         # Preview "students" are a teacher's own shadow account, not a person.
         needs_terms_acceptance=not user.is_preview and user.terms_version != TERMS_VERSION,
+        deletion_requested_at=user.deletion_requested_at,
     )
 
 
@@ -827,7 +828,7 @@ async def delete_account(
     if user.role == "student" and user.school_id is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account belongs to your school. Ask your teacher if you want it deleted.",
+            detail="Your account belongs to your school. Request deletion and your teacher will review it.",
         )
     if not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect password")

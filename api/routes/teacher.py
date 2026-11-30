@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 
+from api.routes.deletion_requests import teacher_router as deletion_requests_router
 from api.routes.teacher_assignment_copies import router as assignment_copies_router
 from api.routes.teacher_assignment_due_dates import router as assignment_due_dates_router
 from api.routes.teacher_assignments import router as assignments_router
@@ -41,3 +42,4 @@ router.include_router(grades_router)
 router.include_router(insights_router)
 router.include_router(practice_activity_router)
 router.include_router(student_context_router)
+router.include_router(deletion_requests_router)

@@ -342,6 +342,23 @@ export const ACTIVITY_ACTIONS: Record<ActivityFamily, ActivityAction[]> = {
       detail: (m) => join("Deleted", str(m, "email"), str(m, "role")),
     },
     {
+      // A school's student asking to be deleted, and their teacher's
+      // decision (api/routes/deletion_requests.py).
+      action: "account.deletion_request",
+      label: "Asked for account deletion",
+      detail: () => "Asked for their account to be deleted",
+    },
+    {
+      action: "account.deletion_approve",
+      label: "Approved account deletion",
+      detail: (m) => join("Deleted on the student's request", str(m, "email")),
+    },
+    {
+      action: "account.deletion_decline",
+      label: "Declined account deletion",
+      detail: () => "Declined a student's request to delete their account",
+    },
+    {
       // District data requests (api/core/school_data.py).
       action: "school.export",
       label: "Exported school data",

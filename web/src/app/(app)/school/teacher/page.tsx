@@ -14,6 +14,7 @@ import { StatusPill } from "@/components/school/teacher/_pieces/status-pill";
 import { SubjectChip } from "@/components/school/teacher/_pieces/subject-chip";
 import { NeedsYouQueue } from "@/components/school/teacher/_pieces/needs-you-queue";
 import { DraftsInProgress } from "@/components/school/teacher/_pieces/drafts-in-progress";
+import { DeletionRequests } from "@/components/school/teacher/_pieces/deletion-requests";
 import { Modal, Select } from "@/components/ui";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -168,6 +169,9 @@ export default function SchoolTeacherDashboard() {
           onboarding empty state above instead. */}
       {courses.length > 0 && <NeedsYouQueue />}
       {courses.length > 0 && drafts && <DraftsInProgress {...drafts} />}
+
+      {/* Students asking to have their accounts deleted; empty = nothing renders. */}
+      {courses.length > 0 && <DeletionRequests />}
 
       {courses.length > 0 && (
       <motion.div

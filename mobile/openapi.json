@@ -4567,9 +4567,15 @@
       "RegisterRequest": {
         "properties": {
           "accept_terms": {
-            "default": false,
-            "title": "Accept Terms",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accept Terms"
           },
           "email": {
             "format": "email",
@@ -8285,6 +8291,18 @@
       },
       "UserResponse": {
         "properties": {
+          "deletion_requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deletion Requested At"
+          },
           "email": {
             "title": "Email",
             "type": "string"
@@ -12530,6 +12548,25 @@
           }
         ],
         "summary": "Delete Account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/account/deletion-request": {
+      "post": {
+        "operationId": "request_deletion_v1_auth_account_deletion_request_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Request Deletion",
         "tags": [
           "auth"
         ]
@@ -19402,6 +19439,125 @@
         ],
         "summary": "Toggle Visibility",
         "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/v1/teacher/deletion-requests": {
+      "get": {
+        "operationId": "list_deletion_requests_v1_teacher_deletion_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "items": {
+                      "additionalProperties": true,
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "title": "Response List Deletion Requests V1 Teacher Deletion Requests Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Deletion Requests",
+        "tags": [
+          "teacher",
+          "teacher"
+        ]
+      }
+    },
+    "/v1/teacher/deletion-requests/{student_id}/approve": {
+      "post": {
+        "operationId": "approve_deletion_v1_teacher_deletion_requests__student_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Approve Deletion",
+        "tags": [
+          "teacher",
+          "teacher"
+        ]
+      }
+    },
+    "/v1/teacher/deletion-requests/{student_id}/decline": {
+      "post": {
+        "operationId": "decline_deletion_v1_teacher_deletion_requests__student_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decline Deletion",
+        "tags": [
+          "teacher",
           "teacher"
         ]
       }

@@ -73,6 +73,7 @@ interface AuthState {
 
   /** Agree to the current Terms and Privacy Policy (one-time screen). */
   acceptTerms: () => Promise<void>;
+  requestDeletion: () => Promise<void>;
 
   clearError: () => void;
 }
@@ -191,6 +192,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await authApi.deleteAccount(password);
     clearTokens();
     set({ user: null, loading: false, error: null });
+  },
+
+  async requestDeletion() {
+    await authApi.requestDeletion();
+    const current = get().user;
+    if (current) set({ user: { ...current, deletion_requested_at: new Date().toISOString() } });
   },
 
   async acceptTerms() {

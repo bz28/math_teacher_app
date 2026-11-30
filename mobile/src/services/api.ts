@@ -182,6 +182,19 @@ async function cacheMe(data: Me): Promise<void> {
  * routes on (id, name, role, school_id). Returns null on failure.
  */
 /** Record agreement to the current Terms and Privacy Policy (204, no body). */
+/** A school's student asking for their account to be deleted; one of
+ *  their teachers approves or declines. Asking again is a no-op. */
+export async function requestAccountDeletion(): Promise<void> {
+  const resp = await _fetchWithRefresh(`${API_BASE}/auth/account/deletion-request`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (!resp.ok) {
+    const data = await resp.json().catch(() => null);
+    throw new Error(extractError(data, resp.status));
+  }
+}
+
 export async function acceptTerms(): Promise<void> {
   const resp = await _fetchWithRefresh(`${API_BASE}/auth/me/accept-terms`, {
     method: "POST",
