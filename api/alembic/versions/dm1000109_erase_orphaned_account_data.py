@@ -27,7 +27,9 @@ those deletions:
      just as gone.
   4. Teacher problem reports keep a snapshot of names. Where the student
      or the teacher was deleted (the link is NULL but the name is still
-     there), the name goes. The report stays.
+     there), the name goes, and so does the student's name in the
+     teacher's note (matched as api/core/deidentify.py does). The report
+     stays.
   5. The orphaned sessions are deleted. Their `work_submissions` rows go
      with them (ON DELETE CASCADE).
 
@@ -39,6 +41,9 @@ This permanently deletes data and cannot be undone, so `downgrade` does
 nothing. It's a separate PR so it can be merged deliberately.
 """
 
+import re
+
+import sqlalchemy as sa
 from alembic import op
 
 revision = "dm1000109"
@@ -87,7 +92,36 @@ STEPS = [
 ]
 
 
+def _name_pattern(name: str) -> str | None:
+    """api/core/deidentify.name_pattern for one name, copied so the
+    migration doesn't move with it: the whole name and each part of 2+
+    characters, longest first, as a case-insensitive word match."""
+    tokens = {name} | {part for part in re.split(r"\s+", name) if len(part) >= 2}
+    tokens.discard("")
+    if not tokens:
+        return None
+    return r"\y(" + "|".join(re.escape(t) for t in sorted(tokens, key=len, reverse=True)) + r")\y"
+
+
+def _scrub_report_notes() -> None:
+    """The deleted student's name out of the teacher's note, while the
+    snapshot (step 4 clears it) still says what the name was."""
+    conn = op.get_bind()
+    rows = conn.execute(sa.text(
+        "SELECT id, student_name FROM teacher_reports "
+        "WHERE student_id IS NULL AND student_name IS NOT NULL AND note IS NOT NULL"
+    )).all()
+    for row in rows:
+        pattern = _name_pattern(row.student_name.strip())
+        if pattern:
+            conn.execute(
+                sa.text("UPDATE teacher_reports SET note = regexp_replace(note, :p, '[name]', 'gi') WHERE id = :id"),
+                {"p": pattern, "id": row.id},
+            )
+
+
 def upgrade() -> None:
+    _scrub_report_notes()
     for step in STEPS:
         op.execute(step)
 
