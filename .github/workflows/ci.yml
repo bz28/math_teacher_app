@@ -21,15 +21,15 @@ permissions:
   contents: read
   pull-requests: read # dorny/paths-filter lists a PR's files through the API
 
-# The account runs ~2 Actions jobs at once, so a superseded run on a PR
-# branch is pure queue time for everything behind it: cancel it. Main is
-# different — Railway deploys a main commit once its checks pass, so every
-# main push must run to the end. Grouping main by SHA gives each push its
-# own group; grouping it by ref would let a third push replace the second
-# while it waits, and that commit would never get checks.
+# The account runs ~2 Actions jobs at once, so a superseded run is pure
+# queue time for everything behind it: cancel it, on PR branches and on main
+# alike. On main, only the newest commit matters: it contains every merge
+# before it, and Railway deploys whichever commit's checks pass, so skipping
+# an older main commit just means Railway deploys the newer one. The cost is
+# that a failing newest run doesn't say which of several merges broke it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # Which parts of the repo a PR touches, so each job below runs only when
