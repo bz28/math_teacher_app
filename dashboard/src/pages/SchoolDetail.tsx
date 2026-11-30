@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   api,
   type SchoolDetail as SchoolDetailData,
+  type SchoolErasureRecord,
   type SchoolOverviewData,
   type SchoolSection,
   type SchoolTeacher,
@@ -63,6 +64,8 @@ export default function SchoolDetail() {
 
   // Edit (inline)
   const [editing, setEditing] = useState(false);
+  const [erasing, setErasing] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [editForm, setEditForm] = useState<EditForm | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -410,14 +413,42 @@ export default function SchoolDetail() {
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button onClick={startEditing} style={btnGhost}>Edit</button>
+            <button
+              onClick={async () => {
+                setExporting(true);
+                try {
+                  await api.exportSchoolData(detail.id);
+                } catch (err) {
+                  toast((err as Error).message);
+                } finally {
+                  setExporting(false);
+                }
+              }}
+              disabled={exporting}
+              style={btnGhost}
+              title="Download a ZIP of this school's student data, for a district's data request"
+            >
+              {exporting ? "Exporting…" : "Export data"}
+            </button>
             <button onClick={handleToggleActive} style={btnGhost}>
               {detail.is_active ? "Deactivate" : "Activate"}
+            </button>
+            <button onClick={() => setErasing(true)} style={{ ...btnGhost, color: "var(--danger)", borderColor: "rgba(138, 35, 23, 0.3)" }}>
+              Erase data
             </button>
             <button onClick={handleDelete} style={{ ...btnGhost, color: "var(--danger)", borderColor: "rgba(138, 35, 23, 0.3)" }}>
               Delete
             </button>
           </div>
         </div>
+      )}
+      {erasing && detail && (
+        <EraseSchoolPanel
+          schoolId={detail.id}
+          schoolName={detail.name}
+          onClose={() => setErasing(false)}
+          onErased={reload}
+        />
       )}
 
       {/* ── KPI strip — "is this pilot healthy?" in 3 seconds ────── */}
@@ -1192,6 +1223,90 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
         {label}
       </label>
       {children}
+    </div>
+  );
+}
+
+/**
+ * Contract-end erase (PA data agreement 4.6): every account, course,
+ * submission, grade, conversation and photo in the school, permanently.
+ * The admin types the school's name to arm it; afterwards the panel
+ * shows the deletion record to send the district.
+ */
+function EraseSchoolPanel({
+  schoolId, schoolName, onClose, onErased,
+}: {
+  schoolId: string;
+  schoolName: string;
+  onClose: () => void;
+  onErased: () => void;
+}) {
+  const toast = useToast();
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [record, setRecord] = useState<SchoolErasureRecord | null>(null);
+
+  const erase = async () => {
+    setBusy(true);
+    try {
+      setRecord(await api.eraseSchoolData(schoolId, typed));
+      onErased();
+    } catch (err) {
+      toast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadRecord = () => {
+    if (!record) return;
+    const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `veradic-deletion-record-${record.school_id}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  return (
+    <div style={{ marginBottom: 36, padding: 20, border: "1px solid rgba(138, 35, 23, 0.35)", background: "var(--surface)", borderRadius: 3 }}>
+      {record ? (
+        <>
+          <h3 style={{ marginBottom: 8 }}>Deletion record</h3>
+          <p style={{ fontSize: 13.5, lineHeight: 1.6, maxWidth: "80ch", margin: "0 0 12px" }}>{record.statement}</p>
+          <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 16px" }}>
+            {record.students_deleted} students · {record.teachers_deleted} teachers · {record.courses_deleted} courses ·{" "}
+            {record.submissions_deleted} submissions · {record.photos_deleted} photos · erased by {record.erased_by}
+          </p>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={downloadRecord} style={btnPrimary}>Download deletion record</button>
+            <button onClick={onClose} style={btnGhost}>Close</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <h3 style={{ marginBottom: 8, color: "var(--danger)" }}>Erase all of {schoolName}'s data</h3>
+          <p style={{ fontSize: 13.5, lineHeight: 1.6, maxWidth: "80ch", margin: "0 0 12px" }}>
+            Use this when a district asks for its data to be deleted, or its contract ends. It permanently deletes
+            every student and teacher account in this school, every course with its homework, submissions, grades,
+            understanding checks and photos, and the text of the school's AI call log. The school record stays,
+            deactivated. This can't be undone, so export the data first if the district wants a copy.
+          </p>
+          <Field label={`Type "${schoolName}" to confirm`}>
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} style={{ ...inputStyle, maxWidth: 420 }} />
+          </Field>
+          <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+            <button
+              onClick={erase}
+              disabled={busy || typed.trim() !== schoolName}
+              style={{ ...btnPrimary, background: "var(--danger)", borderColor: "var(--danger)", opacity: busy || typed.trim() !== schoolName ? 0.5 : 1 }}
+            >
+              {busy ? "Erasing…" : "Erase permanently"}
+            </button>
+            <button onClick={onClose} disabled={busy} style={btnGhost}>Cancel</button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
