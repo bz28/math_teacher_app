@@ -309,7 +309,9 @@ async def test_publish_names_the_grades_it_released(
     world = await _seed_hw(n_submissions=2)
     released, held = world["submission_ids"]
     async with get_session_factory()() as s:
-        s.add(SubmissionGrade(submission_id=released, final_score=70.0, breakdown=[]))
+        # Approved: publishing releases approved grades only.
+        s.add(SubmissionGrade(submission_id=released, final_score=70.0, breakdown=[],
+                              reviewed_at=datetime.now(UTC)))
         await s.commit()
     r = await client.post(
         f"/v1/teacher/assignments/{world['assignment_id']}/publish-grades",
