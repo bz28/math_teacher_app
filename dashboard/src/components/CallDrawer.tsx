@@ -15,17 +15,14 @@ type CallRow = LLMCallsData["calls"][number];
  * It shows everything the call sent and got back — the error first when
  * it failed, then the system prompt and tool schema (fetched on open from
  * /admin/llm-payloads: they are large and shared by every call in a
- * class), the input, the output — and the two ways on: the submission's
- * case file, and the debugging agent.
+ * class), the input, the output — and the ways on: the submission's
+ * case file and the session's other calls.
  */
 export default function CallDrawer({
-  call, repo, debugState, onClose, onDebug, onSubmissionClick, onSessionClick,
+  call, onClose, onSubmissionClick, onSessionClick,
 }: {
   call: CallRow;
-  repo: string;
-  debugState: string | undefined;
   onClose: () => void;
-  onDebug: () => void;
   onSubmissionClick: (id: string) => void;
   onSessionClick: (id: string) => void;
 }) {
@@ -78,27 +75,12 @@ export default function CallDrawer({
             Open case file
           </Link>
         )}
-        <button className="llm-link-btn" onClick={onDebug} disabled={debugState === "sending"}>
-          Debug with agent
-        </button>
-        {(debugState === "sent" || Boolean(call.metadata?.debug_dispatched_at)) && (
-          <a
-            href={`https://github.com/${repo}/issues?q=${encodeURIComponent(`is:issue label:llm-debug ${call.id}`)}`}
-            target="_blank" rel="noopener noreferrer" className="llm-link-btn"
-            title="Open the debug agent's findings for this call on GitHub"
-          >
-            Debug results ↗
-          </a>
-        )}
         {call.session_id && (
           <button className="llm-link-btn" onClick={() => onSessionClick(call.session_id!)}>
             Session calls →
           </button>
         )}
       </div>
-      {debugState === "sending" && <div className="llm-detail-note">Dispatching…</div>}
-      {debugState === "sent" && <div className="llm-detail-note llm-note-ok">Dispatched — results appear under Debug results once the agent finishes.</div>}
-      {debugState === "error" && <div className="llm-detail-note llm-note-bad">Dispatch failed (token configured?).</div>}
 
       <div className="llm-io">
         {!call.success && <TextBlock label="Error" text={call.output_text} />}

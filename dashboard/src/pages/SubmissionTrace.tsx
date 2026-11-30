@@ -23,7 +23,6 @@ import CaseFile from "../components/CaseFile";
 import { useSubmissionCase } from "../lib/useSubmissionCase";
 import CaseTimeline from "../components/CaseTimeline";
 import { STAGE_META, isStalled, noCallsDiagnosis } from "../lib/stages";
-import { useConfirm } from "../lib/confirm";
 import { useScopeToSchool } from "../lib/useSelectedSchool";
 import { useProblemHash, useScrollToProblem } from "../lib/anchor";
 
@@ -103,7 +102,6 @@ const ASSIGNMENT_TYPE_LABEL: Record<string, string> = {
 
 export default function SubmissionTrace() {
   const { submissionId } = useParams<{ submissionId: string }>();
-  const confirm = useConfirm();
   const [data, setData] = useState<LLMCallsData | null>(null);
   const [work, setWork] = useState<ExtractionDetail | null>(null);
   // The two fetches are independent, so the calls can land first. Without
@@ -112,7 +110,6 @@ export default function SubmissionTrace() {
   // page for as long as the round trip takes.
   const [workLoaded, setWorkLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [debugState, setDebugState] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!submissionId) return;
@@ -167,22 +164,6 @@ export default function SubmissionTrace() {
     workLoaded && data !== null && caseFile.loaded,
     caseFile.data ? "case-problems" : "student-work",
   );
-
-  const handleDebug = async (callId: string) => {
-    const ok = await confirm({
-      title: "Dispatch a debugging agent?",
-      message: "It runs on GitHub and posts its findings as an issue.",
-      confirmLabel: "Dispatch",
-    });
-    if (!ok) return;
-    setDebugState((s) => ({ ...s, [callId]: "sending" }));
-    try {
-      await api.debugLLMCall(callId);
-      setDebugState((s) => ({ ...s, [callId]: "sent" }));
-    } catch {
-      setDebugState((s) => ({ ...s, [callId]: "error" }));
-    }
-  };
 
   if (error) {
     return (
@@ -354,7 +335,6 @@ export default function SubmissionTrace() {
               const elapsedMs = new Date(c.created_at).getTime() - earliest.getTime();
               const meta = c.metadata ?? {};
               const posture = typeof meta.posture === "string" ? meta.posture : null;
-              const showResults = debugState[c.id] === "sent" || Boolean(meta.debug_dispatched_at);
               return (
                 <li key={c.id} className={`trace-row ${c.success ? "" : "trace-row-failed"}`}>
                   <div className="trace-row-rail">
@@ -422,28 +402,8 @@ export default function SubmissionTrace() {
                       </div>
                     )}
 
-                    {/* Inline per-row actions: dispatch a debug agent, jump to
-                        its findings, and view the whole session's calls. */}
-                    <div className="trace-row-actions">
-                      <button
-                        className="trace-action-btn"
-                        onClick={() => handleDebug(c.id)}
-                        disabled={debugState[c.id] === "sending"}
-                      >
-                        🔍 Debug with agent
-                      </button>
-                      {showResults && (
-                        <a
-                          className="trace-action-link"
-                          href={`https://github.com/${data.repo}/issues?q=${encodeURIComponent(`is:issue label:llm-debug ${c.id}`)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Open the debug agent's findings for this call on GitHub"
-                        >
-                          🔗 Debug results
-                        </a>
-                      )}
-                      {c.session_id && (
+                    {c.session_id && (
+                      <div className="trace-row-actions">
                         <Link
                           className="trace-action-link"
                           to={`/llm-calls?session=${c.session_id}&hours=8760`}
@@ -451,21 +411,8 @@ export default function SubmissionTrace() {
                         >
                           🧵 View session
                         </Link>
-                      )}
-                      {debugState[c.id] === "sending" && (
-                        <span className="trace-action-note">Dispatching…</span>
-                      )}
-                      {debugState[c.id] === "sent" && (
-                        <span className="trace-action-note" style={{ color: "var(--ok)" }}>
-                          Dispatched — results appear under 🔗 once the agent finishes.
-                        </span>
-                      )}
-                      {debugState[c.id] === "error" && (
-                        <span className="trace-action-note" style={{ color: "var(--danger)" }}>
-                          Dispatch failed (token configured?).
-                        </span>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 </li>
               );

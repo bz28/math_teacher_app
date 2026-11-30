@@ -173,3 +173,19 @@ async def test_invalid_session_id_400(client: AsyncClient) -> None:
         headers=auth_headers(token),
     )
     assert r.status_code == 400
+
+
+async def test_no_debug_agent_dispatch(client: AsyncClient) -> None:
+    """The "Debug with agent" button is gone: nothing can send a call's
+    input and output to a GitHub workflow, and the list no longer names
+    a repo for a debug-issue link."""
+    admin_id = await _seed_admin()
+    await _seed_calls([_call(function="solve", success=True, when=datetime.now(UTC))])
+    token = create_access_token(admin_id, "admin")
+    body = await _get(client, token, hours="24")
+    assert "repo" not in body
+    call_id = body["calls"][0]["id"]
+    resp = await client.post(
+        f"/v1/admin/llm-calls/{call_id}/debug", headers=auth_headers(token),
+    )
+    assert resp.status_code in (404, 405)

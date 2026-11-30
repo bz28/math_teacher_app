@@ -533,8 +533,6 @@ export const api = {
   updateUserSubscription: (userId: string, tier: string, status: string) =>
     mutate<{ status: string }>(`/admin/users/${userId}/subscription`, "PATCH", { tier, status }),
   resetDailyLimit: (userId: string) => mutate<{ status: string }>(`/admin/users/${userId}/reset-daily-limit`, "POST"),
-  debugLLMCall: (callId: string) =>
-    mutate<{ status: string; call_id: string }>(`/admin/llm-calls/${callId}/debug`, "POST"),
   inviteAdmin: (email: string, name: string) => mutate<{ status: string }>("/admin/users/invite", "POST", { email, name }),
   resendInvite: (userId: string) => mutate<{ status: string }>(`/admin/users/${userId}/resend-invite`, "POST"),
   /** Work handed in to a teacher's assignments — the bridge into
@@ -712,7 +710,6 @@ export interface LLMCallsData {
   /** Picker options: the scope's teachers, and students with calls. */
   teachers: { id: string; name: string }[];
   students: { id: string; name: string }[];
-  repo: string;
 }
 
 /** One subject/mode bucket in the quality breakdown, worst-first. */
