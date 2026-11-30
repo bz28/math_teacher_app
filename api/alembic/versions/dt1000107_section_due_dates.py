@@ -1,7 +1,7 @@
 """per-section due dates: assignment_sections.due_at
 
 Revision ID: dt1000107
-Revises: dj1000106
+Revises: do1000107
 Create Date: 2026-11-27 00:00:00.000000
 
 A homework's due date can now differ by section (Period 1 Friday,
@@ -25,7 +25,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "dt1000107"
-down_revision = "dj1000106"
+down_revision = "do1000107"
 branch_labels = None
 depends_on = None
 
