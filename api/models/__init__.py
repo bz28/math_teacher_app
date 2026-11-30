@@ -14,6 +14,7 @@ from api.models import (  # noqa: F401
     grading_job,
     integrity_check,
     llm_call,
+    llm_cost_daily,
     llm_payload,
     practice_activity,
     question_bank,
