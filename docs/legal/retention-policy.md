@@ -16,13 +16,15 @@ We keep student data only as long as the school's educational purpose needs it, 
 
 | Data | Purpose | Retention | How it ends | Code |
 |---|---|---|---|---|
-| Student and teacher accounts | Sign-in, roster | While the school is a customer | School-wide erase, or admin delete of one user, within 60 days of the request or contract end | `api/core/school_data.py`, `api/routes/admin_users.py` |
+| Student and teacher accounts | Sign-in, roster | While the school is a customer | School-wide erase, admin delete of one user, or a teacher approving a student's deletion request, within 60 days of the request or contract end | `api/core/school_data.py`, `api/routes/admin_users.py`, `api/routes/deletion_requests.py` |
 | Homework photos, what Veradic read from them, answers | Grading | Same as accounts | Deleted with the submission; photos removed from storage after the database delete commits | `api/core/photo_store.py` |
 | Grades, teacher comments, rubric breakdowns | The teacher's gradebook | Same as accounts | Same as above | |
 | Understanding-check conversations and activity signals | Teacher review | Same as accounts | Same as above | |
 | Tutoring and practice sessions | Student practice, teacher insight | Same as accounts | Deleted with the account (`erase_user_content`) | `api/core/deidentify.py` |
-| Internal AI call log (`llm_calls` text) | Debugging, cost accounting | De-identified 60 days after the call: links to user, session and submission cleared, the school roster's names and emails replaced | Daily job; text deleted at school erase; a school may opt in to text deletion after N days | `api/core/ai_log_retention.py` |
-| AI call cost rows (model, tokens, cost) | Spend reporting | Kept, linked to no person | Not personal data once de-identified | |
+| Internal AI call log (`llm_calls` text) | Debugging, cost accounting | De-identified 60 days after the call: every link to a student (user, session, submission) cleared and the school's student names and emails replaced; a teacher's or admin's own link kept | Daily job; text deleted at school erase; a school may opt in to text deletion after N days | `api/core/ai_log_retention.py` |
+| AI call cost rows (model, tokens, cost) | Spend reporting | Kept, linked to no student | Not student data once de-identified | |
+| Daily AI cost rollup (`llm_cost_daily`) | Spend charts past 60 days | Kept; per day, school, teacher, call type and model, with no student column | Filled by the daily job before the strip; a deleted teacher's link is cleared | `api/core/llm_cost_rollup.py` |
+| Teacher problem reports and earlier homework attempts (retakes, reopens) | Product support; the teacher's history | Same as accounts | Deleted at school erase; attempts also with their submission | `api/core/school_data.py` |
 | Stored system prompts (`llm_payloads`) | Debugging | Kept | **Open item:** may contain teacher rubric notes; to be reviewed (see `docs/legal/compliance.md`, known risks) | `api/models/llm_payload.py` |
 | Audit and activity logs | Accountability | Kept; they identify staff actions, not student content | | `api/core/audit_log.py` |
 | Database backups | Disaster recovery | Our hosting provider's (Railway) rolling backup window | Overwritten on schedule; never used to restore deleted data except in disaster recovery, after which deleted data is deleted again. **To confirm:** Railway's exact window, in writing | |
@@ -32,7 +34,7 @@ We keep student data only as long as the school's educational purpose needs it, 
 
 - **Export:** a school's or one student's data, delivered within 30 days (`GET /admin/schools/{id}/export`).
 - **Deletion:** within 60 days of a school's request, with a written deletion record (`POST /admin/schools/{id}/erase`, or admin user delete).
-- **Students in a school** cannot delete their own accounts. Their records belong to the school, so requests come through the school (`DELETE /auth/account` refuses a student with a school). A student with no school can delete their own account.
+- **Students in a school** cannot delete their own accounts (`DELETE /auth/account` refuses a student with a school). Their records belong to the school, so they request deletion in the app and one of their teachers approves or declines (`api/routes/deletion_requests.py`), or the school asks us. A student with no school can delete their own account.
 - **Parents** who contact Veradic directly are referred to their school within 10 business days.
 
 ## 4. Review
