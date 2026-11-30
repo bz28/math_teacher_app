@@ -49,6 +49,7 @@ from tests.harness.flows_course_nav import course_nav_flow
 from tests.harness.flows_course_setup import course_setup_flow
 from tests.harness.flows_drafts_home import drafts_home_flow
 from tests.harness.flows_due_dates import change_section_due_date_flow, inline_due_then_dialog_flow
+from tests.harness.flows_flag_kinds import flag_kinds_flow
 from tests.harness.flows_generation import generation_key_keeps_every_job_flow, generation_survives_leaving_flow
 from tests.harness.flows_homework import (
     add_from_bank_flow,
@@ -613,7 +614,7 @@ _FLOWS = (
     create_homework_flow, add_from_bank_flow, add_from_bank_on_homework_flow,
     duplicate_homework_flow, change_section_due_date_flow, inline_due_then_dialog_flow,
     course_nav_flow, course_landing_flow, student_links_flow, course_setup_flow,
-    drafts_home_flow,
+    drafts_home_flow, flag_kinds_flow,
 )
 
 

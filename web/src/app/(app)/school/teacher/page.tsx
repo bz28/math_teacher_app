@@ -8,6 +8,8 @@ import { teacher, type Drafts, type TeacherCourse } from "@/lib/api";
 import { formatDueRelative } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
 import { TOUR_ACTIONS, TOUR_IDS, useTour, useTourAction } from "@/components/tour";
+import { FlagPills } from "@/components/school/teacher/_pieces/flag-pills";
+import { flagWords } from "@/components/school/teacher/_pieces/flag-words";
 import { StatusPill } from "@/components/school/teacher/_pieces/status-pill";
 import { SubjectChip } from "@/components/school/teacher/_pieces/subject-chip";
 import { NeedsYouQueue } from "@/components/school/teacher/_pieces/needs-you-queue";
@@ -92,9 +94,11 @@ export default function SchoolTeacherDashboard() {
       courses.reduce(
         (acc, c) => ({
           toReview: acc.toReview + c.to_review,
-          flagged: acc.flagged + c.flagged,
+          worth_a_look: acc.worth_a_look + c.worth_a_look,
+          photo_problems: acc.photo_problems + c.photo_problems,
+          too_long: acc.too_long + c.too_long,
         }),
-        { toReview: 0, flagged: 0 },
+        { toReview: 0, worth_a_look: 0, photo_problems: 0, too_long: 0 },
       ),
     [courses],
   );
@@ -260,16 +264,16 @@ function DashboardSkeleton() {
 
 function describeWorkload(
   courseCount: number,
-  totals: { toReview: number; flagged: number },
+  totals: { toReview: number; worth_a_look: number; photo_problems: number; too_long: number },
 ): string {
   const courseLabel = `${courseCount} course${courseCount === 1 ? "" : "s"}`;
   const parts: string[] = [];
   if (totals.toReview > 0) {
     parts.push(`${totals.toReview} to review`);
   }
-  if (totals.flagged > 0) {
-    parts.push(`${totals.flagged} flagged`);
-  }
+  // The flags by kind, as the pills below say them: a photo problem is
+  // never summed into something that reads like an integrity count.
+  parts.push(...flagWords(totals));
   if (parts.length === 0) return `${courseLabel} · all caught up`;
   return `${courseLabel} · ${parts.join(" · ")}`;
 }
@@ -283,9 +287,12 @@ function CourseRow({ course }: { course: TeacherCourse }) {
   return (
     <Link
       href={`/school/teacher/courses/${course.id}`}
-      className="group flex flex-col gap-3 border-b border-border-light px-1 py-5 transition-colors hover:bg-[color:var(--color-surface-alt-2)] sm:flex-row sm:items-center sm:justify-between"
+      className="group flex flex-col gap-3 border-b border-border-light px-1 py-5 transition-colors hover:bg-[color:var(--color-surface-alt-2)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
     >
-      <div className="min-w-0 flex-1">
+      {/* The name keeps room for a real course name (~35 characters): when
+          the pills don't fit beside it they wrap onto a line of their own,
+          under the name (justify-between puts a lone line at the start). */}
+      <div className="min-w-0 sm:grow sm:basis-[24rem]">
         <div className="flex items-center gap-2.5 text-[11px] text-text-muted">
           <SubjectChip subject={course.subject} />
           {course.grade_level && (
@@ -298,25 +305,23 @@ function CourseRow({ course }: { course: TeacherCourse }) {
             {course.section_count} section{course.section_count === 1 ? "" : "s"}
           </span>
         </div>
-        <h2 className="mt-1.5 truncate font-serif text-[22px] leading-tight tracking-[-0.01em] text-text-primary transition-colors group-hover:text-primary">
+        <h2 title={course.name} className="mt-1.5 truncate font-serif text-[22px] leading-tight tracking-[-0.01em] text-text-primary transition-colors group-hover:text-primary">
           {course.name}
         </h2>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {course.to_review > 0 && (
           <StatusPill
             tone="amber"
             label={`${course.to_review} to review`}
           />
         )}
-        {course.flagged > 0 && (
-          <StatusPill
-            tone="red"
-            label={`${course.flagged} flagged`}
-            icon="⚑"
-          />
-        )}
+        <FlagPills
+          worthALook={course.worth_a_look}
+          photoProblems={course.photo_problems}
+          tooLong={course.too_long}
+        />
         {!hasWork && (
           <StatusPill tone="green" label="All caught up" icon="✓" />
         )}
