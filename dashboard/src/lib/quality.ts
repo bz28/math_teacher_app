@@ -11,13 +11,6 @@ export const SUBJECT_LABEL: Record<string, string> = {
   unknown: "Unspecified",
 };
 
-export const MODE_LABEL: Record<string, string> = {
-  learn: "Learn",
-  practice: "Practice",
-  mock_test: "Mock test",
-  unknown: "Unspecified",
-};
-
 export const SUBJECT_COLOR: Record<string, string> = {
   math: "#14130f",
   chemistry: "#4a6b3a",
@@ -32,4 +25,3 @@ export const MODE_COLOR: Record<string, string> = {
 
 export const subjectLabel = (s: string): string =>
   SUBJECT_LABEL[s] ?? s.charAt(0).toUpperCase() + s.slice(1);
-export const modeLabel = (m: string): string => MODE_LABEL[m] ?? m;

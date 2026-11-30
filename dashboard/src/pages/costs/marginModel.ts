@@ -371,4 +371,3 @@ export function marginAtPrice(
   return ((revenue - cost) / revenue) * 100;
 }
 
-export { SUBMISSION_KINDS };

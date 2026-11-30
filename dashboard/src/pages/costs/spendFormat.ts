@@ -28,7 +28,7 @@ export function barValue(n: number): string {
   return n < 0.01 ? "<0.01" : n.toFixed(2);
 }
 
-export function monthName(iso: string, style: "long" | "short" = "short"): string {
+function monthName(iso: string, style: "long" | "short" = "short"): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: style, timeZone: "UTC" });
 }
 

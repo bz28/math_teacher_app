@@ -53,10 +53,6 @@ export function fmtCost(n: number): string {
   return `$${n.toFixed(4)}`;
 }
 
-export function fmtPercent(n: number, digits = 1): string {
-  return `${(n * 100).toFixed(digits)}%`;
-}
-
 // Wall-time formatter — handles seconds, minutes, hours so a multi-
 // hour pathological flight-recorder run reads as "3h 12m" not
 // "192m 0s".

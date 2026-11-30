@@ -423,68 +423,6 @@ h3 {
   margin: 24px 0;
 }
 
-/* ──────────────────────────────────────────────────────────────────
-   Data lines — formerly stat cards. Label, big mono number,
-   optional sub. No box chrome. Hairlines below.
-   ────────────────────────────────────────────────────────────────── */
-
-.stat-card {
-  padding: 18px 22px 18px 0;
-  position: relative;
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  border-right: 1px solid var(--rule);
-}
-
-.stat-card:last-child { border-right: none; padding-right: 0; }
-.stat-card::before { content: none; }
-
-/* Clickable stat card — acts as a one-tap filter toggle. */
-.stat-card-btn {
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  width: 100%;
-  transition: background 0.12s ease;
-}
-.stat-card-btn:hover { background: var(--paper-2); }
-.stat-card-active { background: var(--paper-2); }
-.stat-card-active::before {
-  content: "";
-  display: block;
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 18px;
-  height: 2px;
-  background: var(--accent);
-}
-
-/* Color accents in Overview's per-stat semantics — kept but expressed
-   as a thin top bar in the accent palette instead of the old left
-   gradient strip. */
-.platform-overview .stat-card { position: relative; }
-.platform-overview .stat-card::before {
-  content: "";
-  display: block;
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 18px;
-  height: 2px;
-  background: var(--ink);
-}
-.platform-overview .stat-card:nth-child(1)::before { background: var(--ink); }
-.platform-overview .stat-card:nth-child(2)::before { background: var(--ok); }
-.platform-overview .stat-card:nth-child(3)::before { background: var(--info); }
-.platform-overview .stat-card:nth-child(4)::before { background: var(--warn); }
-.platform-overview .stat-card:nth-child(5)::before { background: var(--info); }
-.platform-overview .stat-card:nth-child(6)::before { background: var(--muted-2); }
-.platform-overview .stat-card:nth-child(7)::before { background: var(--accent); }
-.platform-overview .stat-card:nth-child(8)::before { background: var(--danger); }
-
 .stat-label {
   font-family: var(--font-sans);
   font-size: 10px;
