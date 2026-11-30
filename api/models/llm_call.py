@@ -123,6 +123,13 @@ class LLMCall(Base):
         JSONB, nullable=True,
     )
 
+    # When this call was cut loose from the people in it (links cleared,
+    # known names replaced): on account deletion, or by the daily job once
+    # the call is 60 days old. Null means not yet. See api/core/deidentify.py.
+    deidentified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True
     )
