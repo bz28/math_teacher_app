@@ -32,6 +32,7 @@ export function DemoBooking({ link }: { link: CalLink }) {
     return (
       <DemoForm
         initial={step.lead}
+        autoFocus={Boolean(step.lead)}
         submitLabel="Choose a time →"
         onSent={(lead) => setStep({ at: "time", lead })}
         steps={<Steps current={1} />}
@@ -89,6 +90,10 @@ function PickATime({
   onEmailInstead: () => void;
   onEdit: () => void;
 }) {
+  // The form (and the button that had focus) is gone: focus the new step.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+
   // Callbacks change identity each render; the listeners read the latest.
   const handlers = useRef({ onBooked, onEmailInstead });
   useEffect(() => {
@@ -139,7 +144,9 @@ function PickATime({
     <div className={CARD}>
       <Steps current={2} done={`${lead.contact_name} · ${lead.school_name}`} />
       <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="m-0 text-[28px] font-black leading-[1.1] tracking-[-0.02em]">Pick a time</h2>
+        <h2 ref={heading} tabIndex={-1} className="m-0 text-[28px] font-black leading-[1.1] tracking-[-0.02em] outline-none">
+          Pick a time
+        </h2>
         <button type="button" onClick={onEdit} className={`${MAIL_LINK} bg-transparent p-0 text-[15px]`}>
           Edit details
         </button>
@@ -169,7 +176,10 @@ function DemoBooked({ lead, booked }: { lead: ContactLead; booked: Booked }) {
   useEffect(() => heading.current?.focus(), []);
   const day = booked.start.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
   const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  const zone = booked.start.toLocaleTimeString(undefined, { timeZoneName: "short" }).split(" ").pop();
+  // formatToParts, not the formatted string's last word: some locales put the zone first.
+  const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" })
+    .formatToParts(booked.start)
+    .find((p) => p.type === "timeZoneName")?.value;
   const row = "flex items-center gap-3 text-[17px]";
   const icon = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, className: "h-5 w-5 flex-none text-veradic" } as const;
   return (

@@ -49,6 +49,7 @@ export function DemoForm({
   onSent,
   steps,
   initial,
+  autoFocus = false,
 }: {
   submitLabel: string;
   footnote: ReactNode;
@@ -57,7 +58,14 @@ export function DemoForm({
   steps?: ReactNode;
   /** What they sent before, when they come back to edit it. */
   initial?: DemoLead;
+  /** Focus the title on mount: when they come back to edit, the button that
+   *  had focus is gone. */
+  autoFocus?: boolean;
 }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (autoFocus) title.current?.focus();
+  }, [autoFocus]);
   const [form, setForm] = useState({
     contact_name: initial?.contact_name ?? "",
     contact_email: initial?.contact_email ?? "",
@@ -98,7 +106,7 @@ export function DemoForm({
   return (
     <form onSubmit={handleSubmit} aria-labelledby="demo-form-title" className={CARD}>
       {steps}
-      <h2 id="demo-form-title" className="m-0 mb-6 text-[28px] font-black leading-[1.1] tracking-[-0.02em]">
+      <h2 id="demo-form-title" ref={title} tabIndex={-1} className="outline-none m-0 mb-6 text-[28px] font-black leading-[1.1] tracking-[-0.02em]">
         Book a {DEMO_MINUTES}-minute demo
       </h2>
       <div className="flex flex-col gap-[18px]">

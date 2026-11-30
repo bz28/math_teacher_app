@@ -167,10 +167,17 @@ async def _book_a_slot(page: Page) -> list[str]:
     """Step 2 with the fake embed: the calendar is prefilled from step 1,
     and Cal.com's booking event swaps in our own confirmation."""
     issues: list[str] = []
+    slot = page.get_by_role("button", name="Fake slot")
     try:
-        await page.get_by_role("button", name="Fake slot").click(timeout=_TIMEOUT_MS)
+        await slot.wait_for(timeout=_TIMEOUT_MS)
     except PlaywrightTimeoutError:
         return ["step 2 never drew Cal.com's embed"]
+    # Outlast the page's 8 s fallback: a calendar that loaded (linkReady
+    # heard) must stay, not swap to the email promise under the visitor.
+    await page.wait_for_timeout(9000)
+    if not await slot.is_visible():
+        return ["a calendar that loaded still fell back to email after 8 s (linkReady not heard)"]
+    await slot.click()
     cfg = await page.evaluate("() => window.__calInline && window.__calInline.config")
     if not cfg or cfg.get("name") != _LEAD["name"] or cfg.get("email") != _LEAD["email"] \
             or _LEAD["topic"] not in cfg.get("notes", ""):
