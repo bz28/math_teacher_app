@@ -176,7 +176,7 @@ Every response includes:
 
 - **Connection pooling**: 10 persistent + 20 overflow connections, recycled every 5 minutes, pre-ping enabled.
 - **Unique constraints**: email has a unique index; refresh token hashes are unique.
-- **Foreign keys with CASCADE**: deleting a user cascades to their tokens and sessions.
+- **Deleting a user** cascades to their tokens, submissions and grades. Their tutoring sessions are deleted and their AI call log is de-identified by `erase_user_content` (`api/core/deidentify.py`), since those foreign keys only set null.
 - **Migrations**: Alembic manages all schema changes — no manual DDL.
 
 ---
