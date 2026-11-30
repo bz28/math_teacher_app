@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import type { PracticedSection } from "@/lib/api";
+import { practicedGroups, type StudentGroup } from "../_lib/practiced-groups";
 
 /**
- * Who has practiced a published set, one line per period: "11 of 25 in
- * Period 1 practiced", with the students who haven't behind a click.
- * Ungraded and teacher-only: no scores, no outcomes.
+ * Who has practiced a published set, per period: "11 of 25 in Period 1
+ * practiced", then two labeled rows of names — "Practiced (11)" and
+ * "Not yet (14)", the second open by default with muted chips — so a row
+ * of names always says which group it is. Ungraded and teacher-only: no
+ * scores, no outcomes.
  */
 export function WhoPracticed({ sections }: { sections: PracticedSection[] }) {
   if (sections.length === 0) return null;
@@ -29,42 +32,63 @@ export function WhoPracticed({ sections }: { sections: PracticedSection[] }) {
 }
 
 function PeriodLine({ section }: { section: PracticedSection }) {
-  const [open, setOpen] = useState(false);
-  const listId = `not-yet-${section.section_id}`;
-  const left = section.not_yet.length;
+  const groups = practicedGroups(section);
   return (
     <li>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-sm text-text-primary">
-          <span className="font-semibold tabular-nums">
-            {section.practiced} of {section.students}
-          </span>{" "}
-          in {section.section_name} practiced
-        </p>
-        {left > 0 && (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={listId}
-            onClick={() => setOpen((o) => !o)}
-            className="text-xs font-semibold text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-          >
-            {open ? "Hide" : "Show"} who hasn&apos;t ({left}) <span aria-hidden>{open ? "▴" : "▾"}</span>
-          </button>
+      <p className="text-sm text-text-primary">
+        {section.students === 0 ? (
+          <>No students in {section.section_name} yet</>
+        ) : (
+          <>
+            <span className="font-semibold tabular-nums">
+              {section.practiced} of {section.students}
+            </span>{" "}
+            in {section.section_name} practiced
+          </>
         )}
-      </div>
+      </p>
+      {groups.length > 0 && (
+        <div className="mt-1.5 space-y-1.5">
+          {groups.map((g) => (
+            <GroupRow key={g.key} sectionId={section.section_id} group={g} />
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function GroupRow({ sectionId, group }: { sectionId: string; group: StudentGroup }) {
+  const [open, setOpen] = useState(group.defaultOpen);
+  const listId = `${group.key}-${sectionId}`;
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((o) => !o)}
+        className="text-xs font-semibold text-text-secondary hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        {group.label} <span className="tabular-nums">({group.students.length})</span>{" "}
+        <span aria-hidden>{open ? "▴" : "▾"}</span>
+      </button>
       {open && (
-        <ul id={listId} className="mt-1.5 flex flex-wrap gap-1.5">
-          {section.not_yet.map((st) => (
+        <ul id={listId} aria-label={group.label} className="mt-1 flex flex-wrap gap-1.5">
+          {group.students.map((st) => (
             <li
               key={st.id}
-              className="rounded-[--radius-pill] border border-border-light bg-bg-subtle px-2.5 py-0.5 text-[12px] font-medium text-text-secondary"
+              className={
+                group.muted
+                  ? "rounded-[--radius-pill] border border-dashed border-border-light px-2.5 py-0.5 text-[12px] font-medium text-text-muted"
+                  : "rounded-[--radius-pill] border border-border-light bg-bg-subtle px-2.5 py-0.5 text-[12px] font-medium text-text-secondary"
+              }
             >
               {st.name}
             </li>
           ))}
         </ul>
       )}
-    </li>
+    </div>
   );
 }

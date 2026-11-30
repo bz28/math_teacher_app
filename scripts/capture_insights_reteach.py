@@ -22,7 +22,8 @@ SHOTS is a comma list of: insights (the tab, Period 1), reason (the
 first reason opened to its students), live (the older homework, whose
 set is live, for the tray's practiced count), review (the draft set's
 review queue, first version beside its original), set (the live set's
-page, and with who hasn't practiced opened), hw (a homework's page, to
+page, with who hasn't practiced opened, and the who-practiced panel
+alone as `panel`), hw (a homework's page, to
 check it's unchanged). Shots land in
 docs/design/insights-reteach-<shot>-<OUT>.png.
 """
@@ -290,10 +291,18 @@ async def main() -> int:
                 await page.wait_for_timeout(800)
                 await page.screenshot(path=str(OUT_DIR / f"insights-reteach-set-{OUT}.png"), full_page=True)
                 who = page.get_by_role("button", name="Show who hasn't")
-                if await who.count():
+                if await who.count():  # the panel before named rows
                     await who.click()
                     await page.wait_for_timeout(400)
                     await page.screenshot(path=str(OUT_DIR / f"insights-reteach-set-open-{OUT}.png"), full_page=True)
+                await page.locator('section[aria-label="Who practiced"]').screenshot(
+                    path=str(OUT_DIR / f"insights-reteach-panel-{OUT}.png"))
+                practiced = page.get_by_role("button", name="Practiced (")
+                if await practiced.count():  # both groups open
+                    await practiced.click()
+                    await page.wait_for_timeout(300)
+                    await page.locator('section[aria-label="Who practiced"]').screenshot(
+                        path=str(OUT_DIR / f"insights-reteach-panel-both-{OUT}.png"))
             print(f"  page errors: {len(errors)}")
             for e in errors[:10]:
                 print(f"    ! {e}")

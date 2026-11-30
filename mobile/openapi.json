@@ -4040,6 +4040,13 @@
             "title": "Practiced",
             "type": "integer"
           },
+          "practiced_students": {
+            "items": {
+              "$ref": "#/components/schemas/PracticedStudent"
+            },
+            "title": "Practiced Students",
+            "type": "array"
+          },
           "section_id": {
             "format": "uuid",
             "title": "Section Id",
@@ -4059,6 +4066,7 @@
           "section_name",
           "students",
           "practiced",
+          "practiced_students",
           "not_yet"
         ],
         "title": "PracticedSection",

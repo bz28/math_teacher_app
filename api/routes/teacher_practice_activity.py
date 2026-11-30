@@ -13,6 +13,7 @@ Mounted under the teacher router (so /v1/teacher/...):
 """
 
 import uuid
+from collections.abc import Iterable
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -238,8 +239,17 @@ class PracticedSection(BaseModel):
     section_name: str
     students: int
     practiced: int
-    # Teacher-only, and shown behind a click on the set page.
+    # Teacher-only names, each group sorted by name: who has practiced
+    # (`practiced` of them) and who hasn't.
+    practiced_students: list[PracticedStudent]
     not_yet: list[PracticedStudent]
+
+
+def _by_name(rows: Iterable[Any]) -> list[PracticedStudent]:
+    return sorted(
+        (PracticedStudent(id=r.id, name=r.name or "Student") for r in rows),
+        key=lambda st: st.name.casefold(),
+    )
 
 
 class SetPracticed(BaseModel):
@@ -308,10 +318,11 @@ async def get_set_practiced(
                 section_name=sec.name,
                 students=sum(1 for r in roster if r.section_id == sec.id),
                 practiced=sum(1 for r in roster if r.section_id == sec.id and (sec.id, r.id) in practiced),
-                not_yet=sorted(
-                    (PracticedStudent(id=r.id, name=r.name or "Student")
-                     for r in roster if r.section_id == sec.id and (sec.id, r.id) not in practiced),
-                    key=lambda st: st.name.casefold(),
+                practiced_students=_by_name(
+                    r for r in roster if r.section_id == sec.id and (sec.id, r.id) in practiced
+                ),
+                not_yet=_by_name(
+                    r for r in roster if r.section_id == sec.id and (sec.id, r.id) not in practiced
                 ),
             )
             for sec in sections

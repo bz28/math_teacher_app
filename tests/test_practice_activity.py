@@ -375,6 +375,11 @@ async def test_set_practiced_counts_the_period_and_lists_who_hasnt(
     (sec,) = data["sections"]
     assert (sec["students"], sec["practiced"]) == (4, 2)
     assert [st["name"] for st in sec["not_yet"]] == ["ana", "Cal"]
+    # Each period's practiced and not-yet groups split its roster, both by name.
+    done = [st["name"] for st in sec["practiced_students"]]
+    assert len(done) == sec["practiced"] == 2 and done == sorted(done, key=str.casefold)
+    assert {st["id"] for st in sec["practiced_students"]}.isdisjoint({st["id"] for st in sec["not_yet"]})
+    assert "Preview" not in done
     assert data["problems"] == {str(p["item_ids"][0]): 2, str(p["item_ids"][1]): 1}
 
 

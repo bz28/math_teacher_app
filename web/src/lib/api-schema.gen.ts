@@ -5783,6 +5783,8 @@ export interface components {
             not_yet: components["schemas"]["PracticedStudent"][];
             /** Practiced */
             practiced: number;
+            /** Practiced Students */
+            practiced_students: components["schemas"]["PracticedStudent"][];
             /**
              * Section Id
              * Format: uuid
