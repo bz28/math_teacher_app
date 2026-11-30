@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from httpx import AsyncClient
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from api.database import get_session_factory
 from api.models.activity_log import ActivityLog
@@ -19,12 +19,15 @@ from tests.conftest import auth_headers
 
 
 async def _school_student(world: dict[str, Any], *, teaches: bool = True) -> None:
-    """Put the world's student in a school, and make the teacher teach their course."""
+    """Put the world's student and teacher in a school, and make the teacher
+    teach the student's course."""
     async with get_session_factory()() as s:
         school = School(name="Radnor High", contact_name="C", contact_email="c@school.com")
         s.add(school)
         await s.flush()
-        await s.execute(update(User).where(User.id == world["student_id"]).values(school_id=school.id))
+        await s.execute(
+            update(User).where(User.id.in_([world["student_id"], world["teacher_id"]])).values(school_id=school.id)
+        )
         if teaches:
             course_id = (await s.execute(
                 select(Assignment.course_id).where(Assignment.id == world["assignment_id"])
@@ -79,13 +82,42 @@ async def test_teacher_declines_and_the_student_can_ask_again(client: AsyncClien
 
 async def test_only_the_students_own_teachers_see_or_decide(client: AsyncClient, world: dict[str, Any]) -> None:
     await _school_student(world, teaches=False)
-    await _ask(client, world)
+    async with get_session_factory()() as s:  # an open request, from someone else's student
+        await s.execute(update(User).where(User.id == world["student_id"]).values(deletion_requested_at=func.now()))
+        await s.commit()
     assert await _requests(client, world) == []
     r = await client.post(f"/v1/teacher/deletion-requests/{world['student_id']}/approve",
                           headers=auth_headers(world["teacher_token"]))
     assert r.status_code == 404
     async with get_session_factory()() as s:
         assert await s.get(User, world["student_id"]) is not None
+
+
+async def test_a_teacher_at_another_school_does_not_decide(client: AsyncClient, world: dict[str, Any]) -> None:
+    # A section invite can enroll a school's student in another school's
+    # course; that course's teacher must not erase the school's records.
+    await _school_student(world)
+    assert await _ask(client, world) == 204
+    async with get_session_factory()() as s:
+        other = School(name="Lower Merion", contact_name="L", contact_email="l@school.com")
+        s.add(other)
+        await s.flush()
+        await s.execute(update(User).where(User.id == world["teacher_id"]).values(school_id=other.id))
+        await s.commit()
+    assert await _requests(client, world) == []
+    r = await client.post(f"/v1/teacher/deletion-requests/{world['student_id']}/approve",
+                          headers=auth_headers(world["teacher_token"]))
+    assert r.status_code == 404
+    async with get_session_factory()() as s:
+        assert await s.get(User, world["student_id"]) is not None
+
+
+async def test_a_request_nobody_could_decide_is_refused(client: AsyncClient, world: dict[str, Any]) -> None:
+    await _school_student(world, teaches=False)
+    assert await _ask(client, world) == 409
+    async with get_session_factory()() as s:
+        student = await s.get(User, world["student_id"])
+        assert student is not None and student.deletion_requested_at is None
 
 
 async def test_no_request_means_nothing_to_approve(client: AsyncClient, world: dict[str, Any]) -> None:

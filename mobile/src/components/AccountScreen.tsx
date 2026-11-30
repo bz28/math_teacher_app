@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -28,6 +28,7 @@ import {
   getUserName,
   getUserRole,
   getUserSchoolId,
+  fetchMe,
   requestAccountDeletion,
 } from "../services/api";
 import { exportMyData } from "../utils/exportData";
@@ -147,6 +148,10 @@ export function AccountScreen({ onBack, onLogout, onAccountDeleted }: AccountScr
 
   // A school's student can't delete their own account; they ask, and a
   // teacher decides. The server ignores a repeat request.
+  const [deletionRequested, setDeletionRequested] = useState(false);
+  useEffect(() => {
+    fetchMe().then((me) => setDeletionRequested(!!me?.deletion_requested_at));
+  }, []);
   const handleRequestDeletion = () => {
     Alert.alert(
       "Ask to delete your account?",
@@ -159,6 +164,7 @@ export function AccountScreen({ onBack, onLogout, onAccountDeleted }: AccountScr
           onPress: async () => {
             try {
               await requestAccountDeletion();
+              setDeletionRequested(true);
               Alert.alert("Request sent", "Your teacher will review it.");
             } catch (e) {
               Alert.alert("Couldn't send the request", e instanceof Error ? e.message : "Try again.");
@@ -320,10 +326,17 @@ export function AccountScreen({ onBack, onLogout, onAccountDeleted }: AccountScr
             (FERPA, the district's data agreement), so the server refuses
             student self-deletion; they request it and a teacher decides. */}
         {getUserRole() === "student" && getUserSchoolId() ? (
-          <AnimatedPressable style={styles.deleteButton} onPress={handleRequestDeletion} scaleDown={0.97}>
-            <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
-            <Text style={styles.deleteText}>Request Account Deletion</Text>
-          </AnimatedPressable>
+          deletionRequested ? (
+            <View style={styles.deleteButton}>
+              <Ionicons name="time-outline" size={18} color={colors.textMuted} />
+              <Text style={styles.deleteText}>Deletion requested. Your teacher will review it.</Text>
+            </View>
+          ) : (
+            <AnimatedPressable style={styles.deleteButton} onPress={handleRequestDeletion} scaleDown={0.97}>
+              <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
+              <Text style={styles.deleteText}>Request Account Deletion</Text>
+            </AnimatedPressable>
+          )
         ) : (
           <AnimatedPressable style={styles.deleteButton} onPress={handleDeleteAccount} scaleDown={0.97}>
             <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
