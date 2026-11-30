@@ -862,14 +862,14 @@ export const auth = {
     return apiFetch<User>("/auth/me");
   },
 
-  /** Mark a persona's first-run onboarding tour as seen. Idempotent on
-   *  the server — safe to call again when re-running the tour from the
-   *  menu. Returns 204 (no body). */
   /** Record agreement to the current Terms and Privacy Policy. 204. */
   acceptTerms() {
     return apiFetch<void>("/auth/me/accept-terms", { method: "POST" });
   },
 
+  /** Mark a persona's first-run onboarding tour as seen. Idempotent on
+   *  the server — safe to call again when re-running the tour from the
+   *  menu. Returns 204 (no body). */
   markTourSeen(persona: string) {
     return apiFetch<void>("/auth/me/tour-seen", {
       method: "POST",

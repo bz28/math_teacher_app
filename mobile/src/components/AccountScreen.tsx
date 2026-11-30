@@ -22,7 +22,7 @@ import { BackButton } from "./BackButton";
 import { usePaywallStore } from "../stores/paywall";
 import { useTrialEligibility } from "../hooks/useTrialEligibility";
 import { ThemeToggle } from "./ThemeToggle";
-import { clearAuth, deleteAccount, getUserName, getUserRole } from "../services/api";
+import { clearAuth, deleteAccount, getUserName, getUserRole, getUserSchoolId } from "../services/api";
 import { exportMyData } from "../utils/exportData";
 import { useEntitlementStore } from "../stores/entitlements";
 import { LEGAL_URLS } from "../constants/legal";
@@ -288,7 +288,7 @@ export function AccountScreen({ onBack, onLogout, onAccountDeleted }: AccountScr
         {/* Delete Account. A student's account belongs to their school
             (FERPA, the district's data agreement), so the server refuses
             student self-deletion; deletion goes through the school. */}
-        {getUserRole() === "student" ? (
+        {getUserRole() === "student" && getUserSchoolId() ? (
           <Text style={[styles.deleteText, { textAlign: "center", paddingHorizontal: 24 }]}>
             Your account belongs to your school. Ask your teacher if you want it deleted.
           </Text>

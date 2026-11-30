@@ -818,12 +818,13 @@ async def delete_account(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """Permanently delete the current user's account with hybrid anonymization."""
-    # Every student account belongs to a school, and under FERPA and the
-    # district's data agreement those records are the school's: a student
-    # can't erase graded work out of a teacher's gradebook. The school asks
-    # Veradic, which deletes the student (admin delete, or the school-wide
-    # erase in api/core/school_data.py).
-    if user.role == "student":
+    # A school's student records are the school's, under FERPA and the
+    # district's data agreement: a student can't erase graded work out of a
+    # teacher's gradebook. The school asks Veradic, which deletes the student
+    # (admin delete, or the school-wide erase in api/core/school_data.py).
+    # A student with no school (joined a course that belongs to none) has no
+    # one to ask, so they keep the right to delete themselves.
+    if user.role == "student" and user.school_id is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your account belongs to your school. Ask your teacher if you want it deleted.",
