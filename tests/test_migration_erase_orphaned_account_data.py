@@ -65,3 +65,56 @@ async def test_orphaned_sessions_and_their_calls_are_erased(world: dict[str, Any
         # A call that never had a user or session (e.g. a system task) is left alone.
         other = (await s.execute(select(LLMCall).where(LLMCall.id == ids["userless_call"]))).scalar_one()
         assert other.input_text == "Ava wrote x=1"
+
+
+async def test_calls_and_reports_left_by_deleted_people_are_cleaned(world: dict[str, Any]) -> None:
+    from datetime import UTC, datetime
+
+    from api.models.school import School
+    from api.models.teacher_report import TeacherReport
+
+    async with get_session_factory()() as s:
+        school = School(name="Radnor High", contact_name="C", contact_email="c@school.com")
+        s.add(school)
+        await s.flush()
+        after_stamping = datetime(2026, 10, 1, tzinfo=UTC)
+        calls = {
+            # The student who made it was deleted: a school, no user.
+            "deleted_person": _call(school_id=school.id),
+            # Grading on a submission that was deleted, run for a living teacher.
+            "deleted_submission": LLMCall(
+                function="ai_grading", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
+                cost_usd=0.3, input_text="Ava's work", output_text="ok", created_at=after_stamping,
+                user_id=world["teacher_id"], school_id=school.id),
+            # Still linked to a living student: untouched.
+            "living": _call(school_id=school.id, user_id=world["student_id"]),
+        }
+        reports = {
+            "student_gone": TeacherReport(kind="wrong_grade", teacher_id=world["teacher_id"],
+                                          teacher_name="Ms T", student_name="Ava Thompson"),
+            "teacher_gone": TeacherReport(kind="broken", teacher_name="Mr Gone", teacher_email="g@s.com",
+                                          student_id=world["student_id"], student_name="Sam"),
+        }
+        s.add_all([*calls.values(), *reports.values()])
+        await s.commit()
+        call_ids = {k: v.id for k, v in calls.items()}
+        report_ids = {k: v.id for k, v in reports.items()}
+
+    await _run("upgrade")
+
+    async with get_session_factory()() as s:
+        gone = await s.get(LLMCall, call_ids["deleted_person"])
+        assert gone is not None and gone.input_text is None and gone.deidentified_at is not None
+        assert gone.cost_usd == 0.2 and gone.school_id is not None
+        work = await s.get(LLMCall, call_ids["deleted_submission"])
+        assert work is not None and work.input_text is None and work.output_text is None
+        assert work.user_id == world["teacher_id"]  # the living teacher's link stays
+        living = await s.get(LLMCall, call_ids["living"])
+        assert living is not None and living.input_text == "Ava wrote x=1"
+
+        student_gone = await s.get(TeacherReport, report_ids["student_gone"])
+        assert student_gone is not None and student_gone.student_name is None
+        assert student_gone.teacher_name == "Ms T"
+        teacher_gone = await s.get(TeacherReport, report_ids["teacher_gone"])
+        assert teacher_gone is not None and teacher_gone.teacher_name is None and teacher_gone.teacher_email is None
+        assert teacher_gone.student_name == "Sam"
