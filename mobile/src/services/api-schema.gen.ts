@@ -7540,6 +7540,8 @@ export interface components {
         };
         /** UpdateSchoolRequest */
         UpdateSchoolRequest: {
+            /** Ai Log Retention Days */
+            ai_log_retention_days?: number | null;
             /** City */
             city?: string | null;
             /** Contact Email */
