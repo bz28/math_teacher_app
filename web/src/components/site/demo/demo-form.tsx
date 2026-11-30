@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { SiteInput, SiteSubmit } from "@/components/site/form";
 import { ApiError, contact, type ContactLead as DemoLead } from "@/lib/api";
-import { DEMO_EMAIL, DEMO_MINUTES } from "./constants";
+import { CARD, DEMO_EMAIL, DEMO_MINUTES, MAIL_LINK } from "./constants";
 
 type Role = DemoLead["role"];
 
@@ -14,9 +14,6 @@ const ROLES: { value: Role; label: string }[] = [
   { value: "district_leader", label: "District leader" },
 ];
 
-export const CARD =
-  "rotate-[0.5deg] rounded-[4px] border border-hairline bg-white p-6 shadow-[0_30px_60px_-30px_rgba(29,38,51,0.45)] sm:p-9";
-export const MAIL_LINK = "font-bold text-veradic underline underline-offset-2 hover:text-veradic-dark";
 
 /** A mailto that carries what they typed, so a failed send costs them
  *  nothing: their mail app opens with the request already written. */

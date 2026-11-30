@@ -4,7 +4,7 @@ import { SITE_URL } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Book a Demo",
   description:
-    "See Veradic on your own chapter: a 30-minute call with the team that builds it. Bring a chapter you're teaching and we'll run it live.",
+    "See Veradic on your own chapter: a 30-minute video call. Bring a chapter you're teaching; we run the whole loop on it live, from homework to grades.",
   openGraph: {
     title: "Book a Demo | Veradic AI",
     description:
