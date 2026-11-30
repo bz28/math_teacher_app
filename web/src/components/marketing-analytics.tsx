@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
@@ -9,6 +8,12 @@ import { isMarketingPath } from "@/lib/marketing-paths";
 
 function onMarketingPage<E extends { url: string }>(event: E): E | null {
   return isMarketingPath(new URL(event.url).pathname) ? event : null;
+}
+
+/** Google's documented per-property switch: while true, gtag sends nothing. */
+function setGaDisabled(gaId: string, disabled: boolean): void {
+  if (typeof window === "undefined") return;
+  (window as unknown as Record<string, boolean>)[`ga-disable-${gaId}`] = disabled;
 }
 
 /**
@@ -22,9 +27,10 @@ export function MarketingAnalytics({ vercel, gaId }: { vercel: boolean; gaId?: s
   const pathname = usePathname();
   const tracked = isMarketingPath(pathname);
 
-  useEffect(() => {
-    if (gaId) (window as unknown as Record<string, boolean>)[`ga-disable-${gaId}`] = !tracked;
-  }, [gaId, tracked]);
+  // Set during render, not in an effect: the app router pushes the new URL
+  // during commit, before effects run, and GA's history listener would log a
+  // page_view for a product page in between. Idempotent, so safe in render.
+  if (gaId) setGaDisabled(gaId, !tracked);
 
   return (
     <>
