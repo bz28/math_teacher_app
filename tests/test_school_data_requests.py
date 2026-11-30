@@ -133,3 +133,16 @@ async def test_erase_unknown_school_is_404(client: AsyncClient) -> None:
     r = await client.post(f"/v1/admin/schools/{uuid.uuid4()}/erase",
                           json={"confirm_name": "x"}, headers=auth_headers(str(a["token"])))
     assert r.status_code == 404
+
+
+async def test_export_survives_a_photo_missing_from_storage(client: AsyncClient, local_photos: Path) -> None:
+    # One lost object must not sink a district's whole export; it's listed instead.
+    a, _ = await _seed_two_schools()
+    (local_photos / _stored_key(local_photos)).unlink()
+    r = await client.get(f"/v1/admin/schools/{a['school_id']}/export", headers=auth_headers(str(a["token"])))
+    assert r.status_code == 200, r.text
+    assert 'filename="veradic-school-export.zip"' in r.headers["content-disposition"]
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    [sub] = json.loads(z.read("submissions.json"))
+    assert sub["photos"][0] not in z.namelist()
+    assert "could not be read" in z.read("README.txt").decode()

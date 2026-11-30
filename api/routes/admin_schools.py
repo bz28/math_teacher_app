@@ -3,16 +3,19 @@
 import asyncio
 import html
 import logging
+import os
 import secrets
 import uuid
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.background import BackgroundTask
 
 from api.config import settings
 from api.core.audit_log import record_activity
@@ -649,7 +652,7 @@ async def export_school_data(
     student_id: uuid.UUID | None = None,
     current_user: CurrentUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
-) -> Response:
+) -> FileResponse:
     """A ZIP of the school's student data, or one student's
     (api/core/school_data.py). Recorded in the activity log."""
     school = (await db.execute(select(School).where(School.id == school_id))).scalar_one_or_none()
@@ -660,17 +663,19 @@ async def export_school_data(
             User.id == student_id, User.role == "student"))).scalar_one_or_none()
         if owner != school.id:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not in this school")
-    data = await build_export(db, school, student_id)
+    path = await build_export(db, school, student_id)
     await record_activity(
         db, current_user, "school.export", "school", school.id,
         {"student_id": str(student_id) if student_id else None}, request=request, school_id=school.id,
     )
     await db.commit()
     scope = f"student-{student_id}" if student_id else "school"
-    return Response(
-        content=data,
+    # Streamed from disk; the temp file is removed once the response is sent.
+    return FileResponse(
+        path,
         media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="veradic-{scope}-export.zip"'},
+        filename=f"veradic-{scope}-export.zip",
+        background=BackgroundTask(os.unlink, path),
     )
 
 
