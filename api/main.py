@@ -18,6 +18,7 @@ from api.routes.admin_audit_logs import router as admin_audit_logs_router
 from api.routes.auth import router as auth_router
 from api.routes.billing import router as billing_router
 from api.routes.contact import router as contact_router
+from api.routes.deletion_requests import student_router as deletion_request_router
 from api.routes.dev_photos import router as dev_photos_router
 from api.routes.extraction_drain import router as extraction_drain_router
 from api.routes.grading_drain import router as grading_drain_router
@@ -153,6 +154,7 @@ async def entitlement_error_handler(request: Request, exc: EntitlementError) -> 
 app.include_router(health_router, prefix="/v1")
 app.include_router(dev_photos_router, prefix="/v1")
 app.include_router(auth_router, prefix="/v1")
+app.include_router(deletion_request_router, prefix="/v1")
 app.include_router(session_router, prefix="/v1")
 app.include_router(practice_router, prefix="/v1")
 app.include_router(image_router, prefix="/v1")

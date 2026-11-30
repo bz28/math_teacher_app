@@ -15,9 +15,10 @@ class RegisterRequest(BaseModel):
     section_invite_token: str | None = None
     join_code: str | None = None
     # The signup form's required "I agree to the Terms and Privacy
-    # Policy" checkbox. Defaults False so a client that doesn't send it
-    # is refused, not silently agreed on the user's behalf.
-    accept_terms: bool = False
+    # Policy" checkbox. False is refused. Absent (None) is a mobile app
+    # from before the checkbox: the signup goes through with no agreement
+    # recorded, and the one-time agreement screen asks at first sign-in.
+    accept_terms: bool | None = None
 
     @field_validator("password")
     @classmethod
@@ -151,6 +152,9 @@ class UserResponse(BaseModel):
     # True when the user hasn't agreed to the current Terms/Privacy Policy
     # version; the app shows the one-time agreement screen until they do.
     needs_terms_acceptance: bool = False
+    # When this student asked for their account to be deleted, while
+    # their teachers haven't decided yet. Null = no open request.
+    deletion_requested_at: datetime | None = None
 
 
 # Keys for a first-run onboarding tour the frontend marks "seen" once.

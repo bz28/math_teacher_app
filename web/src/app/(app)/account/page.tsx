@@ -15,6 +15,23 @@ export default function AccountPage() {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const deleteAccount = useAuthStore((s) => s.deleteAccount);
+  const requestDeletion = useAuthStore((s) => s.requestDeletion);
+  const [showRequestDeletion, setShowRequestDeletion] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
+
+  async function handleRequestDeletion() {
+    setRequesting(true);
+    setRequestError(null);
+    try {
+      await requestDeletion();
+      setShowRequestDeletion(false);
+    } catch (e) {
+      setRequestError(e instanceof Error ? e.message : "Couldn't send the request. Try again.");
+    } finally {
+      setRequesting(false);
+    }
+  }
   const loadUser = useAuthStore((s) => s.loadUser);
   const router = useRouter();
 
@@ -428,11 +445,21 @@ export default function AccountPage() {
           {exportLoading ? "Preparing your data..." : "Download my data"}
         </button>
         {/* A student's account belongs to their school (FERPA, the
-            district's data agreement): deletion goes through the school. */}
+            district's data agreement): they ask, and a teacher decides. */}
         {user?.role === "student" && user.school_id ? (
-          <p className="m-0 max-w-[36ch] text-center text-xs leading-[1.5] text-text-muted">
-            Your account belongs to your school. Ask your teacher if you want it deleted.
-          </p>
+          user.deletion_requested_at ? (
+            <p className="m-0 max-w-[40ch] text-center text-xs leading-[1.5] text-text-muted">
+              You asked for your account to be deleted on{" "}
+              {new Date(user.deletion_requested_at).toLocaleDateString()}. Your teacher will review it.
+            </p>
+          ) : (
+            <button
+              onClick={() => setShowRequestDeletion(true)}
+              className="text-xs text-text-muted transition-colors hover:text-error"
+            >
+              Request account deletion
+            </button>
+          )
         ) : (
           <button
             onClick={() => setShowConfirm(true)}
@@ -442,6 +469,31 @@ export default function AccountPage() {
           </button>
         )}
       </motion.div>
+
+      {/* A school student's deletion request: their teacher decides. */}
+      <Modal open={showRequestDeletion} onClose={() => setShowRequestDeletion(false)} label="Request account deletion">
+        <div className="text-center">
+          <h3 className="text-lg font-bold text-text-primary">Ask to delete your account?</h3>
+          <p className="mt-2 text-sm text-text-secondary">
+            Your account belongs to your school, so your teacher decides. If they approve, your account
+            and all your work in every class are deleted for good.
+          </p>
+          {requestError && <p className="mt-3 text-sm text-error">{requestError}</p>}
+          <div className="mt-6 flex gap-3">
+            <button
+              type="button"
+              onClick={() => setShowRequestDeletion(false)}
+              disabled={requesting}
+              className="flex-1 rounded-[--radius-sm] border border-border px-4 py-2.5 text-sm font-semibold text-text-secondary transition-colors hover:border-text-primary hover:text-text-primary disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <Button onClick={handleRequestDeletion} loading={requesting} variant="danger" className="flex-1">
+              Send request
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Step 1: Confirmation modal */}
       <Modal open={showConfirm} onClose={() => setShowConfirm(false)} label="Delete your account">
