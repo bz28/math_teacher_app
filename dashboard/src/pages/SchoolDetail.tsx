@@ -1276,7 +1276,8 @@ function EraseSchoolPanel({
           <p style={{ fontSize: 13.5, lineHeight: 1.6, maxWidth: "80ch", margin: "0 0 12px" }}>{record.statement}</p>
           <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 16px" }}>
             {record.students_deleted} students · {record.teachers_deleted} teachers · {record.courses_deleted} courses ·{" "}
-            {record.submissions_deleted} submissions · {record.photos_deleted} photos · erased by {record.erased_by}
+            {record.submissions_deleted} submissions · {record.earlier_attempts_deleted} earlier attempts ·{" "}
+            {record.teacher_reports_deleted} teacher reports · {record.photos_deleted} photos · erased by {record.erased_by}
           </p>
           <div style={{ display: "flex", gap: 8 }}>
             <button onClick={downloadRecord} style={btnPrimary}>Download deletion record</button>
@@ -1288,8 +1289,9 @@ function EraseSchoolPanel({
           <h3 style={{ marginBottom: 8, color: "var(--danger)" }}>Erase all of {schoolName}'s data</h3>
           <p style={{ fontSize: 13.5, lineHeight: 1.6, maxWidth: "80ch", margin: "0 0 12px" }}>
             Use this when a district asks for its data to be deleted, or its contract ends. It permanently deletes
-            every student and teacher account in this school, every course with its homework, submissions, grades,
-            understanding checks and photos, and the text of the school's AI call log. The school record stays,
+            every student and teacher account in this school, every course with its homework, submissions (with their
+            retakes and reopened turn-ins), grades, understanding checks and photos, the teachers' problem reports, and
+            the text of the school's AI call log. The school record stays,
             deactivated. This can't be undone, so export the data first if the district wants a copy.
           </p>
           <Field label={`Type "${schoolName}" to confirm`}>
