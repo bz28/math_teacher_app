@@ -29,12 +29,12 @@ from tests.conftest import auth_headers
 STUDENT_NAME = "Ava Thompson"
 
 
-async def _seed_student_trail(world: dict[str, Any]) -> dict[str, uuid.UUID]:
-    """The student, renamed, with a chat, a submission, and AI calls tied
+async def _seed_trail(world: dict[str, Any], owner: str = "student_id") -> dict[str, uuid.UUID]:
+    """The account (a student by default), renamed, with a chat, a submission, and AI calls tied
     to each (and one tied only to the user). Plus an unrelated call."""
     async with get_session_factory()() as s:
-        await s.execute(update(User).where(User.id == world["student_id"]).values(name=STUDENT_NAME))
-        student = (await s.execute(select(User).where(User.id == world["student_id"]))).scalar_one()
+        await s.execute(update(User).where(User.id == world[owner]).values(name=STUDENT_NAME))
+        student = (await s.execute(select(User).where(User.id == world[owner]))).scalar_one()
         section_id = (await s.execute(select(Section.id))).scalars().first()
         chat = Session(user_id=student.id, problem="x+1=2", problem_type="linear",
                        exchanges=[{"role": "student", "text": "I'm Ava, I think x=1"}])
@@ -85,19 +85,35 @@ async def _assert_erased(ids: dict[str, uuid.UUID], email: str) -> None:
 async def test_self_delete_erases_chats_and_deidentifies_ai_calls(
     client: AsyncClient, world: dict[str, Any],
 ) -> None:
-    ids = await _seed_student_trail(world)
+    # Teachers can delete their own account (students can't: below).
+    ids = await _seed_trail(world, owner="teacher_id")
     async with get_session_factory()() as s:
-        email = (await s.execute(select(User.email).where(User.id == world["student_id"]))).scalar_one()
+        email = (await s.execute(select(User.email).where(User.id == world["teacher_id"]))).scalar_one()
     r = await client.request("DELETE", "/v1/auth/account",
-                             headers=auth_headers(world["student_token"]), json={"password": "x"})
+                             headers=auth_headers(world["teacher_token"]), json={"password": "x"})
     assert r.status_code == 204, r.text
     await _assert_erased(ids, email)
+
+
+async def test_students_cannot_delete_their_own_account(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    # Their records belong to the school (FERPA, the district's data
+    # agreement): deletion goes through the school, then an admin.
+    ids = await _seed_trail(world)
+    r = await client.request("DELETE", "/v1/auth/account",
+                             headers=auth_headers(world["student_token"]), json={"password": "x"})
+    assert r.status_code == 403
+    assert "belongs to your school" in r.json()["detail"]
+    async with get_session_factory()() as s:
+        assert await s.get(User, world["student_id"]) is not None
+        assert await s.get(Session, ids["chat"]) is not None
 
 
 async def test_admin_delete_erases_chats_and_deidentifies_ai_calls(
     client: AsyncClient, world: dict[str, Any],
 ) -> None:
-    ids = await _seed_student_trail(world)
+    ids = await _seed_trail(world)
     async with get_session_factory()() as s:
         email = (await s.execute(select(User.email).where(User.id == world["student_id"]))).scalar_one()
         admin = User(email=f"adm_{uuid.uuid4().hex[:6]}@t.com", password_hash=hash_password("x"),
