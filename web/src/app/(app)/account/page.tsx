@@ -429,7 +429,7 @@ export default function AccountPage() {
         </button>
         {/* A student's account belongs to their school (FERPA, the
             district's data agreement): deletion goes through the school. */}
-        {user?.role === "student" ? (
+        {user?.role === "student" && user.school_id ? (
           <p className="m-0 max-w-[36ch] text-center text-xs leading-[1.5] text-text-muted">
             Your account belongs to your school. Ask your teacher if you want it deleted.
           </p>

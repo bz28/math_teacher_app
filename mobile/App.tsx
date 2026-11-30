@@ -132,7 +132,11 @@ function AppRoot() {
       fetchEntitlements().catch(() => {});
       setIsSchoolStudent(true);
       setScreen("school-home");
-      promptForTermsIfNeeded(getNeedsTermsAcceptance());
+      // loadStoredAuth skips /auth/me when it had to refresh the token or
+      // was offline, so ask the server rather than trust the cached flag.
+      fetchMe()
+        .then((me) => promptForTermsIfNeeded(me?.needs_terms_acceptance ?? getNeedsTermsAcceptance()))
+        .catch(() => {});
     });
   }, [fetchEntitlements, initializeOnboardingFlags]);
 
