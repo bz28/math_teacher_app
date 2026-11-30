@@ -1406,9 +1406,7 @@ input::placeholder, textarea::placeholder { color: var(--muted-2); }
   cursor: pointer;
   transition: border-color 0.12s, color 0.12s;
 }
-.llm-link-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-.llm-link-btn:disabled { opacity: 0.5; cursor: default; }
-
+.llm-link-btn:hover { border-color: var(--accent); color: var(--accent); }
 
 /* Demoted trends — collapsed by default so the table is the hero. */
 .llm-trends { margin-top: 28px; border-top: 1px solid var(--rule); }

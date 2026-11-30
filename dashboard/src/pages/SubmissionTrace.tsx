@@ -366,7 +366,7 @@ export default function SubmissionTrace() {
                       <MetadataChips
                         metadata={c.metadata}
                         hidePromoted
-                        extraSkipKeys={["posture", "debug_dispatched_at"]}
+                        extraSkipKeys={["posture"]}
                       />
                     </div>
 

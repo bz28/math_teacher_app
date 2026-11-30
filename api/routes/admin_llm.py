@@ -22,6 +22,7 @@ from api.routes.admin_helpers import INTERNAL_SCHOOL_SENTINEL, resolve_window
 
 router = APIRouter()
 
+
 def _escape_like(term: str) -> str:
     """Escape LIKE/ILIKE wildcards so a free-text search term matches
     literally — an operator searching for "50%" or "user_id" shouldn't get
