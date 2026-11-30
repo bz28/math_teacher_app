@@ -14,6 +14,10 @@ class RegisterRequest(BaseModel):
     invite_token: str | None = None
     section_invite_token: str | None = None
     join_code: str | None = None
+    # The signup form's required "I agree to the Terms and Privacy
+    # Policy" checkbox. Defaults False so a client that doesn't send it
+    # is refused, not silently agreed on the user's behalf.
+    accept_terms: bool = False
 
     @field_validator("password")
     @classmethod
@@ -144,6 +148,9 @@ class UserResponse(BaseModel):
     # persona. The frontend auto-mounts a persona's tour only while its
     # key is absent from this list.
     tours_seen: list[str] = []
+    # True when the user hasn't agreed to the current Terms/Privacy Policy
+    # version; the app shows the one-time agreement screen until they do.
+    needs_terms_acceptance: bool = False
 
 
 # Keys for a first-run onboarding tour the frontend marks "seen" once.

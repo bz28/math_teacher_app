@@ -12,7 +12,7 @@ ME_URL = "/v1/auth/me"
 async def _user(email: str = "test@example.com", password: str = "StrongPass1", grade_level: int = 8) -> dict:
     """A student signup payload with a fresh class join code (signup is invite-only)."""
     return {
-        "email": email, "password": password, "name": "Test",
+        "accept_terms": True, "email": email, "password": password, "name": "Test",
         "grade_level": grade_level, "join_code": await make_join_code(),
     }
 
@@ -164,7 +164,7 @@ async def test_student_signup_without_join_code_is_refused(
     and no account. The grade-12 case is the Nov 9 prod signup: a solo
     student who then spent LLM calls on the self-study tools."""
     email = f"solo_student_{grade_level}@test.com"
-    resp = await client.post(REGISTER_URL, json={
+    resp = await client.post(REGISTER_URL, json={"accept_terms": True,
         "email": email, "password": "StrongPass1", "name": "Solo",
         "grade_level": grade_level, "role": "student",
     })
@@ -182,7 +182,7 @@ async def test_whitespace_join_code_is_not_a_code(client: AsyncClient) -> None:
     first = await client.post(REGISTER_URL, json=await _user(email))
     assert first.status_code == 201, first.text
 
-    resp = await client.post(REGISTER_URL, json={
+    resp = await client.post(REGISTER_URL, json={"accept_terms": True,
         "email": email, "password": "StrongPass1", "name": "Blank",
         "grade_level": 12, "join_code": "   ",
     })
@@ -216,7 +216,7 @@ async def test_join_code_from_deactivated_school_is_refused(client: AsyncClient)
         await s.commit()
 
     email = f"closed_school_student_{tag.lower()}@test.com"
-    resp = await client.post(REGISTER_URL, json={
+    resp = await client.post(REGISTER_URL, json={"accept_terms": True,
         "email": email, "password": "StrongPass1", "name": "Late",
         "grade_level": 9, "join_code": f"CL{tag}",
     })
@@ -238,7 +238,7 @@ async def test_teacher_signup_without_invite_is_refused(client: AsyncClient) -> 
     async with get_session_factory()() as session:
         schools_before = (await session.execute(select(func.count(School.id)))).scalar_one()
 
-    resp = await client.post(REGISTER_URL, json={
+    resp = await client.post(REGISTER_URL, json={"accept_terms": True,
         "email": "solo_teacher@test.com", "password": "StrongPass1",
         "name": "Solo Teacher", "grade_level": 12, "role": "teacher",
     })
@@ -261,7 +261,7 @@ async def test_teacher_signup_with_invite_joins_the_school(client: AsyncClient) 
 
     email = "invited_teacher@test.com"
     token = await make_teacher_invite(email)
-    resp = await client.post(REGISTER_URL, json={
+    resp = await client.post(REGISTER_URL, json={"accept_terms": True,
         "email": email, "password": "StrongPass1", "name": "Invited Teacher",
         "grade_level": 12, "role": "teacher", "invite_token": token,
     })
@@ -317,6 +317,7 @@ async def test_join_code_with_teacher_role_forces_student(client: AsyncClient) -
         await s.commit()
 
     payload = {
+        "accept_terms": True,
         "email": f"escalate_{tag.lower()}@test.com",
         "password": "StrongPass1",
         "name": "Escalator",
@@ -394,6 +395,7 @@ async def test_indie_teacher_join_code_stamps_student_with_individual_school(
         await s.commit()
 
     student_payload = {
+        "accept_terms": True,
         "email": f"indie_student_{tag}@t.com",
         "password": "StrongPass1",
         "name": "Student",

@@ -51,6 +51,7 @@ from api.core.mfa import (
     send_mfa_code_email,
     verify_code,
 )
+from api.core.terms import TERMS_VERSION
 from api.database import get_db
 from api.middleware.auth import get_current_user_full
 from api.middleware.rate_limit import limiter
@@ -147,6 +148,11 @@ async def register(
         body.enforce_invite_only_signup()
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    if not body.accept_terms:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please agree to the Terms of Service and Privacy Policy to create an account.",
+        )
 
     existing = await db.execute(select(User).where(User.email == body.email))
     if existing.scalar_one_or_none():
@@ -247,6 +253,8 @@ async def register(
         grade_level=body.grade_level,
         role=role,
         school_id=school_id,
+        terms_version=TERMS_VERSION,
+        terms_accepted_at=datetime.now(UTC),
     )
     db.add(user)
     await db.flush()
@@ -648,7 +656,21 @@ async def me(
         is_preview=user.is_preview,
         mfa_enabled=user.mfa_enabled,
         tours_seen=user.tours_seen,
+        # Preview "students" are a teacher's own shadow account, not a person.
+        needs_terms_acceptance=not user.is_preview and user.terms_version != TERMS_VERSION,
     )
+
+
+@router.post("/me/accept-terms", status_code=status.HTTP_204_NO_CONTENT)
+async def accept_terms(
+    user: User = Depends(get_current_user_full),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Record that the user agreed to the current Terms and Privacy Policy,
+    from the one-time "we've updated our terms" screen."""
+    user.terms_version = TERMS_VERSION
+    user.terms_accepted_at = datetime.now(UTC)
+    await db.commit()
 
 
 @router.post("/me/tour-seen", status_code=status.HTTP_204_NO_CONTENT)
@@ -796,6 +818,16 @@ async def delete_account(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """Permanently delete the current user's account with hybrid anonymization."""
+    # Every student account belongs to a school, and under FERPA and the
+    # district's data agreement those records are the school's: a student
+    # can't erase graded work out of a teacher's gradebook. The school asks
+    # Veradic, which deletes the student (admin delete, or the school-wide
+    # erase in api/core/school_data.py).
+    if user.role == "student":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account belongs to your school. Ask your teacher if you want it deleted.",
+        )
     if not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect password")
 
