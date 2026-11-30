@@ -341,6 +341,17 @@ export const ACTIVITY_ACTIONS: Record<ActivityFamily, ActivityAction[]> = {
       label: "Deleted user",
       detail: (m) => join("Deleted", str(m, "email"), str(m, "role")),
     },
+    {
+      // District data requests (api/core/school_data.py).
+      action: "school.export",
+      label: "Exported school data",
+      detail: (m) => (str(m, "student_id") ? "Exported one student's data" : "Exported the school's student data"),
+    },
+    {
+      action: "school.erase",
+      label: "Erased school data",
+      detail: (m) => join("Erased all data for", str(m, "name")),
+    },
   ],
   // Student lifecycle milestones. These are the half of a homework the
   // log used to miss entirely — without them a timeline jumps from
