@@ -2,10 +2,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEMO_EMAIL, DEMO_MINUTES, MAIL_LINK } from "./constants";
 
-/** One band of the page under the hero; bands alternate white and mint. */
-export function Band({ tint, label, children }: { tint?: boolean; label: string; children: ReactNode }) {
+/** One band of the page under the hero; bands alternate white and mint.
+ *  `labelledBy` is the id of the band's own h2, so the landmark's name is
+ *  the heading people see. */
+export function Band({ tint, labelledBy, children }: { tint?: boolean; labelledBy: string; children: ReactNode }) {
   return (
-    <section aria-label={label} className={tint ? "bg-paper-2" : "bg-white"}>
+    <section aria-labelledby={labelledBy} className={tint ? "bg-paper-2" : "bg-white"}>
       <div className="mx-auto flex max-w-[1200px] flex-col gap-9 px-4 py-16 md:px-8 md:py-20">{children}</div>
     </section>
   );
@@ -22,15 +24,16 @@ const PROOF = [
 
 export function DemoProof() {
   return (
-    <Band label="What teachers in the pilot saw">
+    <Band labelledBy="demo-proof">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <h2 className={H2}>What teachers in the pilot saw</h2>
+        <h2 id="demo-proof" className={H2}>What teachers in the pilot saw</h2>
         <span className="text-[15px] text-ink-soft">Pilot with high school math classes, fall 2026</span>
       </div>
-      <div className="grid border-t-2 border-ink md:grid-cols-3">
+      {/* Three across only once each nowrap figure fits its column. */}
+      <div className="grid border-t-2 border-ink lg:grid-cols-3">
         {PROOF.map((p) => (
           <div key={p.big} className="flex flex-col gap-2.5 pb-2 pr-8 pt-7">
-            <span className="whitespace-nowrap font-[family-name:var(--font-site-display)] text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums md:text-[48px]">
+            <span className="whitespace-nowrap font-[family-name:var(--font-site-display)] text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums lg:text-[40px] xl:text-[48px]">
               {p.big}
             </span>
             <p className="m-0 max-w-[30em] text-base leading-normal text-[#33413A]">{p.body}</p>
@@ -70,9 +73,9 @@ const PRIVACY = [
 
 export function DemoPrivacy() {
   return (
-    <Band tint label="Student data">
+    <Band tint labelledBy="demo-privacy">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <h2 className={H2}>Student data stays the district&rsquo;s.</h2>
+        <h2 id="demo-privacy" className={H2}>Student data stays the district&rsquo;s.</h2>
         <Link href="/trust" className={`${MAIL_LINK} whitespace-nowrap text-base`}>
           Read the Trust page &rarr;
         </Link>
@@ -104,7 +107,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
     a: `It’s the product, run live on your material. If it isn’t a fit, you’ll know in ${DEMO_MINUTES} minutes, and so will we.`,
   },
   {
-    q: "None of the times work, or you need a later date.",
+    q: "Need a different time, or a later date?",
     a: (
       <>
         Email{" "}
@@ -117,8 +120,8 @@ const FAQ: { q: string; a: ReactNode }[] = [
 
 export function DemoFaq() {
   return (
-    <Band tint label="Before you book">
-      <h2 className={H2}>Before you book</h2>
+    <Band tint labelledBy="demo-faq">
+      <h2 id="demo-faq" className={H2}>Before you book</h2>
       <dl className="m-0 border-t-[1.5px] border-hairline">
         {FAQ.map((f) => (
           <div key={f.q} className="flex flex-col gap-2 border-b-[1.5px] border-hairline py-5">

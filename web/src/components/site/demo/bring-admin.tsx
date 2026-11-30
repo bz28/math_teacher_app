@@ -6,7 +6,7 @@ import { Band } from "./sections";
 
 const SUBJECT = `Worth ${DEMO_MINUTES} minutes? AI grading that keeps teachers in charge`;
 const NOTE = [
-  "Hi, I've been looking at Veradic, which grades photographed math homework and shows teachers who needs help first. I see and approve every grade; nothing posts on its own. It's FERPA-compliant, never trains AI on student work, and they sign our DPA.",
+  "Hi, I've been looking at Veradic, which grades photographed math homework and shows teachers who needs help first. I see and approve every grade; nothing posts on its own. Veradic acts as a FERPA school official, never trains AI on student work, and will sign our DPA.",
   `They do a ${DEMO_MINUTES}-minute demo on a chapter we're teaching: veradicai.com/demo. Could you join me?`,
 ];
 
@@ -34,11 +34,11 @@ export function BringYourAdmin() {
   }
 
   return (
-    <Band label="Bring your admin">
+    <Band labelledBy="demo-admin">
       <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
         <div className="flex flex-col gap-[18px]">
           <p className="m-0 text-sm font-extrabold uppercase tracking-[0.1em] text-redpen">Teacher?</p>
-          <h2 className="site-h2 !text-[32px] md:!text-[40px]">Bring your principal or district lead.</h2>
+          <h2 id="demo-admin" className="site-h2 !text-[32px] md:!text-[40px]">Bring your principal or district lead.</h2>
           <p className="m-0 max-w-[34em] text-lg leading-[1.55] text-[#2E3B34]">
             Schools adopt Veradic for a department or a district, and someone above you usually signs. Send them this
             note, or just add them to the invite once you&rsquo;ve booked.

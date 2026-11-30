@@ -40,7 +40,7 @@ export function DemoHero({ card }: { card: ReactNode }) {
             <div className="flex flex-col gap-0.5">
               <b className="text-base">With the team that builds Veradic</b>
               <span className="text-[15px] text-[#2E3B34]">
-                Google Meet &middot; times in your time zone, after school included
+                On Google Meet, at a time that suits you, after school included
               </span>
             </div>
           </div>
