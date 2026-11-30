@@ -17,7 +17,7 @@ const SEE = [
 export function DemoHero({ card }: { card: ReactNode }) {
   return (
     <section className="bg-sun">
-      <div className="mx-auto grid max-w-[1200px] items-start gap-x-[72px] gap-y-10 px-4 pb-20 pt-12 md:px-8 md:pb-24 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:grid-rows-[auto_1fr]">
+      <div className="mx-auto grid max-w-[1200px] grid-cols-[minmax(0,1fr)] items-start gap-x-[72px] gap-y-10 px-4 pb-20 pt-12 md:px-8 md:pb-24 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:grid-rows-[auto_1fr]">
         <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
           <p className="m-0 text-sm font-extrabold uppercase tracking-[0.1em] text-veradic-dark">
             For math teachers, departments, and districts

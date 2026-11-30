@@ -14,6 +14,10 @@ const ROLES: { value: Role; label: string }[] = [
   { value: "district_leader", label: "District leader" },
 ];
 
+export function roleLabel(role: Role): string {
+  return ROLES.find((r) => r.value === role)?.label ?? role;
+}
+
 
 /** A mailto that carries what they typed, so a failed send costs them
  *  nothing: their mail app opens with the request already written. */
@@ -24,7 +28,7 @@ export function leadMailto(lead: DemoLead | null): string {
         `Name: ${lead.contact_name}`,
         `Email: ${lead.contact_email}`,
         `School or district: ${lead.school_name}`,
-        `I'm a: ${ROLES.find((r) => r.value === lead.role)?.label ?? lead.role}`,
+        `I'm a: ${roleLabel(lead.role)}`,
         lead.topic ? `Teaching next: ${lead.topic}` : "",
       ].filter(Boolean)
     : [];
@@ -43,13 +47,24 @@ export function DemoForm({
   submitLabel,
   footnote,
   onSent,
+  steps,
+  initial,
 }: {
   submitLabel: string;
   footnote: ReactNode;
   onSent: (lead: DemoLead) => void;
+  /** The step indicator above the title, when booking has a second step. */
+  steps?: ReactNode;
+  /** What they sent before, when they come back to edit it. */
+  initial?: DemoLead;
 }) {
-  const [form, setForm] = useState({ contact_name: "", contact_email: "", school_name: "", topic: "" });
-  const [role, setRole] = useState<Role | null>(null);
+  const [form, setForm] = useState({
+    contact_name: initial?.contact_name ?? "",
+    contact_email: initial?.contact_email ?? "",
+    school_name: initial?.school_name ?? "",
+    topic: initial?.topic ?? "",
+  });
+  const [role, setRole] = useState<Role | null>(initial?.role ?? null);
   const [submitting, setSubmitting] = useState(false);
   // `invalid`: the API refused the details (422), so the same send can't
   // succeed and "try again" would be a false promise.
@@ -82,6 +97,7 @@ export function DemoForm({
 
   return (
     <form onSubmit={handleSubmit} aria-labelledby="demo-form-title" className={CARD}>
+      {steps}
       <h2 id="demo-form-title" className="m-0 mb-6 text-[28px] font-black leading-[1.1] tracking-[-0.02em]">
         Book a {DEMO_MINUTES}-minute demo
       </h2>

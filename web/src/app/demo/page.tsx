@@ -6,6 +6,8 @@ import { Navbar } from "@/components/landing/navbar";
 import { Footer } from "@/components/landing/footer";
 import { BringYourAdmin } from "@/components/site/demo/bring-admin";
 import { DEMO_EMAIL, MAIL_LINK } from "@/components/site/demo/constants";
+import { DemoBooking } from "@/components/site/demo/booking";
+import { parseCalLink } from "@/components/site/demo/cal-link";
 import { DemoForm, DemoSent } from "@/components/site/demo/demo-form";
 import { DemoHero } from "@/components/site/demo/hero";
 import { DemoPrivacy } from "@/components/site/demo/sections";
@@ -19,7 +21,14 @@ import type { ContactLead } from "@/lib/api";
  * The form sends a contact lead (POST /contact/lead, api/routes/contact.py),
  * which emails the team; the team then emails back to set a time. A failed
  * send says so (DemoForm) rather than thanking them for a request we never got.
+ *
+ * With NEXT_PUBLIC_CALCOM_LINK set (the Cal.com booking link, e.g.
+ * https://cal.com/veradic/demo), the card goes on to a calendar and they
+ * book the call on the page (DemoBooking). Unset or unparseable, it stays
+ * the request form and the email promise.
  */
+const CAL_LINK = parseCalLink(process.env.NEXT_PUBLIC_CALCOM_LINK ?? "");
+
 export default function DemoPage() {
   const [sent, setSent] = useState<ContactLead | null>(null);
 
@@ -30,7 +39,7 @@ export default function DemoPage() {
       <main id="main-content" className="flex-1">
         <DemoHero
           card={
-            sent ? <DemoSent lead={sent} /> : (
+            CAL_LINK ? <DemoBooking link={CAL_LINK} /> : sent ? <DemoSent lead={sent} /> : (
               <DemoForm
                 submitLabel="Book a demo"
                 onSent={setSent}
