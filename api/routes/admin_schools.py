@@ -664,11 +664,16 @@ async def export_school_data(
         if owner != school.id:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not in this school")
     path = await build_export(db, school, student_id)
-    await record_activity(
-        db, current_user, "school.export", "school", school.id,
-        {"student_id": str(student_id) if student_id else None}, request=request, school_id=school.id,
-    )
-    await db.commit()
+    try:
+        await record_activity(
+            db, current_user, "school.export", "school", school.id,
+            {"student_id": str(student_id) if student_id else None}, request=request, school_id=school.id,
+        )
+        await db.commit()
+    except BaseException:
+        # The file holds a school's student data: never leave it behind.
+        os.unlink(path)
+        raise
     scope = f"student-{student_id}" if student_id else "school"
     # Streamed from disk; the temp file is removed once the response is sent.
     return FileResponse(
