@@ -5,6 +5,7 @@ queued server-side and nothing is billed."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import uuid
@@ -104,4 +105,83 @@ async def generation_survives_leaving_flow(
             issues.append("after the failure, the page did not settle on the empty homework")
         if await stalled.count():
             issues.append("the stalled banner came back on the next visit")
+    return FlowResult(name, title, not issues, issues)
+
+
+async def generation_key_keeps_every_job_flow(
+    browser: HarnessBrowser, web_base: str, api_base: str, seed: Seed,
+) -> FlowResult:
+    """The stored job list (hw-gen-<id>) is what the question review reads
+    to hold Publish, so the homework page must never drop a job from it
+    that may still be writing:
+
+    - a wizard's job the page hasn't loaded yet, when Generate more lands
+      first (the wizard's job lookup is held back here), and
+    - a job the page stopped polling at its five-minute ceiling, which the
+      server still says is running (the page's clock is fast-forwarded).
+    """
+    name, title = "generation_key_keeps_every_job", "The stored job list keeps every running job"
+    issues: list[str] = []
+    async with httpx.AsyncClient(base_url=api_base, timeout=30) as client:
+        r = await client.post(
+            f"/teacher/courses/{seed.course_id}/assignments",
+            json={"title": "Generation key flow HW", "type": "homework", "unit_ids": [seed.unit_id]},
+            headers={"Authorization": f"Bearer {seed.teacher_token}"},
+        )
+        r.raise_for_status()
+        hw_id = r.json()["id"]
+    wizard_id, more_id = str(uuid.uuid4()), str(uuid.uuid4())
+    wizard_job, more_job = _fake_job(seed, wizard_id), _fake_job(seed, more_id)
+    release_wizard = asyncio.Event()
+
+    async def answer_wizard(route: Route) -> None:
+        await release_wizard.wait()
+        await route.fulfill(status=200, content_type="application/json", body=json.dumps(wizard_job))
+
+    async def answer_more(route: Route) -> None:
+        await route.fulfill(status=200, content_type="application/json", body=json.dumps(more_job))
+
+    key = f"hw-gen-{hw_id}"
+    stored = "k => JSON.parse(sessionStorage.getItem(k) ?? 'null')"
+    hw_url = f"{web_base.rstrip('/')}/school/teacher/courses/{seed.course_id}/homework/{hw_id}"
+    async with browser.authed_page(seed.teacher_token, seed.teacher_refresh) as page:
+        await page.clock.install()
+        await page.route(re.compile(rf"/question-bank/generation-jobs/{wizard_id}$"), answer_wizard)
+        await page.route(re.compile(r"/question-bank/generate$"), answer_more)
+        await page.route(re.compile(rf"/question-bank/generation-jobs/{more_id}$"), answer_more)
+        await page.goto(hw_url, wait_until="domcontentloaded", timeout=_TIMEOUT_MS)
+        # As the new-homework wizard leaves it.
+        await page.evaluate("([k, id]) => sessionStorage.setItem(k, JSON.stringify([id]))", [key, wizard_id])
+        await page.reload(wait_until="domcontentloaded", timeout=_TIMEOUT_MS)
+        try:
+            await page.get_by_role("button", name=re.compile(r"Generate problems")).click(timeout=_TIMEOUT_MS)
+            dialog = page.locator("form", has_text="Generate more questions")
+            await dialog.get_by_role("button", name="5", exact=True).click(timeout=_TIMEOUT_MS)
+            await dialog.get_by_role("button", name="Figures").click(timeout=_TIMEOUT_MS)  # Save to
+            await dialog.get_by_role("button", name="Generate ▸").click(timeout=_TIMEOUT_MS)
+            await page.get_by_text(re.compile(r"Generating 5 problems")).wait_for(timeout=_TIMEOUT_MS)
+        except PlaywrightTimeoutError:
+            release_wizard.set()
+            issues.append("starting a generation did not show the generating banner")
+            return FlowResult(name, title, False, issues)
+        ids = await page.evaluate(stored, key)
+        if ids != [wizard_id, more_id]:
+            issues.append(f"Generate more before the wizard's job loaded left the stored list as {ids}")
+        release_wizard.set()
+        try:
+            await page.get_by_text(re.compile(r"Generating 10 problems")).wait_for(timeout=_TIMEOUT_MS)
+        except PlaywrightTimeoutError:
+            issues.append("once the wizard's job loaded, the banner did not track both jobs")
+        ids = await page.evaluate(stored, key)
+        if ids != [wizard_id, more_id]:
+            issues.append(f"once the wizard's job loaded, the stored list was {ids}")
+        # Past the page's poll ceiling, with both jobs still running on the server.
+        await page.clock.fast_forward("05:10")
+        try:
+            await page.get_by_text(re.compile(r"Generation stalled")).wait_for(timeout=_TIMEOUT_MS)
+        except PlaywrightTimeoutError:
+            issues.append("past the poll ceiling the page did not show the stalled banner")
+        ids = await page.evaluate(stored, key)
+        if ids != [wizard_id, more_id]:
+            issues.append(f"the page dropped jobs it stopped polling but the server still runs: {ids}")
     return FlowResult(name, title, not issues, issues)

@@ -68,12 +68,20 @@ export function startJobUpdate<T extends ProgressJob & { id: string }>(job: T): 
   return (prev) => withStartedJob(prev, job);
 }
 
-/** The ids worth remembering across leaving the page: only the jobs still
- *  running. Empty means forget the key, so a job that finished (or failed)
- *  while the teacher watched doesn't come back as a notice or a stalled
- *  banner on her next visit. */
-export function idsToRemember(jobs: (ProgressJob & { id: string })[]): string[] {
-  return jobs.filter(running).map((j) => j.id);
+/** The jobs the server says have finished (done or failed): the ones to
+ *  forget from the stored list, so a job that ended while the teacher
+ *  watched doesn't come back as a notice or a stalled banner on her next
+ *  visit. Only a server answer counts: a job the page gave up polling
+ *  (the poll ceiling) may still be writing, and the question review still
+ *  holds Publish for it. */
+export function finishedJobIds(jobs: (ProgressJob & { id: string })[]): string[] {
+  return jobs.filter((j) => !running(j)).map((j) => j.id);
+}
+
+/** The jobs to track once the stored ones load: those, then any the page
+ *  started meanwhile (Generate more can land before the restore does). */
+export function withRestoredJobs<T extends { id: string }>(prev: T[], restored: T[]): T[] {
+  return [...restored, ...prev.filter((p) => !restored.some((r) => r.id === p.id))];
 }
 
 /** Running jobs whose own poll ceiling has passed. Each job is timed from

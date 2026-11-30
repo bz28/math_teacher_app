@@ -5,11 +5,17 @@ import { teacher, type BankJob } from "@/lib/api";
 import { jobNotices } from "@/lib/job-notice";
 import {
   expiredJobIds,
+  finishedJobIds,
   generationProgress,
-  idsToRemember,
   startJobUpdate,
+  withRestoredJobs,
 } from "@/lib/generation-progress";
-import { generationJobsKey } from "./generation-jobs";
+import {
+  forgetGenerationJobs,
+  generationJobsKey,
+  parseGenerationJobs,
+  rememberGenerationJob,
+} from "./generation-jobs";
 import {
   BANK_JOB_POLL_INTERVAL_MS,
   BANK_JOB_POLL_LIMIT_MS,
@@ -43,43 +49,31 @@ export function useGenerationJobs(
   // "Create & generate" — usually one entry, but clone-as-practice
   // fans out one job per source problem. On landing we restore them
   // all and the polling effect drives the generating hero/strip.
-  // The key survives navigation away and back; it holds only the jobs
-  // still running (see the effect below the poll).
+  // The key survives navigation away and back; a job leaves it once the
+  // server says it finished (here or in the poll) or it no longer exists.
   useEffect(() => {
     const key = generationJobsKey(assignmentId);
     const raw = sessionStorage.getItem(key);
-    if (!raw) return;
+    if (raw === null) return;
     // Validate before fetching — a malformed/legacy value would
     // either throw on parse or, worse, pass an `as string[]` cast
     // and quietly iterate characters of a bare string.
-    let jobIds: string[];
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      if (
-        !Array.isArray(parsed) ||
-        !parsed.every((x) => typeof x === "string")
-      ) {
-        sessionStorage.removeItem(key);
-        return;
-      }
-      jobIds = parsed;
-    } catch {
+    const jobIds = parseGenerationJobs(raw);
+    if (jobIds === null) {
       sessionStorage.removeItem(key);
       return;
     }
     if (jobIds.length === 0) return;
-    Promise.all(jobIds.map((id) => teacher.bankJob(courseId, id)))
-      .then((jobs) => {
-        setActiveJobs(jobs);
-        if (jobs.every((j) => j.status === "done" || j.status === "failed")) {
-          sessionStorage.removeItem(key);
-        }
-      })
-      .catch(() => {
-        // Stale key or deleted job(s) — drop it and fall back to the
-        // manual-banner UX.
-        sessionStorage.removeItem(key);
-      });
+    Promise.all(
+      jobIds.map((id) => teacher.bankJob(courseId, id).catch(() => null)),
+    ).then((found) => {
+      const jobs = found.filter((j): j is BankJob => j !== null);
+      // A stale or deleted job goes, and so does one already finished.
+      const gone = jobIds.filter((_, i) => found[i] === null);
+      forgetGenerationJobs(assignmentId, [...gone, ...finishedJobIds(jobs)]);
+      // Merged, not replaced: a Generate more may have landed first.
+      if (jobs.length > 0) setActiveJobs((prev) => withRestoredJobs(prev, jobs));
+    });
   }, [assignmentId, courseId]);
 
   // Poll any in-flight generation jobs so the banner's counts climb
@@ -138,29 +132,22 @@ export function useGenerationJobs(
           return u ?? j;
         }),
       );
+      forgetGenerationJobs(
+        assignmentId,
+        finishedJobIds(updates.flatMap(({ updated }) => (updated ? [updated] : []))),
+      );
       if (anyClimbed) await onProgressRef.current();
     }, BANK_JOB_POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [activeJobs, courseId]);
-
-  // Remember the running jobs across leaving the page (the wizard writes
-  // the same key), and forget them once none is running. Skipped while
-  // nothing is tracked, so the restore above reads the key first.
-  useEffect(() => {
-    if (activeJobs.length === 0) return;
-    const key = generationJobsKey(assignmentId);
-    const ids = idsToRemember(activeJobs);
-    try {
-      if (ids.length > 0) sessionStorage.setItem(key, JSON.stringify(ids));
-      else sessionStorage.removeItem(key);
-    } catch {
-      // Storage full or blocked: the banner just won't survive a reload.
-    }
-  }, [activeJobs, assignmentId]);
+  }, [activeJobs, assignmentId, courseId]);
 
   // A job started on this page (Generate more), tracked beside any still
-  // running.
-  const startJob = (job: BankJob) => setActiveJobs(startJobUpdate(job));
+  // running and added to the stored list, so the banner survives leaving
+  // and the question review holds Publish for it.
+  const startJob = (job: BankJob) => {
+    rememberGenerationJob(assignmentId, job.id);
+    setActiveJobs(startJobUpdate(job));
+  };
 
   const activeGenerating = activeJobs.some(
     (j) => j.status !== "done" && j.status !== "failed",

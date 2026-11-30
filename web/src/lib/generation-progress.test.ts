@@ -5,10 +5,11 @@ import { test } from "node:test";
 import {
   generatingLabel,
   generationProgress,
-  idsToRemember,
+  finishedJobIds,
   expiredJobIds,
   oldestFirst,
   startJobUpdate,
+  withRestoredJobs,
   withStartedJob,
 } from "./generation-progress.ts";
 
@@ -73,10 +74,21 @@ test("starting a job builds on the latest jobs, not the ones seen at click time"
   assert.deepEqual(update([j("a", "done", 5)]).map((x) => [x.id, x.status]), [["b", "queued"]]);
 });
 
-test("only running jobs are remembered; none running means forget the key", () => {
+test("only jobs the server says finished are forgotten", () => {
   const j = (id: string, status: string) => ({ id, status, requested_count: 5, produced_count: 0 });
-  assert.deepEqual(idsToRemember([j("a", "running"), j("b", "done"), j("c", "queued")]), ["a", "c"]);
-  assert.deepEqual(idsToRemember([j("a", "done"), j("b", "failed")]), []);
+  assert.deepEqual(finishedJobIds([j("a", "running"), j("b", "done"), j("c", "queued"), j("d", "failed")]), ["b", "d"]);
+  assert.deepEqual(finishedJobIds([j("a", "running")]), []);
+});
+
+test("jobs restored from storage join a job started before they loaded", () => {
+  const j = (id: string, status: string) => ({ id, status });
+  // Generate more landed first; the wizard's job loads after.
+  assert.deepEqual(withRestoredJobs([j("g1", "queued")], [j("w1", "running")]).map((x) => x.id), ["w1", "g1"]);
+  // A restored copy replaces the tracked one, once.
+  assert.deepEqual(
+    withRestoredJobs([j("w1", "queued"), j("g1", "queued")], [j("w1", "running")]).map((x) => [x.id, x.status]),
+    [["w1", "running"], ["g1", "queued"]],
+  );
 });
 
 test("each job's poll ceiling runs from when it was first seen", () => {
