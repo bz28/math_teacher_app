@@ -103,7 +103,7 @@ class User(Base):
     terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # A school's student can't delete their own account (it's the school's
     # record); they ask, and one of their teachers approves or declines
-    # (api/routes/teacher_deletion_requests.py). Null = no open request.
+    # (api/routes/deletion_requests.py). Null = no open request.
     deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     tours_seen: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default="[]"

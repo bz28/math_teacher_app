@@ -162,6 +162,8 @@ export interface Me {
   school_name?: string | null;
   /** True until the user agrees to the current Terms and Privacy Policy. */
   needs_terms_acceptance?: boolean;
+  /** When a school's student asked for their account to be deleted; null if no open request. */
+  deletion_requested_at?: string | null;
 }
 
 /** Cache + persist the identity fields we route on (id, name, role, school). */
@@ -177,11 +179,6 @@ async function cacheMe(data: Me): Promise<void> {
   ]);
 }
 
-/**
- * Fetch the current user from /auth/me and cache the fields the app
- * routes on (id, name, role, school_id). Returns null on failure.
- */
-/** Record agreement to the current Terms and Privacy Policy (204, no body). */
 /** A school's student asking for their account to be deleted; one of
  *  their teachers approves or declines. Asking again is a no-op. */
 export async function requestAccountDeletion(): Promise<void> {
@@ -195,6 +192,7 @@ export async function requestAccountDeletion(): Promise<void> {
   }
 }
 
+/** Record agreement to the current Terms and Privacy Policy (204, no body). */
 export async function acceptTerms(): Promise<void> {
   const resp = await _fetchWithRefresh(`${API_BASE}/auth/me/accept-terms`, {
     method: "POST",
@@ -206,6 +204,10 @@ export async function acceptTerms(): Promise<void> {
   }
 }
 
+/**
+ * Fetch the current user from /auth/me and cache the fields the app
+ * routes on (id, name, role, school_id). Returns null on failure.
+ */
 export async function fetchMe(): Promise<Me | null> {
   try {
     const data = await apiGet<Me>("/auth/me");

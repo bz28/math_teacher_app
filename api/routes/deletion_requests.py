@@ -28,6 +28,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from api.core import photo_store
 from api.core.audit_log import record_activity
@@ -38,6 +39,9 @@ from api.models.course import CourseTeacher
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
+
+Teacher = aliased(User)
+Student = aliased(User)
 
 student_router = APIRouter(prefix="/auth", tags=["auth"])
 teacher_router = APIRouter(prefix="/deletion-requests", tags=["teacher"])
@@ -54,6 +58,19 @@ async def request_deletion(
             status_code=status.HTTP_409_CONFLICT,
             detail="Your account isn't a school's, so you can delete it yourself.",
         )
+    # Refused rather than left waiting: nobody would ever see it.
+    if (await db.execute(
+        select(CourseTeacher.teacher_id)
+        .join(Section, Section.course_id == CourseTeacher.course_id)
+        .join(SectionEnrollment, SectionEnrollment.section_id == Section.id)
+        .join(Teacher, Teacher.id == CourseTeacher.teacher_id)
+        .where(SectionEnrollment.student_id == user.id, Teacher.school_id == user.school_id)
+        .limit(1)
+    )).first() is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="None of your classes has a teacher at your school to review this. Ask your school.",
+        )
     if user.deletion_requested_at is None:
         user.deletion_requested_at = datetime.now(UTC)
         actor = CurrentUser(user.id, user.role, user.name or user.email)
@@ -65,12 +82,16 @@ async def request_deletion(
 
 
 def _my_students(teacher_id: uuid.UUID) -> Any:
-    """Students enrolled in a section of a course this teacher teaches."""
+    """Students of the teacher's own school enrolled in a section of a course
+    they teach. A section invite can enroll a student in another school's
+    course; that teacher doesn't decide for this school's records."""
     return (
         select(SectionEnrollment.student_id)
         .join(Section, Section.id == SectionEnrollment.section_id)
         .join(CourseTeacher, CourseTeacher.course_id == Section.course_id)
-        .where(CourseTeacher.teacher_id == teacher_id)
+        .join(Teacher, Teacher.id == CourseTeacher.teacher_id)
+        .join(Student, Student.id == SectionEnrollment.student_id)
+        .where(CourseTeacher.teacher_id == teacher_id, Student.school_id == Teacher.school_id)
     )
 
 
