@@ -66,7 +66,10 @@ async def deidentify_llm_calls(
     Clears user, session and submission links and replaces `names` in the
     logged input and output. The school link, model, tokens and cost stay.
     """
-    values: dict[str, object] = {"user_id": None, "session_id": None, "submission_id": None}
+    values: dict[str, object] = {
+        "user_id": None, "session_id": None, "submission_id": None,
+        "deidentified_at": func.now(),
+    }
     pattern = name_pattern(names)
     if pattern:
         values["input_text"] = func.regexp_replace(LLMCall.input_text, pattern, NAME_PLACEHOLDER, "gi")
