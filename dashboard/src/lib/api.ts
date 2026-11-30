@@ -1005,6 +1005,8 @@ export interface SchoolErasureRecord {
   teachers_deleted: number;
   courses_deleted: number;
   submissions_deleted: number;
+  earlier_attempts_deleted: number;
+  teacher_reports_deleted: number;
   photos_deleted: number;
   ai_log_entries_scrubbed: number;
   statement: string;
