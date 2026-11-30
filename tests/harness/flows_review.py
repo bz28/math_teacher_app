@@ -235,39 +235,81 @@ async def review_integrity_flow(
         for outcome in ("Cleared — no concern", "Confirmed concern", "Contacted student"):
             if not await card_chips.get_by_role("button", name=outcome).count():
                 issues.append(f"the card is missing the '{outcome}' outcome")
-        await step("the card does not quote the student's last answer",
-                   page.get_by_text(rs.last_answer).locator("visible=true").first
+        # The card leads with the AI's stored summary (no new AI call),
+        # not the student's last answer.
+        await step("the card does not lead with the AI's summary",
+                   page.get_by_text(rs.summary).locator("visible=true").first
                    .wait_for(timeout=_TIMEOUT_MS))
+        if await page.locator("figure:visible", has_text="Their last answer").count():
+            issues.append("the card still quotes the last answer although the check has a summary")
+        details_btn = page.get_by_role("button", name=re.compile(r"^Details")).locator("visible=true")
+        if await details_btn.count():
+            await details_btn.first.click(timeout=_TIMEOUT_MS)
+            if await page.get_by_text(rs.summary).locator("visible=true").count() != 1:
+                issues.append("Details repeats the summary the card already leads with")
+            await page.get_by_role("button", name=re.compile(r"^Hide details")) \
+                .locator("visible=true").first.click(timeout=_TIMEOUT_MS)
+        await step("'Conversation' is no longer one click away on the card",
+                   page.get_by_role("button", name=re.compile(r"^Conversation"))
+                   .locator("visible=true").first.wait_for(timeout=_TIMEOUT_MS))
         await shot("01-flagged")
-        # The paste is evidence under the activity flag, collapsed — not
-        # the quote, which stays the last answer.
+        # Both pasted answers (an earlier one and the last) are evidence
+        # under the activity flag, collapsed: nothing else shows them now.
         evidence = page.locator("details:visible", has_text="What they sent on")
-        if await step("the card has no collapsed evidence for the pasted turn",
+        if await step("the card has no collapsed evidence for the pasted turns",
                       evidence.first.wait_for(timeout=_TIMEOUT_MS)):
             if await page.get_by_text(rs.pasted_answer).locator("visible=true").count():
-                issues.append("the pasted answer shows before the teacher opens the evidence "
-                              "(it replaced the last-answer quote, or the evidence isn't collapsed)")
+                issues.append("the pasted answer shows before the teacher opens the evidence")
             if await evidence.first.get_attribute("open") is not None:
                 issues.append("the paste evidence is open by default (should be collapsed)")
             await evidence.first.locator("summary").click(timeout=_TIMEOUT_MS)
-            await step("opening the evidence did not show the pasted answer",
-                       evidence.first.get_by_text(rs.pasted_answer)
-                       .wait_for(timeout=_TIMEOUT_MS))
-            if await evidence.first.locator("li").count() != 1:
-                issues.append("the evidence repeats the quoted last answer "
-                              "(expected only the earlier pasted turn)")
+            for text in (rs.pasted_answer, rs.last_answer):
+                await step(f"opening the evidence did not show {text!r}",
+                           evidence.first.get_by_text(text).wait_for(timeout=_TIMEOUT_MS))
+            if await evidence.first.locator("li").count() != 2:
+                issues.append("the evidence should list both pasted turns")
             await shot("01b-evidence-open")
-        # The last answer was pasted too: quoted in full with its reason,
-        # never clamped (the evidence leaves it out).
-        quoted = page.locator("figure:visible", has_text="Their last answer").first
-        if not await quoted.get_by_text(re.compile(r"pasted \d+ chars")).count():
-            issues.append("the quoted last answer doesn't say it was pasted")
-        if await quoted.locator("blockquote").count():
-            issues.append("the pasted last answer is clamped like a plain quote")
-        # The card's live region is the verdict line only — the quote
-        # inside it would be read out on every student switch.
-        if await page.locator("[role=status]:visible", has_text=rs.last_answer).count():
-            issues.append("the quoted answer sits inside the card's live region")
+        # The card's live region is the verdict line only.
+        if await page.locator("[role=status]:visible", has_text=rs.summary).count():
+            issues.append("the summary sits inside the card's live region")
+
+        # No stored summary: the card falls back to the last answer (as
+        # before), never blank — quoted in full with its paste reason, and
+        # the evidence leaves it out.
+        async def set_summary(value: str | None) -> None:
+            async with get_session_factory()() as s:
+                row = (await s.execute(select(IntegrityCheckSubmission).where(
+                    IntegrityCheckSubmission.submission_id == uuid.UUID(rs.submission_id))
+                )).scalar_one()
+                row.overall_summary = value
+                await s.commit()
+
+        await set_summary(None)
+        try:
+            await page.reload(wait_until="domcontentloaded", timeout=_TIMEOUT_MS)
+            await step(f"the roster has no row for {rs.flagged_student} after reload",
+                       roster.get_by_role("button", name=re.compile(rs.flagged_student))
+                       .click(timeout=_TIMEOUT_MS))
+            quoted = page.locator("figure:visible", has_text="Their last answer").first
+            if await step("with no summary the card did not fall back to the last answer",
+                          quoted.wait_for(timeout=_TIMEOUT_MS)):
+                if not await quoted.get_by_text(re.compile(r"pasted \d+ chars")).count():
+                    issues.append("the quoted last answer doesn't say it was pasted")
+                if await quoted.locator("blockquote").count():
+                    issues.append("the pasted last answer is clamped like a plain quote")
+                fallback_evidence = page.locator("details:visible", has_text="What they sent on")
+                if await fallback_evidence.locator("li").count() != 1:
+                    issues.append("with the last answer quoted, the evidence should list only "
+                                  "the earlier pasted turn")
+                await shot("01c-no-summary-fallback")
+        finally:
+            await set_summary(rs.summary)
+        await page.reload(wait_until="domcontentloaded", timeout=_TIMEOUT_MS)
+        await step(f"the roster has no row for {rs.flagged_student} after reload",
+                   roster.get_by_role("button", name=re.compile(rs.flagged_student))
+                   .click(timeout=_TIMEOUT_MS))
+        await step("the card lost its chips after reload",
+                   card_chips.first.wait_for(timeout=_TIMEOUT_MS))
 
         # Undo: a resolve raises an Undo toast; Undo puts the check back
         # to unresolved (chips return, nothing recorded in the DB).
