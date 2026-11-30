@@ -20,6 +20,7 @@ from api.core.deidentify import NAME_PLACEHOLDER, name_pattern
 from api.database import get_session_factory
 from api.models.assignment import Submission
 from api.models.llm_call import LLMCall
+from api.models.school import School
 from api.models.section import Section
 from api.models.session import Session
 from api.models.teacher_report import TeacherReport
@@ -101,6 +102,12 @@ async def test_students_cannot_delete_their_own_account(
     # Their records belong to the school (FERPA, the district's data
     # agreement): deletion goes through the school, then an admin.
     ids = await _seed_trail(world)
+    async with get_session_factory()() as s:
+        school = School(name="Radnor High", contact_name="C", contact_email="c@school.com")
+        s.add(school)
+        await s.flush()
+        await s.execute(update(User).where(User.id == world["student_id"]).values(school_id=school.id))
+        await s.commit()
     r = await client.request("DELETE", "/v1/auth/account",
                              headers=auth_headers(world["student_token"]), json={"password": "x"})
     assert r.status_code == 403
@@ -162,6 +169,17 @@ async def test_teacher_delete_also_erases_their_preview_students_trail(
         assert await s.get(Session, chat_id) is None
         c = await s.get(LLMCall, call_id)
         assert c is not None and c.session_id is None and "Preview" not in (c.input_text or "")
+
+
+async def test_student_with_no_school_can_still_delete_their_account(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    # Joined a course that belongs to no school: there is no school to ask.
+    r = await client.request("DELETE", "/v1/auth/account",
+                             headers=auth_headers(world["student_token"]), json={"password": "x"})
+    assert r.status_code == 204, r.text
+    async with get_session_factory()() as s:
+        assert await s.get(User, world["student_id"]) is None
 
 
 async def test_deletes_clear_the_persons_name_from_teacher_reports(
