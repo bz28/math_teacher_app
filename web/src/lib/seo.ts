@@ -41,7 +41,7 @@ export const districtFaqs = [
   {
     question: "What state-specific data privacy laws do you cover?",
     answer:
-      "We work through any state addendum your district sends us. We've signed agreements covering NY Education Law §2-d, CA SOPIPA, IL SOPPA, and others. If your state has a custom rider, send it; we'll redline it and return within 5 business days.",
+      "We work through any state addendum your district sends us, including the Pennsylvania and National Data Privacy Agreements, NY Education Law §2-d, CA SOPIPA and IL SOPPA. If your state has a custom rider, send it; we'll redline it and return within 5 business days.",
   },
   {
     question: "Can we run a pilot with a single classroom first?",
@@ -51,7 +51,7 @@ export const districtFaqs = [
   {
     question: "What does \"data isolation\" actually mean here?",
     answer:
-      "Student work, AI conversations, integrity-check transcripts, and grades are scoped to your school account. They are never used to train AI models — ours or any third party's. They are treated as education records under FERPA and remain under your control. You can audit, export, or delete the data at any time.",
+      "Student work, AI conversations, integrity-check transcripts, and grades are scoped to your school account. They are never used to train AI models — ours or any third party's. They are treated as education records under FERPA and remain under your control. We export your data within 30 days of a request and delete it within 60.",
   },
   {
     question: "Can we sign our own DPA instead of yours?",
@@ -61,7 +61,7 @@ export const districtFaqs = [
   {
     question: "Do you support SSO?",
     answer:
-      "Veradic uses 6-character join codes by default — no SSO project required. SSO integration (Google Workspace for Education, Clever, ClassLink) is on the roadmap; if it's a hard requirement for your district, tell us in the demo and we'll discuss timeline.",
+      "Veradic uses 6-character join codes by default — no SSO project required. Email sign-in works for a pilot. Sign-in with Microsoft and Clever is on the roadmap; if it's a hard requirement for your district, tell us in the demo and we'll discuss timeline.",
   },
   {
     question: "What does it cost?",

@@ -1,7 +1,7 @@
 # Subprocessors
 
-**Version:** 1.0
-**Last reviewed:** May 23, 2026
+**Version:** 1.1
+**Last reviewed:** December 1, 2026
 
 Veradic LLC engages a small number of third-party service providers ("Subprocessors") to operate the platform. This page identifies each Subprocessor, the purpose of the engagement, and the categories of data the Subprocessor may process on Veradic's behalf.
 
@@ -13,13 +13,15 @@ This list is provided to support school district procurement and Data Privacy Ag
 
 | Subprocessor | Purpose | Data categories | Region |
 |---|---|---|---|
-| **Anthropic, PBC** | AI inference for tutoring, grading assistance, integrity review, and content generation | Problem content, conversation context, and minimal user identifiers required for rate limiting. **Not** used by Anthropic to train models per its commercial Terms of Service. | United States |
+| **Anthropic, PBC** | AI inference (Claude) for reading handwritten work, grading suggestions, understanding checks, tutoring and problem generation | The content each task needs: homework images and text, conversation context. **Zero data retention agreement**: Anthropic keeps nothing after responding. Never used for training. | United States |
 | **Railway Corp.** | Application hosting and managed Postgres database | All Veradic application data, including account information, sessions, assignments, submissions, and audit logs. Encrypted at rest. | United States |
-| **Vercel, Inc.** | Web frontend hosting and edge delivery (Next.js application) | Page-load telemetry, request logs. Does not store student-generated content. | United States |
+| **Vercel, Inc.** | Web frontend hosting and edge delivery (Next.js application); Web Analytics and Speed Insights on public marketing pages only | Request logs. Analytics run only on marketing pages (`web/src/lib/marketing-paths.ts`), never on pages students or teachers use. No student-generated content. | United States |
 | **Resend** | Transactional email delivery (password reset, account notifications, MFA codes) | Recipient email address, email content. | United States |
 | **Stripe, Inc.** | Subscription billing for teacher-tier paid plans | Email, name, payment method (Stripe-tokenized; Veradic does not see card numbers). | United States |
 | **RevenueCat, Inc.** | Subscription management for mobile app store purchases | App store user identifier, subscription state. Does not handle student work. | United States |
-| **Sentry (Functional Software, Inc.)** | Error monitoring and performance telemetry | Stack traces, request identifiers, environment metadata. Student-generated content is not intentionally captured. | United States |
+| **Sentry (Functional Software, Inc.)** | Error monitoring | Stack traces and environment metadata. Request bodies and local variables are never sent (`api/main.py`), so no student work. | United States |
+
+**Not a subprocessor of student data:** GitHub hosts our source code. Its debug workflow may receive only teacher question-bank authoring calls with no student attached; the backend refuses anything else (`api/routes/admin_llm.py`). Google Analytics, if enabled, runs only on public marketing pages.
 
 ---
 
@@ -38,7 +40,7 @@ Each subprocessor is bound by its own terms of service that limit use of custome
 
 ## Changes to Subprocessors
 
-Veradic may add, remove, or change subprocessors as the platform evolves. Where a district has executed a Data Privacy Agreement that requires advance notice of subprocessor changes, Veradic will provide such notice in accordance with that agreement. The most current list of subprocessors is always available at this URL and on request from support@veradicai.com.
+Veradic gives schools at least 30 days' notice before adding a subprocessor that receives student data, as the Privacy Policy commits, and any longer notice a district's Data Privacy Agreement requires. The most current list of subprocessors is always available at this URL and on request from support@veradicai.com.
 
 ---
 

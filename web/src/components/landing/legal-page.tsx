@@ -101,7 +101,7 @@ export function LegalPage({ title, lastUpdated, sections }: LegalPageProps) {
               </h2>
               {/* SAFETY: content is hardcoded in page files, never from user input or CMS */}
               <div
-                className="mt-4 space-y-4 text-[17px] leading-[1.7] text-[#2F3947] [&_a]:font-semibold [&_a]:text-veradic [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-veradic-dark [&_li]:mt-2 [&_strong]:font-bold [&_strong]:text-ink [&_ul]:list-disc [&_ul]:pl-[22px]"
+                className="mt-4 space-y-4 text-[17px] leading-[1.7] text-[#2F3947] [&_a]:font-semibold [&_a]:text-veradic [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-veradic-dark [&_li]:mt-2 [&_strong]:font-bold [&_strong]:text-ink [&_ul]:list-disc [&_ul]:pl-[22px] [&_table]:w-full [&_table]:border-collapse [&_table]:text-[15px] [&_table]:leading-[1.55] [&_th]:border-b-2 [&_th]:border-rule [&_th]:py-2 [&_th]:pr-4 [&_th]:text-left [&_th]:align-bottom [&_th]:font-bold [&_th]:text-ink [&_td]:border-b [&_td]:border-rule [&_td]:py-2.5 [&_td]:pr-4 [&_td]:align-top"
                 dangerouslySetInnerHTML={{ __html: s.content }}
               />
             </section>

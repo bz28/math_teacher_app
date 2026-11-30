@@ -1,10 +1,9 @@
 const HANDLED = [
   "Standard NDPA template, signed and countersigned",
   "FERPA Data Processing Agreement on request",
-  "COPPA school-consent letters (template provided)",
   "State-specific addenda (NY 2-d, CA SOPIPA, IL SOPPA, etc.)",
   "District-custom riders, redlined and returned within 5 business days",
-  "Annual data-handling audit summary on request",
+  "Data retention policy and security program summary on request",
 ];
 
 /**
