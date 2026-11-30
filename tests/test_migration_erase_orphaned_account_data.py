@@ -88,10 +88,23 @@ async def test_calls_and_reports_left_by_deleted_people_are_cleaned(world: dict[
                 user_id=world["teacher_id"], school_id=school.id),
             # Still linked to a living student: untouched.
             "living": _call(school_id=school.id, user_id=world["student_id"]),
+            # Already de-identified by the daily job: left as it is.
+            "already_done": _call(school_id=school.id, deidentified_at=after_stamping),
+            # Grading before submission_id was recorded: NULL means "never stamped".
+            "before_stamping": LLMCall(
+                function="ai_grading", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
+                cost_usd=0.3, input_text="Ava's work", output_text="ok",
+                created_at=datetime(2026, 9, 1, tzinfo=UTC), user_id=world["teacher_id"], school_id=school.id),
+            # Not a submission-pipeline call: no submission is ever expected.
+            "not_pipeline": LLMCall(
+                function="generate_questions", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
+                cost_usd=0.3, input_text="make 5 questions", output_text="ok", created_at=after_stamping,
+                user_id=world["teacher_id"], school_id=school.id),
         }
         reports = {
             "student_gone": TeacherReport(kind="wrong_grade", teacher_id=world["teacher_id"],
-                                          teacher_name="Ms T", student_name="Ava Thompson"),
+                                          teacher_name="Ms T", student_name="Ava Thompson",
+                                          note="Ava's answer was right; ask THOMPSON"),
             "teacher_gone": TeacherReport(kind="broken", teacher_name="Mr Gone", teacher_email="g@s.com",
                                           student_id=world["student_id"], student_name="Sam"),
         }
@@ -111,9 +124,15 @@ async def test_calls_and_reports_left_by_deleted_people_are_cleaned(world: dict[
         assert work.user_id == world["teacher_id"]  # the living teacher's link stays
         living = await s.get(LLMCall, call_ids["living"])
         assert living is not None and living.input_text == "Ava wrote x=1"
+        done = await s.get(LLMCall, call_ids["already_done"])
+        assert done is not None and done.input_text == "Ava wrote x=1" and done.deidentified_at == after_stamping
+        for key in ("before_stamping", "not_pipeline"):
+            kept = await s.get(LLMCall, call_ids[key])
+            assert kept is not None and kept.input_text is not None and kept.user_id == world["teacher_id"], key
 
         student_gone = await s.get(TeacherReport, report_ids["student_gone"])
         assert student_gone is not None and student_gone.student_name is None
+        assert student_gone.note == "[name]'s answer was right; ask [name]"
         assert student_gone.teacher_name == "Ms T"
         teacher_gone = await s.get(TeacherReport, report_ids["teacher_gone"])
         assert teacher_gone is not None and teacher_gone.teacher_name is None and teacher_gone.teacher_email is None
