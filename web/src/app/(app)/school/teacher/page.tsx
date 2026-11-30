@@ -290,8 +290,8 @@ function CourseRow({ course }: { course: TeacherCourse }) {
       className="group flex flex-col gap-3 border-b border-border-light px-1 py-5 transition-colors hover:bg-[color:var(--color-surface-alt-2)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
     >
       {/* The name keeps room for a real course name (~35 characters): when
-          the pills don't fit beside it they wrap onto a line of their own
-          rather than cutting it off. */}
+          the pills don't fit beside it they wrap onto a line of their own,
+          under the name (justify-between puts a lone line at the start). */}
       <div className="min-w-0 sm:grow sm:basis-[24rem]">
         <div className="flex items-center gap-2.5 text-[11px] text-text-muted">
           <SubjectChip subject={course.subject} />
@@ -310,7 +310,7 @@ function CourseRow({ course }: { course: TeacherCourse }) {
         </h2>
       </div>
 
-      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:justify-end">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {course.to_review > 0 && (
           <StatusPill
             tone="amber"

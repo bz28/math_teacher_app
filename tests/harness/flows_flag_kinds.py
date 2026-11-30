@@ -42,6 +42,14 @@ _LONG_NAME_CUT_OFF = """el => {
   el.textContent = name;
   return cut;
 }"""
+# The course row's pills wrapped below its name but don't start under it.
+_PILLS_ADRIFT = """el => {
+  const row = el.closest("a");
+  const pills = row && row.lastElementChild;
+  if (!pills) return false;
+  const n = el.getBoundingClientRect(), p = pills.getBoundingClientRect();
+  return p.top >= n.bottom && Math.abs(p.left - row.getBoundingClientRect().left) > 8;
+}"""
 # A one-line label that has wrapped onto more lines.
 _WRAPS = ("el => el.getBoundingClientRect().height > "
           "2.2 * parseFloat(getComputedStyle(el).fontSize)")
@@ -165,6 +173,9 @@ async def flag_kinds_flow(
                     if await course_name.first.evaluate(_LONG_NAME_CUT_OFF):
                         issues.append(f"the course row's pills cut off a longer course name at {width}px")
                 await page.set_viewport_size({"width": 1100, "height": 1400})
+                # Pills that wrapped onto their own line start under the name.
+                if await course_name.first.evaluate(_PILLS_ADRIFT):
+                    issues.append("the course row's wrapped pills sit away from its name")
         if shots:
             os.makedirs(shots, exist_ok=True)
             await page.screenshot(path=os.path.join(shots, "flag-kinds-home.png"), full_page=True)
