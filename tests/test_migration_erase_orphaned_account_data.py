@@ -88,8 +88,12 @@ async def test_calls_and_reports_left_by_deleted_people_are_cleaned(world: dict[
                 user_id=world["teacher_id"], school_id=school.id),
             # Still linked to a living student: untouched.
             "living": _call(school_id=school.id, user_id=world["student_id"]),
-            # Already de-identified by the daily job: left as it is.
-            "already_done": _call(school_id=school.id, deidentified_at=after_stamping),
+            # A grading call the daily job already de-identified (its
+            # submission_id went to the strip, not a delete): left as it is.
+            "already_done": LLMCall(
+                function="ai_grading", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
+                cost_usd=0.2, input_text="Ava wrote x=1", output_text="ok", created_at=after_stamping,
+                school_id=school.id, deidentified_at=after_stamping),
             # Grading before submission_id was recorded: NULL means "never stamped".
             "before_stamping": LLMCall(
                 function="ai_grading", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
