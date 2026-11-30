@@ -52,6 +52,8 @@ export function SectionReviewBand({
                 i === 0 ? "" : "border-t border-border-light"
               }`}
             >
+              {/* The pills sit under the name, in its column: with several flag
+                  kinds beside it they'd squeeze the name to a word per line. */}
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] font-bold text-text-primary">{r.section_name}</p>
                 <p className="mt-0.5 text-[12px] text-text-muted">
@@ -61,15 +63,15 @@ export function SectionReviewBand({
                   {allOut && " · all grades published"}
                   {notGraded > 0 && ` · ${notGraded} not graded yet`}
                 </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <FlagPills
-                  worthALook={r.worth_a_look}
-                  photoProblems={r.photo_problems}
-                  tooLong={r.too_long}
-                />
-                {toApprove > 0 && <StatusPill tone="amber" label={`${toApprove} to approve`} />}
-                {toPublish > 0 && <StatusPill tone="info" label={`${toPublish} to publish`} />}
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 empty:hidden">
+                  <FlagPills
+                    worthALook={r.worth_a_look}
+                    photoProblems={r.photo_problems}
+                    tooLong={r.too_long}
+                  />
+                  {toApprove > 0 && <StatusPill tone="amber" label={`${toApprove} to approve`} />}
+                  {toPublish > 0 && <StatusPill tone="info" label={`${toPublish} to publish`} />}
+                </div>
               </div>
               <Link
                 href={`/school/teacher/courses/${courseId}/homework/${assignmentId}/sections/${r.section_id}/review`}

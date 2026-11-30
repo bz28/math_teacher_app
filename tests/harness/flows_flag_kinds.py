@@ -33,6 +33,11 @@ if TYPE_CHECKING:
 
 _TIMEOUT_MS = 30000
 # True when the pill (or anything in it) is drawn in the app's error ink.
+# The element's text doesn't fit its box (cut to "G..").
+_CUT_OFF = "el => el.scrollWidth > el.clientWidth + 1"
+# A one-line label that has wrapped onto more lines.
+_WRAPS = ("el => el.getBoundingClientRect().height > "
+          "2.2 * parseFloat(getComputedStyle(el).fontSize)")
 _IN_ALARM_RED = """el => {
     const probe = document.createElement("span");
     probe.style.color = "var(--color-error)";
@@ -75,7 +80,9 @@ async def flag_kinds_flow(
         absent = (await s.execute(
             select(User).join(SectionEnrollment, SectionEnrollment.student_id == User.id).where(
                 SectionEnrollment.section_id == uuid.UUID(rs.section_id), User.name == rs.absent_student,
-            )
+            # Flows share the seeded section, and each seeding enrolls fresh
+            # students under the same names: this run's is the newest.
+            ).order_by(User.created_at.desc()).limit(1)
         )).scalar_one()
         long_sub = Submission(assignment_id=uuid.UUID(rs.assignment_id), student_id=absent.id,
                               section_id=uuid.UUID(rs.section_id), status="submitted",
@@ -134,13 +141,38 @@ async def flag_kinds_flow(
                 except PlaywrightTimeoutError:
                     issues.append(f"{student} isn't listed under the row")
         # The headline counts every kind, too long for the AI included.
-        if not await main.get_by_text(re.compile(r"^1 course ·.*1 too long to AI-grade")).count():
+        if not await main.get_by_text(re.compile(r"^\d+ courses? ·.*1 too long to AI-grade")).count():
             issues.append("home's headline drops the homework too long for the AI")
         if not await main.get_by_text("1 too long to AI-grade", exact=True).count():
             issues.append("the course row drops the homework too long for the AI")
+        # Every kind showing at once mustn't crush the course's name.
+        course_name = main.get_by_role("heading", name="Geometry Harness")
+        if await course_name.count() and await course_name.first.evaluate(_CUT_OFF):
+            issues.append("the course row's pills cut its name off")
         if shots:
             os.makedirs(shots, exist_ok=True)
             await page.screenshot(path=os.path.join(shots, "flag-kinds-home.png"), full_page=True)
+
+        # The homework page's review band: the same pills, and the section's
+        # name still on one line beside them. At a laptop's width the pills
+        # fit beside the name only by squeezing it, so look there.
+        await page.set_viewport_size({"width": 1440, "height": 1000})
+        await page.goto(f"{web_base.rstrip('/')}/school/teacher/courses/{rs.course_id}"
+                        f"/homework/{rs.assignment_id}", wait_until="domcontentloaded",
+                        timeout=_TIMEOUT_MS)
+        band = page.locator("section", has=page.get_by_role("heading", name="Turned-in work"))
+        try:
+            await band.get_by_text("1 too long to AI-grade", exact=True).wait_for(timeout=_TIMEOUT_MS)
+        except PlaywrightTimeoutError:
+            issues.append("the homework page's band doesn't say which kind its flags are")
+        else:
+            if await band.get_by_text(re.compile(r"\bflagged\b", re.I)).count():
+                issues.append("the homework page's band still says \"flagged\"")
+            section = band.locator("li p").first
+            if await section.evaluate(_WRAPS):
+                issues.append("the band's pills squeeze the section's name onto several lines")
+            if shots:
+                await page.screenshot(path=os.path.join(shots, "flag-kinds-homework.png"))
 
         # The course's Submissions tab says it the same way, not in red.
         await page.goto(f"{web_base.rstrip('/')}/school/teacher/courses/{rs.course_id}?tab=submissions",

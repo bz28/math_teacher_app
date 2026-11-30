@@ -628,10 +628,10 @@ function CourseStatusRow({ course }: { course: TeacherCourse }) {
         <StatusPill tone="amber" label={`${course.to_review} to review`} />
       )}
       <FlagPills
-            worthALook={course.worth_a_look}
-            photoProblems={course.photo_problems}
-            tooLong={course.too_long}
-          />
+        worthALook={course.worth_a_look}
+        photoProblems={course.photo_problems}
+        tooLong={course.too_long}
+      />
       {!hasWork && (
         <StatusPill tone="green" label="All caught up" icon="✓" />
       )}
