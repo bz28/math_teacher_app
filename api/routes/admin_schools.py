@@ -9,14 +9,16 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.config import settings
+from api.core.audit_log import record_activity
 from api.core.email import send_email
 from api.core.llm_attribution import call_owners, not_preview
+from api.core.school_data import build_export, erase_school
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.activity_log import ActivityLog
@@ -630,6 +632,76 @@ async def delete_school(
         "teachers_unlinked": teacher_count,
         "invites_deleted": invite_count,
     }
+
+
+# ── District data requests (PA data agreement 2.2, 4.6) ─────────────────────
+
+
+class EraseSchoolRequest(BaseModel):
+    # The school's exact name, typed by the admin: this can't be undone.
+    confirm_name: str
+
+
+@router.get("/schools/{school_id}/export")
+async def export_school_data(
+    school_id: uuid.UUID,
+    request: Request,
+    student_id: uuid.UUID | None = None,
+    current_user: CurrentUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """A ZIP of the school's student data, or one student's
+    (api/core/school_data.py). Recorded in the activity log."""
+    school = (await db.execute(select(School).where(School.id == school_id))).scalar_one_or_none()
+    if not school:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="School not found")
+    if student_id is not None:
+        owner = (await db.execute(select(User.school_id).where(
+            User.id == student_id, User.role == "student"))).scalar_one_or_none()
+        if owner != school.id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not in this school")
+    data = await build_export(db, school, student_id)
+    await record_activity(
+        db, current_user, "school.export", "school", school.id,
+        {"student_id": str(student_id) if student_id else None}, request=request, school_id=school.id,
+    )
+    await db.commit()
+    scope = f"student-{student_id}" if student_id else "school"
+    return Response(
+        content=data,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="veradic-{scope}-export.zip"'},
+    )
+
+
+@router.post("/schools/{school_id}/erase")
+async def erase_school_data(
+    school_id: uuid.UUID,
+    body: EraseSchoolRequest,
+    request: Request,
+    current_user: CurrentUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Permanently delete every account and all coursework in the school,
+    for a district's deletion request or contract end. Returns the
+    deletion record to send the district (api/core/school_data.py)."""
+    school = (await db.execute(select(School).where(School.id == school_id))).scalar_one_or_none()
+    if not school:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="School not found")
+    if body.confirm_name.strip() != school.name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Type the school's exact name to confirm.",
+        )
+    # Logged before the erase, in the same transaction, so the trail
+    # survives the accounts it describes.
+    await record_activity(
+        db, current_user, "school.erase", "school", school.id, {"name": school.name},
+        request=request, school_id=school.id,
+    )
+    record = await erase_school(db, school, erased_by=current_user.name or str(current_user.user_id))
+    logger.info("AUDIT: admin=%s erased school=%s: %s", current_user.user_id, school_id, record)
+    return record
 
 
 # ── Teacher Invites ──────────────────────────────────────────────────────────
