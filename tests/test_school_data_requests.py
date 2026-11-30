@@ -216,8 +216,8 @@ async def test_export_is_not_recompressed_and_refuses_preview_students(
 
 async def _add_retake_and_reports(a: dict, b: dict) -> None:
     """A retake of the first school's submission (its replaced photo on disk),
-    teacher reports filed from each school, and one about the student filed
-    with no school stamped."""
+    teacher reports filed from each school, one about the student filed
+    with no school stamped, and one on the school's course by nobody left."""
     from datetime import UTC, datetime
 
     from api.models.assignment import SubmissionAttempt
@@ -225,6 +225,7 @@ async def _add_retake_and_reports(a: dict, b: dict) -> None:
 
     async with get_session_factory()() as s:
         sub = (await s.execute(select(Submission).where(Submission.student_id == a["student_id"]))).scalar_one()
+        course_id = (await s.execute(select(Course.id).where(Course.school_id == a["school_id"]))).scalar_one()
         old_photos = await photo_store.store_pages(sub.id, [{"data": PAGE_PNG, "media_type": "image/png"}])
         now = datetime.now(UTC)
         s.add(SubmissionAttempt(submission_id=sub.id, number=1, reason="retake", files=old_photos,
@@ -235,6 +236,7 @@ async def _add_retake_and_reports(a: dict, b: dict) -> None:
             TeacherReport(teacher_id=None, school_id=None, student_id=a["student_id"], kind="other",
                           student_name="Ava Thompson"),
             TeacherReport(teacher_id=b["teacher_id"], school_id=b["school_id"], kind="broken", note="other school"),
+            TeacherReport(teacher_id=None, school_id=None, course_id=course_id, kind="course_only"),
         ])
         await s.commit()
 
@@ -249,7 +251,8 @@ async def test_export_covers_retakes_and_teacher_reports(client: AsyncClient, lo
     assert attempt["reason"] == "retake" and attempt["flag_note"] == "it misread line 2"
     assert len(attempt["photos"]) == 1 and attempt["photos"][0] in z.namelist()
     reports = json.loads(z.read("teacher_reports.json"))
-    assert sorted(r["kind"] for r in reports) == ["other", "wrong_grade"]  # not the other school's
+    # Everything the erase deletes, and not the other school's.
+    assert sorted(r["kind"] for r in reports) == ["course_only", "other", "wrong_grade"]
 
     # One student's export: only the reports about them.
     r = await client.get(f"/v1/admin/schools/{a['school_id']}/export",
@@ -268,7 +271,7 @@ async def test_erase_covers_retakes_and_teacher_reports(client: AsyncClient, loc
                           json={"confirm_name": "Erase Me High"}, headers=auth_headers(str(a["token"])))
     assert r.status_code == 200, r.text
     record = r.json()
-    assert record["earlier_attempts_deleted"] == 1 and record["teacher_reports_deleted"] == 2
+    assert record["earlier_attempts_deleted"] == 1 and record["teacher_reports_deleted"] == 3
     assert record["photos_deleted"] == 2  # the live photo and the retake's replaced one
     assert not [p for p in local_photos.rglob("*") if p.is_file()]
     async with get_session_factory()() as s:

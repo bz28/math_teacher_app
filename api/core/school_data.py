@@ -219,12 +219,17 @@ async def build_export(
 def _reports_of(school: School, student_ids: list[uuid.UUID], whole_school: bool) -> Any:
     """The teacher reports that are this school's data. For one student,
     only the reports about them; for the school, also every report filed
-    from it or by its teachers."""
+    from it, by its teachers, or on its courses. Export and erase both read
+    this, so nothing is erased that the school wasn't handed."""
     about = TeacherReport.student_id.in_(student_ids)
     if not whole_school:
         return about
     teachers = select(User.id).where(User.school_id == school.id)
-    return or_(about, TeacherReport.school_id == school.id, TeacherReport.teacher_id.in_(teachers))
+    courses = select(Course.id).where(Course.school_id == school.id)
+    return or_(
+        about, TeacherReport.school_id == school.id,
+        TeacherReport.teacher_id.in_(teachers), TeacherReport.course_id.in_(courses),
+    )
 
 
 _PHOTO_FETCH_BATCH = 8
@@ -297,10 +302,7 @@ async def erase_school(db: AsyncSession, school: School, erased_by: str) -> dict
     # Reports only detach from what they point at, and carry names and
     # grades in their snapshot, so they go explicitly.
     reports = await db.execute(
-        delete(TeacherReport).where(or_(
-            _reports_of(school, people_ids, whole_school=True),
-            TeacherReport.course_id.in_(course_ids),
-        ))
+        delete(TeacherReport).where(_reports_of(school, people_ids, whole_school=True))
     )
     await db.execute(delete(Course).where(Course.school_id == school.id))
     await db.execute(delete(TeacherInvite).where(TeacherInvite.school_id == school.id))
