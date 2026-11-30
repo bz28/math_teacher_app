@@ -179,12 +179,12 @@ export function DemoForm({
 }
 
 /** Shown in place of the form once the lead is sent. role="status" so it is announced. */
-export function DemoSent({ lead }: { lead: DemoLead }) {
+export function DemoSent({ lead, keepScroll = false }: { lead: DemoLead; keepScroll?: boolean }) {
   // The form, and the button that had focus, are gone: move focus here so
   // keyboard users aren't lost, and so the (shorter) card scrolls into view
   // for someone who had scrolled down to the submit button.
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => heading.current?.focus({ preventScroll: keepScroll }), [keepScroll]);
   return (
     <div role="status" className={CARD}>
       <h2 ref={heading} tabIndex={-1} className="m-0 outline-none text-[28px] font-black leading-[1.1] tracking-[-0.02em]">

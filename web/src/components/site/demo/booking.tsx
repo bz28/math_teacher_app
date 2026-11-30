@@ -15,7 +15,9 @@ type Booked = { start: Date; end: Date };
 type Step =
   | { at: "details"; lead?: ContactLead }
   | { at: "time"; lead: ContactLead }
-  | { at: "email"; lead: ContactLead }
+  // auto: the calendar didn't load and we swapped on our own, maybe while
+  // they read further down, so the card must not pull the page back up.
+  | { at: "email"; lead: ContactLead; auto: boolean }
   | { at: "booked"; lead: ContactLead; booked: Booked };
 
 /**
@@ -45,14 +47,14 @@ export function DemoBooking({ link }: { link: CalLink }) {
       />
     );
   }
-  if (step.at === "email") return <DemoSent lead={step.lead} />;
+  if (step.at === "email") return <DemoSent lead={step.lead} keepScroll={step.auto} />;
   if (step.at === "booked") return <DemoBooked lead={step.lead} booked={step.booked} />;
   return (
     <PickATime
       lead={step.lead}
       link={link}
       onBooked={(booked) => setStep({ at: "booked", lead: step.lead, booked })}
-      onEmailInstead={() => setStep({ at: "email", lead: step.lead })}
+      onEmailInstead={(auto) => setStep({ at: "email", lead: step.lead, auto })}
       onEdit={() => setStep({ at: "details", lead: step.lead })}
     />
   );
@@ -87,7 +89,7 @@ function PickATime({
   lead: ContactLead;
   link: CalLink;
   onBooked: (b: Booked) => void;
-  onEmailInstead: () => void;
+  onEmailInstead: (auto: boolean) => void;
   onEdit: () => void;
 }) {
   // The form (and the button that had focus) is gone: focus the new step.
@@ -104,7 +106,7 @@ function PickATime({
     let ready = false;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      if (!ready && !cancelled) handlers.current.onEmailInstead();
+      if (!ready && !cancelled) handlers.current.onEmailInstead(true);
     }, EMBED_TIMEOUT_MS);
     getCalApi().then((cal) => {
       if (cancelled) return;
@@ -115,7 +117,7 @@ function PickATime({
         styles: { branding: { brandColor: "#0F6B4C" } },
       });
       cal("on", { action: "linkReady", callback: () => { ready = true; } });
-      cal("on", { action: "linkFailed", callback: () => { if (!cancelled) handlers.current.onEmailInstead(); } });
+      cal("on", { action: "linkFailed", callback: () => { if (!cancelled) handlers.current.onEmailInstead(true); } });
       cal("on", {
         action: "bookingSuccessfulV2",
         callback: (e) => {
@@ -162,7 +164,7 @@ function PickATime({
         Times shown are the next two weeks. For a date not shown, or later, email{" "}
         <a href={`mailto:${DEMO_EMAIL}`} className={MAIL_LINK}>{DEMO_EMAIL}</a>.{" "}
         None of these work?{" "}
-        <button type="button" onClick={onEmailInstead} className={`${MAIL_LINK} bg-transparent p-0`}>
+        <button type="button" onClick={() => onEmailInstead(false)} className={`${MAIL_LINK} bg-transparent p-0`}>
           Email me some times instead
         </button>
         . Your request already reached us.
