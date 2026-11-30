@@ -17,6 +17,7 @@ from api.database import get_db
 from api.middleware.auth import CurrentUser, require_teacher
 from api.models.assignment import Submission
 from api.models.integrity_check import IntegrityCheckSubmission
+from api.routes.integrity_check import load_check_for_submission
 from api.routes.teacher_assignments import get_teacher_assignment
 
 router = APIRouter(tags=["integrity"])
@@ -105,11 +106,7 @@ async def _owned_check(
         raise HTTPException(status_code=404, detail="Submission not found")
     await get_teacher_assignment(db, sub.assignment_id, current_user.user_id)
 
-    check = (await db.execute(
-        select(IntegrityCheckSubmission).where(
-            IntegrityCheckSubmission.submission_id == submission_id,
-        )
-    )).scalar_one_or_none()
+    check = await load_check_for_submission(db, submission_id)
     if check is None:
         raise HTTPException(status_code=404, detail="Integrity check not found")
     return check

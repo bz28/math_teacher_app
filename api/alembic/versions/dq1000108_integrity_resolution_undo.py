@@ -1,7 +1,7 @@
 """remember the resolution a teacher's last resolve replaced, for Undo
 
 Revision ID: dq1000108
-Revises: dj1000106
+Revises: dl1000106
 Create Date: 2026-11-26 00:00:00.000000
 
 The review page raises an Undo toast for ~8 s after every resolve of an
@@ -23,7 +23,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "dq1000108"
-down_revision: str | None = "dj1000106"
+down_revision: str | None = "dl1000106"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
