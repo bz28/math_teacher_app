@@ -24,7 +24,8 @@ those deletions:
      text, which is the student's work. Their user link stays; when that
      is a living student, the daily job de-identifies the call at 60
      days. This also catches homework a teacher deleted, whose work is
-     just as gone.
+     just as gone. A de-identified call lost its submission_id to the
+     60-day strip, not a delete, and keeps its (name-scrubbed) text.
   4. Teacher problem reports keep a snapshot of names. Where the student
      or the teacher was deleted (the link is NULL but the name is still
      there), the name goes, and so does the student's name in the
@@ -77,6 +78,7 @@ STEPS = [
     f"""
     UPDATE llm_calls SET input_text = NULL, output_text = NULL
     WHERE submission_id IS NULL
+      AND deidentified_at IS NULL
       AND function IN ({_SUBMISSION_FUNCTIONS})
       AND created_at >= {_SUBMISSION_STAMPED_SINCE}
       AND (input_text IS NOT NULL OR output_text IS NOT NULL)
