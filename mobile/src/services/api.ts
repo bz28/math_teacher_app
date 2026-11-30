@@ -143,6 +143,12 @@ export function getUserRole(): string | null {
   return _userRole;
 }
 
+/** Whether /auth/me says the user still has to agree to the current terms. */
+let _needsTermsAcceptance = false;
+export function getNeedsTermsAcceptance(): boolean {
+  return _needsTermsAcceptance;
+}
+
 /** School the user belongs to, or null for personal learners. */
 export function getUserSchoolId(): string | null {
   return _userSchoolId;
@@ -154,12 +160,15 @@ export interface Me {
   role: string;
   school_id: string | null;
   school_name?: string | null;
+  /** True until the user agrees to the current Terms and Privacy Policy. */
+  needs_terms_acceptance?: boolean;
 }
 
 /** Cache + persist the identity fields we route on (id, name, role, school). */
 async function cacheMe(data: Me): Promise<void> {
   _userRole = data.role ?? null;
   _userSchoolId = data.school_id ?? null;
+  _needsTermsAcceptance = data.needs_terms_acceptance ?? false;
   await Promise.all([
     data.id ? saveUserId(data.id) : Promise.resolve(),
     data.name ? saveUserName(data.name) : Promise.resolve(),
@@ -172,6 +181,18 @@ async function cacheMe(data: Me): Promise<void> {
  * Fetch the current user from /auth/me and cache the fields the app
  * routes on (id, name, role, school_id). Returns null on failure.
  */
+/** Record agreement to the current Terms and Privacy Policy (204, no body). */
+export async function acceptTerms(): Promise<void> {
+  const resp = await _fetchWithRefresh(`${API_BASE}/auth/me/accept-terms`, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (!resp.ok) {
+    const data = await resp.json().catch(() => null);
+    throw new Error(extractError(data, resp.status));
+  }
+}
+
 export async function fetchMe(): Promise<Me | null> {
   try {
     const data = await apiGet<Me>("/auth/me");
@@ -641,6 +662,7 @@ export const register = (
   name: string,
   gradeLevel: number,
   joinCode: string,
+  acceptTermsChecked: boolean,
 ) =>
   apiPost<{ access_token: string; refresh_token: string }>("/auth/register", {
     email,
@@ -651,6 +673,8 @@ export const register = (
     // without a class code. It enrolls them in that section and stamps
     // school_id.
     join_code: joinCode,
+    // The required agreement checkbox; the API refuses signup without it.
+    accept_terms: acceptTermsChecked,
   });
 
 export const forgotPassword = (email: string) =>

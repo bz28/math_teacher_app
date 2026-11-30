@@ -57,6 +57,7 @@ interface AuthState {
     invite_token?: string;
     section_invite_token?: string;
     join_code?: string;
+    accept_terms: boolean;
   }) => Promise<void>;
 
   logout: () => void;
@@ -69,6 +70,9 @@ interface AuthState {
    *  POST is swallowed — onboarding state is non-critical and the next
    *  /auth/me reconciles it. */
   markTourSeen: (persona: string) => Promise<void>;
+
+  /** Agree to the current Terms and Privacy Policy (one-time screen). */
+  acceptTerms: () => Promise<void>;
 
   clearError: () => void;
 }
@@ -187,6 +191,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await authApi.deleteAccount(password);
     clearTokens();
     set({ user: null, loading: false, error: null });
+  },
+
+  async acceptTerms() {
+    await authApi.acceptTerms();
+    const current = get().user;
+    if (current) set({ user: { ...current, needs_terms_acceptance: false } });
   },
 
   async markTourSeen(persona: string) {

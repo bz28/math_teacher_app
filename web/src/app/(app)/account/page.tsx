@@ -427,12 +427,20 @@ export default function AccountPage() {
         >
           {exportLoading ? "Preparing your data..." : "Download my data"}
         </button>
-        <button
-          onClick={() => setShowConfirm(true)}
-          className="text-xs text-text-muted transition-colors hover:text-error"
-        >
-          Delete Account
-        </button>
+        {/* A student's account belongs to their school (FERPA, the
+            district's data agreement): deletion goes through the school. */}
+        {user?.role === "student" ? (
+          <p className="m-0 max-w-[36ch] text-center text-xs leading-[1.5] text-text-muted">
+            Your account belongs to your school. Ask your teacher if you want it deleted.
+          </p>
+        ) : (
+          <button
+            onClick={() => setShowConfirm(true)}
+            className="text-xs text-text-muted transition-colors hover:text-error"
+          >
+            Delete Account
+          </button>
+        )}
       </motion.div>
 
       {/* Step 1: Confirmation modal */}

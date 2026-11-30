@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Animated,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -22,6 +23,7 @@ import { useFadeInUp } from "../hooks/useFadeInUp";
 import { checkEmail, register, saveTokens, saveUserName } from "../services/api";
 import { errorMessage } from "../utils/errorMessage";
 import { normalizeJoinCode } from "../utils/joinCode";
+import { LEGAL_URLS } from "../constants/legal";
 import { useColors, useGradients, spacing, radii, typography, gradients, type ColorPalette } from "../theme";
 
 interface AuthScreenProps {
@@ -59,6 +61,9 @@ export function AuthScreen({ onAuth, onTeacherGate, defaultToRegister = false }:
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [joinCode, setJoinCode] = useState("");
+  // Required "I agree to the Terms and Privacy Policy"; the API refuses
+  // a signup without it and records the version agreed to.
+  const [agreed, setAgreed] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,7 +104,7 @@ export function AuthScreen({ onAuth, onTeacherGate, defaultToRegister = false }:
       const { available } = await checkEmail(normalizedEmail);
       if (!available) throw new Error("This email is already registered");
       const gradeLevel = ageToGradeLevel(age);
-      const resp = await register(normalizedEmail, password, name.trim(), gradeLevel, code);
+      const resp = await register(normalizedEmail, password, name.trim(), gradeLevel, code, agreed);
       await saveTokens(resp.access_token, resp.refresh_token);
       await saveUserName(name.trim());
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -159,6 +164,8 @@ export function AuthScreen({ onAuth, onTeacherGate, defaultToRegister = false }:
     onPasswordChange={setPassword}
     joinCode={joinCode}
     onJoinCodeChange={setJoinCode}
+    agreed={agreed}
+    onToggleAgreed={() => setAgreed(!agreed)}
     showPassword={showPassword}
     onTogglePassword={() => setShowPassword(!showPassword)}
     loading={loading}
@@ -332,7 +339,7 @@ function AgeStep({ name, age, onAgeChange, onNext, onBack, stepNumber }: {
 
 /* ── Step 3: Credentials ──────────────────────────────────── */
 
-function CredentialsStep({ name, email, onEmailChange, password, onPasswordChange, joinCode, onJoinCodeChange, showPassword, onTogglePassword, loading, error, onSubmit, onBack, onSwitch, stepNumber }: {
+function CredentialsStep({ name, email, onEmailChange, password, onPasswordChange, joinCode, onJoinCodeChange, agreed, onToggleAgreed, showPassword, onTogglePassword, loading, error, onSubmit, onBack, onSwitch, stepNumber }: {
   name: string;
   email: string;
   onEmailChange: (v: string) => void;
@@ -340,6 +347,8 @@ function CredentialsStep({ name, email, onEmailChange, password, onPasswordChang
   onPasswordChange: (v: string) => void;
   joinCode: string;
   onJoinCodeChange: (v: string) => void;
+  agreed: boolean;
+  onToggleAgreed: () => void;
   showPassword: boolean;
   onTogglePassword: () => void;
   loading: boolean;
@@ -434,12 +443,31 @@ function CredentialsStep({ name, email, onEmailChange, password, onPasswordChang
             Your teacher gives you this code. Don't have one? Ask your teacher.
           </Text>
 
+          <TouchableOpacity
+            style={styles.agreeRow}
+            onPress={onToggleAgreed}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: agreed }}
+          >
+            <Ionicons
+              name={agreed ? "checkbox" : "square-outline"}
+              size={22}
+              color={agreed ? colors.primary : colors.textMuted}
+            />
+            <Text style={styles.agreeText}>
+              I agree to the{" "}
+              <Text style={styles.agreeLink} onPress={() => Linking.openURL(LEGAL_URLS.terms)}>Terms of Service</Text>
+              {" "}and{" "}
+              <Text style={styles.agreeLink} onPress={() => Linking.openURL(LEGAL_URLS.privacy)}>Privacy Policy</Text>.
+            </Text>
+          </TouchableOpacity>
+
           {error && <ErrorRow message={error} />}
 
           <AnimatedPressable
-            style={(loading || !email || !password) && styles.buttonDisabled}
+            style={(loading || !email || !password || !agreed) && styles.buttonDisabled}
             onPress={onSubmit}
-            disabled={loading || !email || !password}
+            disabled={loading || !email || !password || !agreed}
             scaleDown={0.97}
           >
             <LinearGradient
@@ -526,6 +554,23 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     color: colors.textMuted,
     marginTop: -spacing.sm,
     paddingHorizontal: spacing.xs,
+  },
+  agreeRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xs,
+  },
+  agreeText: {
+    ...typography.caption,
+    flex: 1,
+    color: colors.textSecondary,
+    lineHeight: 20,
+  },
+  agreeLink: {
+    color: colors.primary,
+    fontWeight: "600",
+    textDecorationLine: "underline",
   },
 
   // Form

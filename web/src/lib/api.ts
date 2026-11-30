@@ -96,6 +96,9 @@ export interface User {
    *  ("teacher" | "student" | "personal"). A persona's tour
    *  auto-mounts only while its key is absent. */
   tours_seen: string[];
+  /** True until the user agrees to the current Terms and Privacy Policy;
+   *  the app shows the one-time agreement screen (TermsUpdateGate). */
+  needs_terms_acceptance: boolean;
 }
 
 export interface InviteData {
@@ -813,6 +816,8 @@ export const auth = {
     invite_token?: string;
     section_invite_token?: string;
     join_code?: string;
+    /** The required agreement checkbox; the server refuses signup without it. */
+    accept_terms: boolean;
   }) {
     return apiFetch<TokenPair>("/auth/register", {
       method: "POST",
@@ -860,6 +865,11 @@ export const auth = {
   /** Mark a persona's first-run onboarding tour as seen. Idempotent on
    *  the server — safe to call again when re-running the tour from the
    *  menu. Returns 204 (no body). */
+  /** Record agreement to the current Terms and Privacy Policy. 204. */
+  acceptTerms() {
+    return apiFetch<void>("/auth/me/accept-terms", { method: "POST" });
+  },
+
   markTourSeen(persona: string) {
     return apiFetch<void>("/auth/me/tour-seen", {
       method: "POST",

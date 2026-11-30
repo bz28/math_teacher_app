@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { AuthGuard } from "@/components/auth/auth-guard";
+import { TermsUpdateGate } from "@/components/auth/terms-update-gate";
 import { AppLayout } from "@/components/shared/app-layout";
 import { PageTransition } from "@/components/shared/page-transition";
 import { TourProvider, type TourPersona } from "@/components/tour";
@@ -25,6 +26,7 @@ export default function AppRouteLayout({
   );
   return (
     <AuthGuard>
+      <TermsUpdateGate>
       {/* Field Guide onboarding tour engine — persona step-lists live in
           components/tour/tours.ts. Dismissal (skip/finish) persists via
           markTourSeen so a persona's tour auto-mounts only once. */}
@@ -38,6 +40,7 @@ export default function AppRouteLayout({
           </AppLayout>
         </ReportProblemProvider>
       </TourProvider>
+      </TermsUpdateGate>
     </AuthGuard>
   );
 }
