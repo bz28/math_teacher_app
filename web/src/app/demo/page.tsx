@@ -8,13 +8,12 @@ import { BringYourAdmin } from "@/components/site/demo/bring-admin";
 import { DEMO_EMAIL, MAIL_LINK } from "@/components/site/demo/constants";
 import { DemoForm, DemoSent } from "@/components/site/demo/demo-form";
 import { DemoHero } from "@/components/site/demo/hero";
-import { DemoFaq, DemoPrivacy, DemoProof } from "@/components/site/demo/sections";
+import { DemoFaq, DemoPrivacy } from "@/components/site/demo/sections";
 import type { ContactLead } from "@/lib/api";
 
 /**
  * Book a demo: the page answers the buyer before they book. The hero says
- * what the call is, minute by minute; under it, what the pilot measured,
- * where student data stays, a note a teacher can send their admin, and the
+ * what the call shows; under it, where student data stays, a note a teacher can send their admin, and the
  * questions people ask first.
  *
  * The form sends a contact lead (POST /contact/lead, api/routes/contact.py),
@@ -45,7 +44,6 @@ export default function DemoPage() {
             )
           }
         />
-        <DemoProof />
         <DemoPrivacy />
         <BringYourAdmin />
         <DemoFaq />

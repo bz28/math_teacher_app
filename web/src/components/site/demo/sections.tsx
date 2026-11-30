@@ -15,35 +15,6 @@ export function Band({ tint, labelledBy, children }: { tint?: boolean; labelledB
 
 const H2 = "site-h2 !text-[32px] md:!text-[40px]";
 
-/** No school is named: the proof stands on what the pilot measured. */
-const PROOF = [
-  { big: "99%", body: "of AI-written homework problems kept by teachers, without edits to the problem." },
-  { big: "12.8% → 5.1%", body: "handwriting misreads after this fall’s reading fixes, measured on real student pages." },
-  { big: "Every grade", body: "is seen and approved by the teacher. Nothing posts to students on its own." },
-];
-
-export function DemoProof() {
-  return (
-    <Band labelledBy="demo-proof">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <h2 id="demo-proof" className={H2}>What teachers in the pilot saw</h2>
-        <span className="text-[15px] text-ink-soft">Pilot with high school math classes, fall 2026</span>
-      </div>
-      {/* Three across only once each nowrap figure fits its column. */}
-      <div className="grid border-t-2 border-ink lg:grid-cols-3">
-        {PROOF.map((p) => (
-          <div key={p.big} className="flex flex-col gap-2.5 pb-2 pr-8 pt-7">
-            <span className="whitespace-nowrap font-[family-name:var(--font-site-display)] text-[44px] font-extrabold leading-none tracking-[-0.03em] tabular-nums lg:text-[40px] xl:text-[48px]">
-              {p.big}
-            </span>
-            <p className="m-0 max-w-[30em] text-base leading-normal text-[#33413A]">{p.body}</p>
-          </div>
-        ))}
-      </div>
-    </Band>
-  );
-}
-
 const ICON = "h-6 w-6 text-veradic";
 const svg = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, className: ICON } as const;
 
@@ -100,11 +71,11 @@ const FAQ: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Do I need to prepare anything?",
-    a: "No. A chapter or topic you’re teaching makes it concrete. If you’d like to see grading on real handwriting, bring a page of your own worked answers, not a student’s.",
+    a: "No. Bring a topic you’re teaching if you like. To see grading on real handwriting, bring a page of your own worked answers, not a student’s.",
   },
   {
     q: "Is this a sales pitch?",
-    a: `It’s the product, run live on your material. If it isn’t a fit, you’ll know in ${DEMO_MINUTES} minutes, and so will we.`,
+    a: `It’s the product itself, shown live. If it isn’t a fit, you’ll know in ${DEMO_MINUTES} minutes, and so will we.`,
   },
   {
     q: "Need a different time, or a later date?",

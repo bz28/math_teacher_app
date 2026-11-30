@@ -7,7 +7,7 @@ import { Band } from "./sections";
 const SUBJECT = `Worth ${DEMO_MINUTES} minutes? AI grading that keeps teachers in charge`;
 const NOTE = [
   "Hi, I've been looking at Veradic, which grades photographed math homework and shows teachers who needs help first. I see and approve every grade; nothing posts on its own. Veradic acts as a FERPA school official, never trains AI on student work, and will sign our DPA.",
-  `They do a ${DEMO_MINUTES}-minute demo on a chapter we're teaching: veradicai.com/demo. Could you join me?`,
+  `They do a ${DEMO_MINUTES}-minute demo: veradicai.com/demo. Could you join me?`,
 ];
 
 const BUTTON =

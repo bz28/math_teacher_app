@@ -118,7 +118,7 @@ export function DemoForm({
         <div>
           <label htmlFor="topic" className="block text-[15px] font-bold text-ink">
             What are you teaching next?{" "}
-            <span className="font-medium text-ink-soft">(optional, we&rsquo;ll use it live)</span>
+            <span className="font-medium text-ink-soft">(optional)</span>
           </label>
           <input
             id="topic"

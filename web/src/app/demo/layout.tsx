@@ -4,17 +4,17 @@ import { SITE_URL } from "@/lib/seo";
 export const metadata: Metadata = {
   title: "Book a Demo",
   description:
-    "See Veradic on your own chapter: a 30-minute video call. Bring a chapter you're teaching; we run the whole loop on it live, from homework to grades.",
+    "See Veradic for your class: a 30-minute video call. Bring a topic you're teaching if you like. Every grade is approved by the teacher before students see it.",
   openGraph: {
     title: "Book a Demo | Veradic AI",
     description:
-      "See Veradic on your own chapter. A 30-minute call; bring a chapter you're teaching and we'll run it live.",
+      "See Veradic for your class. A 30-minute video call; bring a topic you're teaching if you like.",
     url: `${SITE_URL}/demo`,
   },
   twitter: {
     title: "Book a Demo | Veradic AI",
     description:
-      "See Veradic on your own chapter. A 30-minute call; bring a chapter you're teaching and we'll run it live.",
+      "See Veradic for your class. A 30-minute video call; bring a topic you're teaching if you like.",
   },
   alternates: {
     canonical: `${SITE_URL}/demo`,
