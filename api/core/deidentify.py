@@ -87,15 +87,22 @@ async def erase_user_content(db: AsyncSession, user: User) -> None:
     tutoring sessions (the chats) and the AI call log only `SET NULL`, so
     without this they'd outlive the account with the person's words in them.
     """
-    their_sessions = select(Session.id).where(Session.user_id == user.id)
-    their_submissions = select(Submission.id).where(Submission.student_id == user.id)
+    # A teacher's preview "student" (users.preview_owner_id) cascades away
+    # with the teacher, so its trail is erased here too.
+    people = (await db.execute(
+        select(User.id, User.name, User.email)
+        .where(or_(User.id == user.id, User.preview_owner_id == user.id))
+    )).all()
+    ids = [p.id for p in people]
+    their_sessions = select(Session.id).where(Session.user_id.in_(ids))
+    their_submissions = select(Submission.id).where(Submission.student_id.in_(ids))
     await deidentify_llm_calls(
         db,
         or_(
-            LLMCall.user_id == user.id,
+            LLMCall.user_id.in_(ids),
             LLMCall.session_id.in_(their_sessions),
             LLMCall.submission_id.in_(their_submissions),
         ),
-        names=[user.name, user.email],
+        names=[value for p in people for value in (p.name, p.email)],
     )
-    await db.execute(delete(Session).where(Session.user_id == user.id))
+    await db.execute(delete(Session).where(Session.user_id.in_(ids)))
