@@ -7993,6 +7993,19 @@
       },
       "UpdateSchoolRequest": {
         "properties": {
+          "ai_log_retention_days": {
+            "anyOf": [
+              {
+                "maximum": 3650.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Log Retention Days"
+          },
           "city": {
             "anyOf": [
               {
