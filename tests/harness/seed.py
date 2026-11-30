@@ -661,6 +661,7 @@ class IntegrityReviewSeed:
     flagged_student: str
     last_answer: str
     pasted_answer: str  # an earlier answer the activity rollup marked as a paste
+    summary: str  # the AI's stored overall_summary, which the card leads with
 
 
 async def seed_review_integrity(seed: Seed) -> IntegrityReviewSeed:
@@ -680,6 +681,7 @@ async def seed_review_integrity(seed: Seed) -> IntegrityReviewSeed:
     tag = uuid.uuid4().hex[:6]
     last_answer = "idk the same thing i guess"
     pasted_answer = "Adding eliminates y because the coefficients are opposites."
+    summary = "Restated the answer and couldn't solve a sign-flipped variant."
     async with get_session_factory()() as s:
         section_id = (await s.execute(
             select(SectionEnrollment.section_id).where(
@@ -736,7 +738,7 @@ async def seed_review_integrity(seed: Seed) -> IntegrityReviewSeed:
         check = IntegrityCheckSubmission(
             submission_id=sub.id, status="complete", disposition="flag_for_review",
             headline="Correct work but couldn't explain it",
-            overall_summary="Restated the answer and couldn't solve a sign-flipped variant.",
+            overall_summary=summary,
             resolution="unresolved",
             activity_summary={
                 "totals": {"tab_out_count": 0, "tab_out_total_ms": 0, "paste_count": 2,
@@ -776,4 +778,5 @@ async def seed_review_integrity(seed: Seed) -> IntegrityReviewSeed:
             course_id=seed.course_id, assignment_id=str(hw.id),
             section_id=str(section_id), submission_id=str(sub.id),
             flagged_student=name, last_answer=last_answer, pasted_answer=pasted_answer,
+            summary=summary,
         )

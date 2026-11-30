@@ -22,7 +22,7 @@ import type { IntegrityBannerKey } from "../_lib/types";
 import { NEUTRAL_STYLE, INTEGRITY_STYLE } from "../_lib/integrity-style";
 import {
   flaggedTurns,
-  quotedAnswer,
+  cardLead,
   type FlaggedTurn,
   type QuotedAnswer,
 } from "../_lib/quoted-answer";
@@ -31,13 +31,14 @@ import {
  * Compact integrity verdict card. Collapsed by default: verdict icon +
  * headline, the activity flags as chips, and a footer with the Details
  * toggle and "Conversation ↗". On an open check (flagged, inconclusive,
- * unreadable, unfinished) the card also quotes the student's last
- * answer — with any paste/tab-out turns as collapsed evidence under the
+ * unreadable, unfinished) the card also leads with the AI's stored
+ * summary of the conversation (the student's last answer when there's
+ * none, and always on unfinished, whose stored summary is stale) — with any paste/tab-out turns as collapsed evidence under the
  * activity flags — and shows the resolution outcomes as chips, so one
  * click resolves it — the same call and outcomes "Mark reviewed" used,
  * and never a grade approval. Once resolved, a quiet "Reviewed" chip
- * with Change takes their place. Details holds the AI summary and the
- * activity digest.
+ * with Change takes their place. Details holds the activity digest
+ * (and the AI summary, where the card isn't already showing it).
  *
  * Lives at the top of the pinned right rail on xl, and in the grade
  * column below xl, so the verdict no longer pushes PROBLEMS down the
@@ -157,13 +158,18 @@ export function IntegrityCard({
     !!integrity && (resolved || integrityNeedsResolution(integrity));
   const openCheck =
     !!integrity && !resolved && integrityNeedsResolution(integrity);
-  const quote = openCheck ? quotedAnswer(integrity) : null;
+  // Lead with the AI's stored summary of the conversation; fall back to
+  // the student's last answer when the check has none (and on the
+  // unfinished state, whose stored summary is stale — see above).
+  const lead = openCheck ? cardLead(integrity, key !== "unfinished") : null;
   // Only when the activity flag is about a paste or tab-out: the turns
   // behind it, collapsed, so the teacher can judge without digging.
-  const evidence = openCheck ? flaggedTurns(integrity) : [];
+  const evidence = openCheck ? flaggedTurns(integrity, lead) : [];
+  // The summary leads on the card, so Details doesn't repeat it.
+  const detailsSummary = lead?.kind === "summary" ? null : shownSummary;
   const inProgressCount = key === "in_progress" && overviewFallback;
   const hasDetails =
-    !!shownSummary ||
+    !!detailsSummary ||
     key === "unfinished" ||
     !!integrity?.didnt_engage ||
     !!inProgressCount ||
@@ -192,6 +198,12 @@ export function IntegrityCard({
           </p>
         </div>
 
+        {lead?.kind === "summary" && (
+          <p className="mt-2 text-[13px] leading-snug text-text-secondary">
+            {lead.text}
+          </p>
+        )}
+
         {/* Activity flags — only what actually happened. A summary with
             nothing in it gets one quiet line; no summary, nothing. */}
         {totals &&
@@ -217,14 +229,14 @@ export function IntegrityCard({
 
         {detailsOpen && hasDetails && (
           <div id={detailsId} className="mt-3 space-y-2.5">
-            {(shownSummary ||
+            {(detailsSummary ||
               key === "unfinished" ||
               integrity?.didnt_engage ||
               inProgressCount) && (
               <div>
-                {shownSummary && (
+                {detailsSummary && (
                   <p className="text-xs leading-relaxed text-text-secondary">
-                    {shownSummary}
+                    {detailsSummary}
                   </p>
                 )}
                 {key === "unfinished" && unfinished && (
@@ -254,7 +266,7 @@ export function IntegrityCard({
           </div>
         )}
 
-        {quote && <QuotedAnswerExcerpt quote={quote} />}
+        {lead?.kind === "answer" && <QuotedAnswerExcerpt quote={lead.quote} />}
 
         {showResolve && (
           <div className="mt-3">
