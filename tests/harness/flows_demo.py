@@ -38,24 +38,24 @@ async def _fill(page: Page) -> None:
 async def demo_request_flow(
     browser: HarnessBrowser, web_base: str, api_base: str, seed: Seed,
 ) -> FlowResult:
-    """A visitor fills the demo form. When the send fails they see an error
-    with an email fallback, keep what they typed, and see no thanks; a retry
-    that goes through shows the sent card, and the API got the fields the
-    form asked for (role from the "I'm a…" choice, the topic)."""
+    """A visitor fills the demo form. When the API refuses the details (422)
+    they're told to fix them, not to retry; when the send fails (500) they
+    see an error with an email fallback, keep what they typed, and see no
+    thanks; a retry that goes through shows the sent card, and the API got
+    the fields the form asked for (role from the "I'm a…" choice, the topic)."""
     name, title = "demo_request", "Visitor books a demo"
     issues: list[str] = []
     bodies: list[dict] = []
-    fail = True
+    statuses = [422, 500, 200]  # one per submit, in order
 
     async def lead(route: Route) -> None:
         if route.request.method != "POST":
             await route.continue_()
             return
         bodies.append(json.loads(route.request.post_data or "{}"))
-        if fail:
-            await route.fulfill(status=500, json={"detail": "boom"})
-        else:
-            await route.fulfill(status=200, json={"status": "ok", "message": "ok"})
+        status = statuses.pop(0)
+        body = {"status": "ok", "message": "ok"} if status == 200 else {"detail": "refused"}
+        await route.fulfill(status=status, json=body)
 
     async with browser.plain_page() as page:
         await page.route("**/contact/lead", lead)
@@ -68,6 +68,15 @@ async def demo_request_flow(
         except PlaywrightTimeoutError:
             return FlowResult(name, title, False, ["the demo form never rendered (#your-name)"])
         await _fill(page)
+        await page.click('button[type="submit"]')
+        try:
+            refused = page.get_by_role("alert").filter(has_text="couldn’t accept those details")
+            await refused.wait_for(timeout=_TIMEOUT_MS)
+        except PlaywrightTimeoutError:
+            issues.append("a refused (422) send did not say the details need fixing")
+        if await page.get_by_role("button", name="Try again").count():
+            issues.append("a refused (422) send offered 'Try again', which can't succeed")
+
         await page.click('button[type="submit"]')
 
         # Filtered: Next.js renders its own (empty) role="alert" route announcer.
@@ -85,15 +94,14 @@ async def demo_request_flow(
         if await page.input_value("#your-name") != _LEAD["name"]:
             issues.append("a failed send lost what they typed")
 
-        fail = False
         await page.click('button[type="submit"]')
         try:
             await page.get_by_role("status").filter(has_text="Got it, Dana").wait_for(timeout=_TIMEOUT_MS)
         except PlaywrightTimeoutError:
             issues.append("a send that went through never showed the sent card")
 
-    if len(bodies) != 2:
-        issues.append(f"expected 2 lead POSTs (failed, then retried), saw {len(bodies)}")
+    if len(bodies) != 3:
+        issues.append(f"expected 3 lead POSTs (refused, failed, then retried), saw {len(bodies)}")
     elif bodies[-1] != {
         "contact_name": _LEAD["name"], "contact_email": _LEAD["email"],
         "school_name": _LEAD["school"], "role": "department_head", "topic": _LEAD["topic"],

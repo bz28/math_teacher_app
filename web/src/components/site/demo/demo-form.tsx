@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { SiteInput, SiteSubmit } from "@/components/site/form";
-import { contact, type ContactLead as DemoLead } from "@/lib/api";
+import { ApiError, contact, type ContactLead as DemoLead } from "@/lib/api";
 import { DEMO_EMAIL, DEMO_MINUTES } from "./constants";
 
 type Role = DemoLead["role"];
@@ -54,7 +54,9 @@ export function DemoForm({
   const [form, setForm] = useState({ contact_name: "", contact_email: "", school_name: "", topic: "" });
   const [role, setRole] = useState<Role | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [failed, setFailed] = useState<DemoLead | null>(null);
+  // `invalid`: the API refused the details (422), so the same send can't
+  // succeed and "try again" would be a false promise.
+  const [failed, setFailed] = useState<{ lead: DemoLead; invalid: boolean } | null>(null);
 
   const set = (key: keyof typeof form) => (e: ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [key]: e.target.value });
@@ -74,8 +76,8 @@ export function DemoForm({
     try {
       await contact.submitLead(lead);
       onSent(lead);
-    } catch {
-      setFailed(lead);
+    } catch (err) {
+      setFailed({ lead, invalid: err instanceof ApiError && err.status === 422 });
     } finally {
       setSubmitting(false);
     }
@@ -87,11 +89,12 @@ export function DemoForm({
         Book a {DEMO_MINUTES}-minute demo
       </h2>
       <div className="flex flex-col gap-[18px]">
-        <SiteInput label="Your name" name="name" autoComplete="name" required
+        {/* pattern: required alone lets whitespace through, which trims to "" and the API refuses. */}
+        <SiteInput label="Your name" name="name" autoComplete="name" required maxLength={200} pattern=".*\S.*"
           value={form.contact_name} onChange={set("contact_name")} placeholder="Jordan Rivera" />
         <SiteInput label="Work email" type="email" name="email" autoComplete="email" required
           value={form.contact_email} onChange={set("contact_email")} placeholder="jrivera@yourdistrict.org" />
-        <SiteInput label="School or district" name="organization" autoComplete="organization" required
+        <SiteInput label="School or district" name="organization" autoComplete="organization" required maxLength={200} pattern=".*\S.*"
           value={form.school_name} onChange={set("school_name")} placeholder="Lincoln High School" />
         <fieldset className="m-0 border-0 p-0">
           <legend className="p-0 text-[15px] font-bold text-ink">I&rsquo;m a&hellip;</legend>
@@ -133,13 +136,17 @@ export function DemoForm({
       </div>
       <div className="mt-7">
         <SiteSubmit loading={submitting}>
-          {submitting ? "Sending…" : failed ? "Try again" : submitLabel}
+          {submitting ? "Sending…" : failed && !failed.invalid ? "Try again" : submitLabel}
         </SiteSubmit>
       </div>
       {failed && (
         <p role="alert" className="m-0 mt-4 rounded-[6px] border-[1.5px] border-redpen bg-[#FDF1EF] px-4 py-3 text-[15px] leading-normal text-ink">
-          <b>That didn&rsquo;t send.</b> Your details are still here, so try again, or{" "}
-          <a href={leadMailto(failed)} className={MAIL_LINK}>
+          {failed.invalid ? (
+            <><b>We couldn&rsquo;t accept those details.</b> Check your email address and fix it, or{" "}</>
+          ) : (
+            <><b>That didn&rsquo;t send.</b> Your details are still here, so try again, or{" "}</>
+          )}
+          <a href={leadMailto(failed.lead)} className={MAIL_LINK}>
             email it to {DEMO_EMAIL}
           </a>{" "}
           instead.
@@ -152,9 +159,13 @@ export function DemoForm({
 
 /** Shown in place of the form once the lead is sent. role="status" so it is announced. */
 export function DemoSent({ lead }: { lead: DemoLead }) {
+  // The form, and the button that had focus, are gone: move focus here so
+  // a screen reader reads the confirmation and keyboard users aren't lost.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
   return (
     <div role="status" className={CARD}>
-      <h2 className="m-0 text-[28px] font-black leading-[1.1] tracking-[-0.02em]">
+      <h2 ref={heading} tabIndex={-1} className="m-0 outline-none text-[28px] font-black leading-[1.1] tracking-[-0.02em]">
         Got it, {lead.contact_name.split(/\s+/)[0]}.
       </h2>
       <p className="m-0 mt-3 text-lg leading-relaxed text-ink-soft">

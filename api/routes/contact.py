@@ -25,7 +25,7 @@ router = APIRouter(prefix="/contact", tags=["contact"])
 
 # The demo form's "I'm a…" choice, and how the alert names each.
 ContactRole = Literal["teacher", "department_head", "school_leader", "district_leader"]
-_ROLE_LABELS: dict[str, str] = {
+_ROLE_LABELS: dict[ContactRole, str] = {
     "teacher": "Teacher",
     "department_head": "Department head",
     "school_leader": "School leader",
