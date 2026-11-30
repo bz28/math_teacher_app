@@ -1,7 +1,7 @@
 """AI call log retention: de-identification stamp, per-school deletion setting, daily cost rollup
 
 Revision ID: dr1000109
-Revises: do1000107
+Revises: dt1000107
 Create Date: 2026-11-29 00:00:00.000000
 
 Two nullable columns, and no backfill, because null is the true value for
@@ -25,7 +25,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "dr1000109"
-down_revision = "do1000107"
+down_revision = "dt1000107"
 branch_labels = None
 depends_on = None
 
