@@ -68,7 +68,7 @@ const sections = [
     content: `
       <p>Student data belongs to the student's school or district, which controls it. Veradic acts as a "school official" under the federal Family Educational Rights and Privacy Act (FERPA): we use student records only for the school's educational purposes, under the school's direction, and we do not disclose them to anyone else except as this policy describes.</p>
       <p>Teachers and students keep ownership of the work they create. We hold a limited permission to store and process it only so that we can provide Veradic to their school.</p>
-      <p>Because a student's records belong to the school, a student cannot delete their own account. A student or parent who wants data corrected or deleted should ask the school, and the school will ask us (see section 10).</p>
+      <p>Because a school's student records belong to the school, a student who joined through their school cannot delete their own account. A student or parent who wants data corrected or deleted should ask the school, and the school will ask us (see section 10).</p>
     `,
   },
   {
@@ -129,7 +129,8 @@ const sections = [
           <tr><td>Vercel</td><td>Hosts our website</td><td>Web requests. Its visitor analytics run only on our public marketing pages, never on pages that students or teachers use.</td></tr>
           <tr><td>Resend</td><td>Sends account emails</td><td>The recipient's email address and the email's content.</td></tr>
           <tr><td>Sentry</td><td>Tells us when something breaks</td><td>Error reports with technical details only. They never include request contents or student work.</td></tr>
-          <tr><td>Stripe and RevenueCat</td><td>Billing, for teachers who pay for a plan themselves</td><td>The teacher's email address and subscription status. Never student data.</td></tr>
+          <tr><td>Stripe</td><td>Billing, for teachers who pay for a plan themselves</td><td>The teacher's email address and subscription status. Never student data.</td></tr>
+          <tr><td>RevenueCat</td><td>App-store subscriptions in the mobile app</td><td>The user's Veradic account ID (a random identifier, with no name or email) and subscription status.</td></tr>
         </tbody>
       </table>
       <p>We will tell schools at least 30 days before we add a new provider that receives student data, so they can raise any concerns. The current list is always on this page and in our <a href="/trust#service-providers" class="text-primary hover:underline">Trust &amp; Security</a> page.</p>
