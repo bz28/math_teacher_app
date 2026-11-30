@@ -1,4 +1,5 @@
 import type { NeedsAttentionItem } from "@/lib/api";
+import { studentReviewHref } from "../../../../lib/review-deep-link.ts";
 
 /** One "Needs you today" row: a homework in one section, with every
  *  submission in it that's waiting on the teacher. */
@@ -76,15 +77,12 @@ export function studentCount(items: NeedsAttentionItem[]): number {
 
 /** The section review page, opened on the group's most urgent student. */
 export function groupReviewHref(g: NeedsYouGroup): string {
-  return studentReviewHref(g.items[0]);
+  return itemReviewHref(g.items[0]);
 }
 
-export function studentReviewHref(item: NeedsAttentionItem): string {
-  return (
-    `/school/teacher/courses/${item.course_id}` +
-    `/homework/${item.assignment_id}/sections/${item.section_id}/review` +
-    `?student=${item.student_id}`
-  );
+/** The item's section review page, opened on its student. */
+export function itemReviewHref(item: NeedsAttentionItem): string {
+  return studentReviewHref(item.course_id, item.assignment_id, item.section_id, item.student_id);
 }
 
 export type StudentChip = "flagged" | "republish" | "to_approve" | "to_publish" | "cant_ai_grade" | "overdue" | "ungraded";

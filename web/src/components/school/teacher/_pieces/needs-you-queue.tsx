@@ -12,7 +12,7 @@ import {
   groupReviewHref,
   studentChip,
   studentCount,
-  studentReviewHref,
+  itemReviewHref,
   type NeedsYouGroup,
   type StudentChip,
 } from "./needs-you-groups";
@@ -315,7 +315,7 @@ function StudentRow({ item }: { item: NeedsAttentionItem }) {
   const chip = CHIP[studentChip(item)];
   return (
     <Link
-      href={studentReviewHref(item)}
+      href={itemReviewHref(item)}
       className="group flex items-center gap-3 py-1.5 pl-8 pr-4 transition-colors hover:bg-[color:var(--color-surface-alt-2)]"
     >
       <div className="flex min-w-[94px] shrink-0">
