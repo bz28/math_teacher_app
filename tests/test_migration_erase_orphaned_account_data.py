@@ -1,0 +1,67 @@
+"""dm1000109 finishes deletions done before erase_user_content existed:
+orphaned sessions go, their AI calls lose text and links, and nothing
+that still belongs to a living account is touched."""
+
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+from typing import Any
+
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from sqlalchemy import select
+
+from api.database import get_engine, get_session_factory
+from api.models.llm_call import LLMCall
+from api.models.session import Session
+
+_PATH = Path(__file__).resolve().parent.parent / "api/alembic/versions/dm1000109_erase_orphaned_account_data.py"
+_spec = importlib.util.spec_from_file_location("dm1000109", _PATH)
+assert _spec and _spec.loader
+mig = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mig)
+
+
+async def _run(step: str) -> None:
+    def go(sync_conn: Any) -> None:
+        with Operations.context(MigrationContext.configure(sync_conn)):
+            getattr(mig, step)()
+
+    async with get_engine().begin() as conn:
+        await conn.run_sync(go)
+
+
+def _call(**links: Any) -> LLMCall:
+    return LLMCall(function="step_chat", model="m", input_tokens=1, output_tokens=1,
+                   latency_ms=1.0, cost_usd=0.2, input_text="Ava wrote x=1", output_text="ok", **links)
+
+
+async def test_orphaned_sessions_and_their_calls_are_erased(world: dict[str, Any]) -> None:
+    async with get_session_factory()() as s:
+        orphan = Session(user_id=None, problem="p", problem_type="t", exchanges=[{"text": "Ava"}])
+        living = Session(user_id=world["student_id"], problem="p", problem_type="t", exchanges=[])
+        s.add_all([orphan, living])
+        await s.flush()
+        orphan_call, living_call, userless_call = (
+            _call(session_id=orphan.id), _call(session_id=living.id, user_id=world["student_id"]), _call(),
+        )
+        s.add_all([orphan_call, living_call, userless_call])
+        await s.commit()
+        ids = {k: v.id for k, v in [("orphan", orphan), ("living", living), ("orphan_call", orphan_call),
+                                    ("living_call", living_call), ("userless_call", userless_call)]}
+
+    await _run("upgrade")
+    await _run("downgrade")  # a no-op: deleted data can't come back
+
+    async with get_session_factory()() as s:
+        assert await s.get(Session, ids["orphan"]) is None
+        assert await s.get(Session, ids["living"]) is not None
+        gone = (await s.execute(select(LLMCall).where(LLMCall.id == ids["orphan_call"]))).scalar_one()
+        assert gone.input_text is None and gone.output_text is None and gone.session_id is None
+        assert gone.deidentified_at is not None and gone.cost_usd == 0.2
+        kept = (await s.execute(select(LLMCall).where(LLMCall.id == ids["living_call"]))).scalar_one()
+        assert kept.input_text == "Ava wrote x=1" and kept.session_id == ids["living"]
+        # A call that never had a user or session (e.g. a system task) is left alone.
+        other = (await s.execute(select(LLMCall).where(LLMCall.id == ids["userless_call"]))).scalar_one()
+        assert other.input_text == "Ava wrote x=1"
