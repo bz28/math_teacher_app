@@ -68,7 +68,7 @@ const sections = [
     content: `
       <p>Student data belongs to the student's school or district, which controls it. Veradic acts as a "school official" under the federal Family Educational Rights and Privacy Act (FERPA): we use student records only for the school's educational purposes, under the school's direction, and we do not disclose them to anyone else except as this policy describes.</p>
       <p>Teachers and students keep ownership of the work they create. We hold a limited permission to store and process it only so that we can provide Veradic to their school.</p>
-      <p>Because a school's student records belong to the school, a student who joined through their school cannot delete their own account. They can ask for it to be deleted from their account page, and one of their teachers approves or declines the request. A student or parent who wants data corrected, or deleted some other way, should ask the school, and the school will ask us (see section 10).</p>
+      <p>Because a school's student records belong to the school, a student who joined through their school cannot delete their own account. They can ask for it to be deleted from their account page, and one of their teachers at their school approves or declines the request. A student or parent who wants data corrected, or deleted some other way, should ask the school, and the school will ask us (see section 10).</p>
     `,
   },
   {
@@ -125,14 +125,14 @@ const sections = [
         <thead><tr><th>Provider</th><th>What it does for us</th><th>What it receives</th></tr></thead>
         <tbody>
           <tr><td>Anthropic</td><td>The AI model (Claude)</td><td>Homework photos and text, and the conversations needed for each task. Zero data retention; never used for training.</td></tr>
-          <tr><td>Railway</td><td>Hosts our servers, database and homework photo storage</td><td>All Veradic data, encrypted in transit and at rest.</td></tr>
+          <tr><td>Railway (photo storage through its provider, Tigris Data)</td><td>Hosts our servers, database and homework photo storage</td><td>All Veradic data, encrypted in transit and at rest.</td></tr>
           <tr><td>Vercel</td><td>Hosts our website</td><td>Web requests. Its visitor analytics run only on our public marketing pages, never on pages that students or teachers use.</td></tr>
           <tr><td>Resend</td><td>Sends account emails</td><td>The recipient's email address and the email's content.</td></tr>
           <tr><td>Sentry</td><td>Tells us when something breaks</td><td>Error reports with technical details only. They never include request contents or student work.</td></tr>
           <tr><td>Stripe</td><td>Billing, for teachers who pay for a plan themselves</td><td>The teacher's email address and subscription status. Never student data.</td></tr>
-          <tr><td>RevenueCat</td><td>Subscriptions for individual plans, in the mobile app and on our website</td><td>The user's Veradic account ID (a random identifier, with no name or email) and subscription status. For a plan bought on our website, also the email address and payment details entered in its checkout. Never student work.</td></tr>
+          <tr><td>RevenueCat</td><td>Subscriptions for individual plans, in the mobile app and on our website</td><td>The user's Veradic account ID (a random identifier, with no name or email) and subscription status. For a plan bought on our website, also the email address on the user's Veradic account, which we pass to its checkout, and the payment details entered there. Never student work.</td></tr>
           <tr><td>Apple and Google</td><td>In-app purchases in the mobile app</td><td>The purchase, made through the user's own App Store or Google Play account. We receive only whether it succeeded.</td></tr>
-          <tr><td>Google Analytics (only if turned on)</td><td>Counts visits to our public marketing pages</td><td>Visits to marketing pages only. It is switched off on every page that students and teachers use.</td></tr>
+          <tr><td>Google Analytics (only if turned on)</td><td>Counts visits to our public marketing pages</td><td>Visits to marketing pages only. On every page that students and teachers use, it is turned off with Google's own switch and records nothing, though the browser may still download its script from Google.</td></tr>
         </tbody>
       </table>
       <p>We will tell schools at least 30 days before we add a new provider that receives student data, so they can raise any concerns. The current list is always on this page and in our <a href="/trust#service-providers" class="text-primary hover:underline">Trust &amp; Security</a> page.</p>
@@ -150,7 +150,7 @@ const sections = [
     title: "Cookies and similar technology",
     content: `
       <p>Inside the Veradic app we use only what is needed to keep you signed in and the app working. We store your sign-in session in your browser or on your device. We do not use advertising or tracking cookies in the app.</p>
-      <p>On our public marketing pages only (such as the home page and this page), we use Vercel Web Analytics, which does not use cookies, to count visits. If Google Analytics is turned on for the marketing pages, it is switched off on every page that students and teachers use.</p>
+      <p>On our public marketing pages only (such as the home page and this page), we use Vercel Web Analytics, which does not use cookies, to count visits. If Google Analytics is turned on for the marketing pages, it records nothing on any page that students and teachers use: it is turned off there with Google's own switch, though the browser may still download its script from Google.</p>
     `,
   },
   {

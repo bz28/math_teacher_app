@@ -59,14 +59,14 @@ const sections = [
         <thead><tr><th>Provider</th><th>Purpose</th><th>Student data it receives</th></tr></thead>
         <tbody>
           <tr><td>Anthropic</td><td>AI model (Claude)</td><td>The content each AI task needs. Zero data retention; never used for training.</td></tr>
-          <tr><td>Railway</td><td>Servers, database, photo storage</td><td>All Veradic data, encrypted in transit and at rest.</td></tr>
+          <tr><td>Railway (photos via Tigris Data)</td><td>Servers, database, photo storage</td><td>All Veradic data, encrypted in transit and at rest.</td></tr>
           <tr><td>Vercel</td><td>Website hosting</td><td>Web requests only. Its analytics run only on public marketing pages.</td></tr>
           <tr><td>Resend</td><td>Account emails</td><td>Email address and message.</td></tr>
           <tr><td>Sentry</td><td>Error alerts</td><td>Technical error details only, never request contents or student work.</td></tr>
           <tr><td>Stripe</td><td>Billing for teachers who pay themselves</td><td>None.</td></tr>
-          <tr><td>RevenueCat</td><td>Individual-plan subscriptions, mobile app and website</td><td>A random account ID and subscription status; for a website purchase, the email and payment details entered in its checkout. Never student work.</td></tr>
+          <tr><td>RevenueCat</td><td>Individual-plan subscriptions, mobile app and website</td><td>A random account ID and subscription status; for a website purchase, the account email we pass to its checkout and the payment details entered there. Never student work.</td></tr>
           <tr><td>Apple and Google</td><td>In-app purchases in the mobile app</td><td>The purchase, through the user's own store account.</td></tr>
-          <tr><td>Google Analytics (if on)</td><td>Visits to public marketing pages</td><td>Marketing-page visits only; off on every page students and teachers use.</td></tr>
+          <tr><td>Google Analytics (if on)</td><td>Visits to public marketing pages</td><td>Marketing-page visits only; records nothing on pages students and teachers use.</td></tr>
         </tbody>
       </table>
       <p>All of them process data in the United States, except Apple and Google, which handle in-app purchases under the user's own store account. We give schools at least 30 days' notice before adding a provider that receives student data.</p>
