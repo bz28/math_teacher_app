@@ -64,10 +64,12 @@ const sections = [
           <tr><td>Resend</td><td>Account emails</td><td>Email address and message.</td></tr>
           <tr><td>Sentry</td><td>Error alerts</td><td>Technical error details only, never request contents or student work.</td></tr>
           <tr><td>Stripe</td><td>Billing for teachers who pay themselves</td><td>None.</td></tr>
-          <tr><td>RevenueCat</td><td>Mobile app-store subscriptions</td><td>A random account ID and subscription status; no name, email or work.</td></tr>
+          <tr><td>RevenueCat</td><td>Individual-plan subscriptions, mobile app and website</td><td>A random account ID and subscription status; for a website purchase, the email and payment details entered in its checkout. Never student work.</td></tr>
+          <tr><td>Apple and Google</td><td>In-app purchases in the mobile app</td><td>The purchase, through the user's own store account.</td></tr>
+          <tr><td>Google Analytics (if on)</td><td>Visits to public marketing pages</td><td>Marketing-page visits only; off on every page students and teachers use.</td></tr>
         </tbody>
       </table>
-      <p>All of them process data in the United States. We give schools at least 30 days' notice before adding a provider that receives student data.</p>
+      <p>All of them process data in the United States, except Apple and Google, which handle in-app purchases under the user's own store account. We give schools at least 30 days' notice before adding a provider that receives student data.</p>
     `,
   },
   {
@@ -78,7 +80,7 @@ const sections = [
         <li><strong>Coursework, grades, comments, conversations and photos</strong> are kept while the school uses Veradic, and deleted within 60 days of the school's request or the end of its contract.</li>
         <li><strong>Our internal AI request log</strong> is de-identified after 60 days: links to students are removed and known names are replaced. A school can ask for its log text to be deleted outright after a shorter period.</li>
         <li><strong>Exports:</strong> a school can request all of its students' data, or one student's, and receives it within 30 days.</li>
-        <li><strong>Student accounts created through a school</strong> belong to the school, so deletion requests come through the school.</li>
+        <li><strong>Student accounts created through a school</strong> belong to the school. A student can request deletion in the app, and one of their teachers approves or declines it; the school can also ask us directly.</li>
       </ul>
       <p>Details are in the <a href="/privacy#retention" class="text-primary hover:underline">Privacy Policy</a>.</p>
     `,

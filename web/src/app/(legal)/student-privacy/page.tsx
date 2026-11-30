@@ -44,7 +44,7 @@ const sections = [
     id: "your-choices",
     title: "If you want something changed or deleted",
     content: `
-      <p>Your account belongs to your school. If you or your parent want to see your information, fix something that's wrong, or delete your account, ask your teacher or your school. They will ask us, and we will do it.</p>
+      <p>Your account belongs to your school. To delete it, choose "Request account deletion" on your account page, and your teacher will decide. If you or your parent want to see your information or fix something that's wrong, ask your teacher or your school. They will ask us, and we will do it.</p>
       <p>You can read the full <a href="/privacy">Privacy Policy</a> for all the details.</p>
     `,
   },

@@ -68,7 +68,7 @@ const sections = [
     content: `
       <p>Student data belongs to the student's school or district, which controls it. Veradic acts as a "school official" under the federal Family Educational Rights and Privacy Act (FERPA): we use student records only for the school's educational purposes, under the school's direction, and we do not disclose them to anyone else except as this policy describes.</p>
       <p>Teachers and students keep ownership of the work they create. We hold a limited permission to store and process it only so that we can provide Veradic to their school.</p>
-      <p>Because a school's student records belong to the school, a student who joined through their school cannot delete their own account. A student or parent who wants data corrected or deleted should ask the school, and the school will ask us (see section 10).</p>
+      <p>Because a school's student records belong to the school, a student who joined through their school cannot delete their own account. They can ask for it to be deleted from their account page, and one of their teachers approves or declines the request. A student or parent who wants data corrected, or deleted some other way, should ask the school, and the school will ask us (see section 10).</p>
     `,
   },
   {
@@ -120,7 +120,7 @@ const sections = [
     id: "service-providers",
     title: "Service providers we share data with",
     content: `
-      <p>We use a small number of companies to run Veradic. Each one may use the data only to provide its service to us, under its agreement with us, and processes data in the United States.</p>
+      <p>We use a small number of companies to run Veradic. Each one may use the data only to provide its service to us, under its agreement with us, and processes data in the United States. Apple and Google are the exception: they handle an in-app purchase under the user's own App Store or Google Play account and terms.</p>
       <table>
         <thead><tr><th>Provider</th><th>What it does for us</th><th>What it receives</th></tr></thead>
         <tbody>
@@ -130,7 +130,9 @@ const sections = [
           <tr><td>Resend</td><td>Sends account emails</td><td>The recipient's email address and the email's content.</td></tr>
           <tr><td>Sentry</td><td>Tells us when something breaks</td><td>Error reports with technical details only. They never include request contents or student work.</td></tr>
           <tr><td>Stripe</td><td>Billing, for teachers who pay for a plan themselves</td><td>The teacher's email address and subscription status. Never student data.</td></tr>
-          <tr><td>RevenueCat</td><td>App-store subscriptions in the mobile app</td><td>The user's Veradic account ID (a random identifier, with no name or email) and subscription status.</td></tr>
+          <tr><td>RevenueCat</td><td>Subscriptions for individual plans, in the mobile app and on our website</td><td>The user's Veradic account ID (a random identifier, with no name or email) and subscription status. For a plan bought on our website, also the email address and payment details entered in its checkout. Never student work.</td></tr>
+          <tr><td>Apple and Google</td><td>In-app purchases in the mobile app</td><td>The purchase, made through the user's own App Store or Google Play account. We receive only whether it succeeded.</td></tr>
+          <tr><td>Google Analytics (only if turned on)</td><td>Counts visits to our public marketing pages</td><td>Visits to marketing pages only. It is switched off on every page that students and teachers use.</td></tr>
         </tbody>
       </table>
       <p>We will tell schools at least 30 days before we add a new provider that receives student data, so they can raise any concerns. The current list is always on this page and in our <a href="/trust#service-providers" class="text-primary hover:underline">Trust &amp; Security</a> page.</p>
@@ -159,8 +161,9 @@ const sections = [
         <thead><tr><th>Data</th><th>How long we keep it</th></tr></thead>
         <tbody>
           <tr><td>Student and teacher accounts, homework, photos, grades, comments, understanding checks and practice</td><td>While the school uses Veradic, so teachers keep their gradebook for the year. Deleted within 60 days of the school's request or the end of its contract.</td></tr>
-          <tr><td>Our internal log of AI requests (used to fix problems and track costs)</td><td>Cut loose from the people in it after 60 days: links to the student are removed and known names are replaced. A school can ask for its log text to be deleted outright after a shorter period, and it is deleted when the school's data is deleted.</td></tr>
+          <tr><td>Our internal log of AI requests (used to fix problems and track costs)</td><td>Cut loose from students after 60 days: every link to a student is removed and students' names are replaced. Before that, each day's cost is added to a daily total that names no student, so we can still track costs. A school can ask for its log text to be deleted outright after a shorter period, and it is deleted when the school's data is deleted.</td></tr>
           <tr><td>A teacher's account, if the teacher deletes it</td><td>Deleted immediately, along with their tutoring conversations. Their AI request log is de-identified at the same time.</td></tr>
+          <tr><td>A student's account, when their teacher approves their request, or the school asks us</td><td>Deleted immediately, with their homework, photos, grades, understanding checks and tutoring conversations in every class. Their AI request log is de-identified at the same time.</td></tr>
           <tr><td>Database backups</td><td>Kept only so we can recover from a disaster, and overwritten on our hosting provider's rolling schedule. We never restore deleted data from a backup except to recover from a disaster, and if we ever do, we delete it again.</td></tr>
         </tbody>
       </table>
