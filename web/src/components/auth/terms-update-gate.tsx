@@ -55,7 +55,7 @@ export function TermsUpdateGate({ children }: { children: ReactNode }) {
             </p>
             <ul className="mb-0 mt-3 list-disc space-y-1.5 pl-5 text-[15px] leading-[1.5] text-ink-soft">
               <li>No AI model is ever trained on student work, and there are no ads.</li>
-              <li>Your district owns its data and can export or delete it at any time.</li>
+              <li>Your district owns its data, and we export or delete it whenever the district asks.</li>
               <li>Our AI call logs are de-identified after 60 days.</li>
             </ul>
           </>

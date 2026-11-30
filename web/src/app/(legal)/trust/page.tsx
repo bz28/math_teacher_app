@@ -5,154 +5,153 @@ import { LegalPage } from "@/components/landing/legal-page";
 export const metadata: Metadata = {
   title: "Trust & Security",
   description:
-    "How Veradic AI protects student data, secures the platform, and supports school district trust requirements. Privacy, security, compliance, and incident response in plain English.",
+    "How Veradic protects student data: no AI training on student work, no ads, a clear list of who can see data, deletion within 60 days, and an acquisition clause. Written for district privacy reviews.",
   alternates: {
     canonical: `${SITE_URL}/trust`,
   },
 };
 
+const mail = `<a href="mailto:support@veradicai.com" class="text-primary hover:underline">support@veradicai.com</a>`;
+
+// The page a district's technology office reads before approving Veradic.
+// It summarizes /privacy and must never promise more than /privacy does.
+// Each commitment maps to a row in docs/legal/compliance.md.
 const sections = [
   {
-    id: "overview",
-    title: "Overview",
-    content: `
-      <p>Veradic is built for use in K-12 education. Protecting student data and supporting the trust of teachers, administrators, and families is foundational to how we design, build, and operate the platform.</p>
-      <p>This page summarizes Veradic's security and trust posture in plain English. It is intentionally non-technical and high-level. For technical detail, vendor questionnaires, data privacy agreements, or other procurement documentation, contact <a href="mailto:support@veradicai.com" class="text-primary hover:underline">support@veradicai.com</a> and we will respond promptly.</p>
-    `,
-  },
-  {
     id: "data-handling",
-    title: "How Veradic Handles Student Data",
+    title: "Our commitments",
     content: `
-      <p>Veradic acts as a school official under the direction of each contracting district. Student work, grades, and related records remain under the district's control and are used solely to provide the contracted service.</p>
-      <p><strong>Student data is never used to train AI models</strong>, ours or anyone else's. This applies to student work, conversations with the AI tutor, understanding-check conversations, grades, and any other student-generated content.</p>
-      <p>Third-party AI service providers used by Veradic to generate tutoring responses receive only the content necessary to do so. They do not receive student identity.</p>
-      <p>Veradic does not sell personal information to third parties. We do not use student data for advertising.</p>
+      <ul>
+        <li><strong>No AI is trained on student data.</strong> We never train, fine-tune or improve any AI model with student work, conversations or grades. Our AI provider, Anthropic, does not train on our data either, and under our zero data retention agreement it keeps none of what we send it.</li>
+        <li><strong>No advertising.</strong> There are no ads in Veradic, no ad tracking, no selling of data and no profiling of students.</li>
+        <li><strong>A clear list of who can see student data:</strong> the student, their own teachers, and Veradic staff who support the school (see below).</li>
+        <li><strong>If Veradic is sold, the buyer keeps these promises.</strong> Any company that acquires Veradic or its student data must honor our Privacy Policy and each school's agreement, or stronger protections. Schools are told in writing within 60 days and can have their data deleted instead.</li>
+        <li><strong>Your district owns its data.</strong> We export it on request and delete it within 60 days of a request or the end of a contract, with a written record of what was deleted.</li>
+        <li><strong>A teacher makes every grading decision.</strong> No AI grade reaches a student without a teacher's approval, and the understanding check never marks a student as cheating on its own.</li>
+      </ul>
     `,
   },
   {
-    id: "authentication",
-    title: "Account Security & Authentication",
+    id: "ai",
+    title: "How AI is used",
     content: `
-      <p>Veradic uses modern, industry-standard methods to protect user accounts:</p>
-      <ul>
-        <li>Passwords are protected using current cryptographic standards. Plaintext passwords are never stored or logged.</li>
-        <li>Access tokens are short-lived. If a token were compromised, the window of risk is small.</li>
-        <li>Repeated failed login attempts trigger automatic protective measures.</li>
-        <li>Account deactivation takes effect immediately across all sessions.</li>
-      </ul>
+      <p>Veradic uses Claude, made by Anthropic, to read handwritten work from a photo, suggest a grade and comments for the teacher to review, ask the student a few questions about their own work, guide practice step by step without giving answers, and help teachers write practice problems, which are checked before students see them.</p>
+      <p>A teacher chooses, for each assignment, whether AI grading and understanding checks are used. We send Anthropic only what each task needs. Anthropic processes it under a zero data retention agreement and does not use it for training.</p>
     `,
   },
   {
     id: "access-control",
-    title: "Authorization & Access Controls",
+    title: "Who can see student data",
     content: `
-      <p>Veradic uses role-based access control. Every request is checked against the user's role and permissions before sensitive data is returned.</p>
       <ul>
-        <li><strong>Students</strong> access only their own work and assigned coursework.</li>
-        <li><strong>Teachers</strong> access only the students enrolled in their assigned sections.</li>
-        <li><strong>Administrators</strong> have scoped administrative access necessary for their role.</li>
+        <li><strong>Students</strong> see only their own work, grades and feedback.</li>
+        <li><strong>Teachers</strong> see only the students enrolled in their own classes. Every request is checked against the user's role, and a request for anyone else's data is refused.</li>
+        <li><strong>Veradic staff</strong> see student data only to support the school, fix a problem or keep Veradic secure, through separate administrator accounts. Staff exports and deletions, and views of individual student records in our admin tools, are recorded in an audit log.</li>
+        <li><strong>Service providers</strong> process data only to run Veradic for us (below).</li>
       </ul>
-      <p>Cross-account access is prevented by application authorization checks on every request. Attempting to access another user's resources returns a permission-denied response without revealing whether the resource exists.</p>
+    `,
+  },
+  {
+    id: "service-providers",
+    title: "Service providers",
+    content: `
+      <table>
+        <thead><tr><th>Provider</th><th>Purpose</th><th>Student data it receives</th></tr></thead>
+        <tbody>
+          <tr><td>Anthropic</td><td>AI model (Claude)</td><td>The content each AI task needs. Zero data retention; never used for training.</td></tr>
+          <tr><td>Railway (photos via Tigris Data)</td><td>Servers, database, photo storage</td><td>All Veradic data, encrypted in transit and at rest.</td></tr>
+          <tr><td>Vercel</td><td>Website hosting</td><td>Web requests only. Its analytics run only on public marketing pages.</td></tr>
+          <tr><td>Resend</td><td>Account emails</td><td>Email address and message.</td></tr>
+          <tr><td>Sentry</td><td>Error alerts</td><td>Technical error details only, never request contents or student work.</td></tr>
+          <tr><td>Stripe</td><td>Billing for teachers who pay themselves</td><td>None.</td></tr>
+          <tr><td>RevenueCat</td><td>Individual-plan subscriptions, mobile app and website</td><td>A random account ID and subscription status; for a website purchase, the account email we pass to its checkout and the payment details entered there. Never student work.</td></tr>
+          <tr><td>Apple and Google</td><td>In-app purchases in the mobile app</td><td>The purchase, through the user's own store account.</td></tr>
+          <tr><td>Google Analytics (if on)</td><td>Visits to public marketing pages</td><td>Marketing-page visits only; records nothing on pages students and teachers use.</td></tr>
+        </tbody>
+      </table>
+      <p>All of them process data in the United States, except Apple and Google, which handle in-app purchases under the user's own store account. We give schools at least 30 days' notice before adding a provider that receives student data.</p>
+    `,
+  },
+  {
+    id: "retention",
+    title: "Retention and deletion",
+    content: `
+      <ul>
+        <li><strong>Coursework, grades, comments, conversations and photos</strong> are kept while the school uses Veradic, and deleted within 60 days of the school's request or the end of its contract.</li>
+        <li><strong>Our internal AI request log</strong> is de-identified after 60 days: links to students are removed and known names are replaced. A school can ask for its log text to be deleted outright after a shorter period.</li>
+        <li><strong>Exports:</strong> a school can request all of its students' data, or one student's, and receives it within 30 days.</li>
+        <li><strong>Student accounts created through a school</strong> belong to the school. A student can request deletion in the app, and one of their teachers approves or declines it; the school can also ask us directly.</li>
+      </ul>
+      <p>Details are in the <a href="/privacy#retention" class="text-primary hover:underline">Privacy Policy</a>.</p>
     `,
   },
   {
     id: "encryption",
-    title: "Encryption",
+    title: "Security",
     content: `
-      <p>All data transmitted between Veradic and user devices is encrypted in transit using current Transport Layer Security standards. HTTPS is enforced across the platform.</p>
-      <p>Data stored by Veradic is encrypted at rest using industry-standard encryption methods provided by our cloud infrastructure.</p>
-    `,
-  },
-  {
-    id: "infrastructure",
-    title: "Infrastructure & Operations",
-    content: `
-      <p>Veradic operates on established cloud infrastructure providers with mature compliance programs. Production systems are continuously monitored, with automated alerting on operational and security events.</p>
-      <p>System secrets and credentials are managed using current secure-storage practices and are never embedded in client-side code.</p>
-    `,
-  },
-  {
-    id: "application-security",
-    title: "Application Security",
-    content: `
-      <p>Veradic applies industry-standard web application security practices, including:</p>
       <ul>
-        <li>Modern HTTP security headers across all responses</li>
-        <li>Strict input validation on all user-submitted content</li>
-        <li>Parameterized database queries to prevent injection</li>
-        <li>File-upload validation that inspects content rather than relying on file extension</li>
-        <li>Bounded request and field sizes to prevent resource exhaustion</li>
+        <li>Encryption in transit (HTTPS, TLS 1.2+, HSTS) and at rest.</li>
+        <li>Passwords stored only as bcrypt hashes; short-lived access tokens; rate limits on sign-in attempts; optional email sign-in codes for teachers and administrators.</li>
+        <li>Role-based access checks on every request.</li>
+        <li>Homework photos stored privately and served only through links that expire after one hour.</li>
+        <li>Security headers, strict input validation, parameterized database queries, and upload checks that inspect file contents.</li>
+        <li>A written information security program with a named security lead and a yearly risk assessment.</li>
       </ul>
-      <p>We track the OWASP Top 10 and broader industry guidance as part of our ongoing engineering practice.</p>
-    `,
-  },
-  {
-    id: "monitoring",
-    title: "Monitoring & Auditing",
-    content: `
-      <p>Authenticated activity is logged with traceable per-request identifiers, enabling end-to-end tracing of any individual interaction. Logs are structured for analysis and stored securely.</p>
-      <p>AI service calls made on behalf of users are recorded with sufficient detail to support debugging, cost accounting, and post-incident review.</p>
     `,
   },
   {
     id: "incident-response",
-    title: "Incident Response",
+    title: "If there is a security incident",
     content: `
-      <p>In the event of a confirmed data security incident affecting customer data, Veradic will notify affected districts within <strong>72 hours</strong> of confirmation and provide a written summary describing the nature of the incident, the data affected, and the remediation steps taken or planned.</p>
-      <p>Our incident response procedures are available on request as part of procurement documentation.</p>
+      <p>If we confirm a security breach affecting a school's data, we notify the school within <strong>72 hours</strong>, with what happened, what data was involved and what we are doing about it, so that the school can meet its own duties to notify families. Our written incident response plan is available on request.</p>
     `,
   },
   {
-    id: "privacy-compliance",
-    title: "Privacy & Compliance",
+    id: "compliance",
+    title: "Laws and agreements",
     content: `
-      <p>Veradic is designed to support common education-sector privacy requirements:</p>
       <ul>
-        <li><strong>FERPA</strong> — Veradic operates as a school official under the direction of each district. Student education records remain under district control.</li>
-        <li><strong>COPPA</strong> — For students under 13, Veradic relies on the school-consent exception standard for classroom-deployed educational technology.</li>
-        <li><strong>State-level laws</strong> — Veradic supports state-specific data privacy addenda on request, including New York Education Law §2-d, California SOPIPA, Illinois SOPPA, and others.</li>
-        <li><strong>Data Privacy Agreements</strong> — Veradic will sign your district's standard data privacy agreement, including the National Data Privacy Agreement (NDPA) template used by most US districts.</li>
+        <li><strong>FERPA:</strong> we act as a school official under the district's direction.</li>
+        <li><strong>COPPA:</strong> for students under 13, the school consents on parents' behalf for educational use only.</li>
+        <li><strong>PPRA:</strong> the understanding check asks only about the student's math work.</li>
+        <li><strong>Data privacy agreements:</strong> we sign the Student Data Privacy Consortium's Pennsylvania and National Data Privacy Agreements, and state addenda such as New York Education Law 2-d, California SOPIPA and Illinois SOPPA.</li>
+        <li><strong>Pennsylvania:</strong> we support schools' duties under the Breach of Personal Information Notification Act.</li>
       </ul>
-      <p>Refer to the <a href="/privacy" class="text-primary hover:underline">Privacy Policy</a> for details on data collection, use, retention, and user rights.</p>
     `,
   },
   {
-    id: "responsible-disclosure",
-    title: "Responsible Disclosure",
+    id: "faq",
+    title: "Questions districts ask",
     content: `
-      <p>If you discover a security vulnerability in Veradic, please contact <a href="mailto:support@veradicai.com" class="text-primary hover:underline">support@veradicai.com</a> with the details. We commit to acknowledging reports within 5 business days and will work in good faith to address valid issues.</p>
-      <p>Please do not publicly disclose vulnerabilities before we have had a reasonable opportunity to investigate and remediate.</p>
+      <p><strong>Is student data used to train AI?</strong> No. Not by us, and not by Anthropic, which keeps none of it.</p>
+      <p><strong>Which AI model do you use?</strong> Claude, from Anthropic, through Anthropic's commercial service.</p>
+      <p><strong>Does the AI decide grades?</strong> No. It suggests a grade; a teacher approves every grade before a student sees it.</p>
+      <p><strong>Does the AI accuse students of cheating?</strong> No. The understanding check can point out a conversation worth a closer look. The teacher decides what it means.</p>
+      <p><strong>Can students chat freely with the AI?</strong> No. Students only talk to Veradic about their own assigned problems.</p>
+      <p><strong>Are there ads or trackers?</strong> No ads anywhere, and no analytics on any page students or teachers use.</p>
+      <p><strong>Where is data stored?</strong> In the United States.</p>
+      <p><strong>Can we get our data back, or have it deleted?</strong> Yes. Exports within 30 days, deletion within 60 days, with a written record.</p>
+      <p><strong>Do you support single sign-on?</strong> Students join with a six-character class code from their teacher, and email sign-in works for a pilot. Sign-in with Microsoft and Clever is on our roadmap.</p>
     `,
   },
   {
-    id: "documentation-requests",
-    title: "Documentation & Procurement Support",
+    id: "documents",
+    title: "Documents for your review",
     content: `
-      <p>Veradic supports district procurement processes. The following documentation is available on request:</p>
+      <p>Email ${mail} for any of these:</p>
       <ul>
-        <li>Data Privacy Agreement (DPA) template and state-specific addenda</li>
-        <li>Security questionnaire responses</li>
-        <li>Incident response procedure</li>
-        <li>Accessibility statement</li>
-        <li>Subprocessor list and data flow summary</li>
+        <li>Pennsylvania or National Data Privacy Agreement, ready to sign</li>
+        <li>Data retention policy</li>
+        <li>Information security program summary</li>
+        <li>Incident response plan</li>
+        <li>Accessibility statement and VPAT</li>
+        <li>Answers to your security questionnaire</li>
       </ul>
-      <p>To request any of the above or to discuss district-specific requirements, contact <a href="mailto:support@veradicai.com" class="text-primary hover:underline">support@veradicai.com</a>.</p>
-    `,
-  },
-  {
-    id: "contact",
-    title: "Contact",
-    content: `
-      <p>For all trust, security, privacy, and procurement inquiries, contact:</p>
-      <ul>
-        <li><strong>Email:</strong> <a href="mailto:support@veradicai.com" class="text-primary hover:underline">support@veradicai.com</a></li>
-        <li><strong>Website:</strong> <a href="https://veradicai.com/support" class="text-primary hover:underline">veradicai.com/support</a></li>
-      </ul>
+      <p>To report a security vulnerability, email ${mail}. We acknowledge reports within 5 business days. Please give us a reasonable chance to fix an issue before disclosing it publicly.</p>
     `,
   },
 ];
 
 export default function TrustPage() {
-  return <LegalPage title="Trust & Security" lastUpdated="May 23, 2026" sections={sections} />;
+  return <LegalPage title="Trust & Security" lastUpdated="December 1, 2026" sections={sections} />;
 }

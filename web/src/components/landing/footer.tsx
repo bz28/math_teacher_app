@@ -35,6 +35,7 @@ export function Footer() {
           <h2 id="f-company">Company</h2>
           <Link href="/trust">Trust &amp; security</Link>
           <Link href="/privacy">Privacy</Link>
+          <Link href="/student-privacy">Privacy for students</Link>
           <Link href="/terms">Terms</Link>
           <Link href="/support">Support</Link>
           <Link href="/login">Sign in</Link>
