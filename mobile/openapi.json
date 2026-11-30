@@ -4566,6 +4566,11 @@
       },
       "RegisterRequest": {
         "properties": {
+          "accept_terms": {
+            "default": false,
+            "title": "Accept Terms",
+            "type": "boolean"
+          },
           "email": {
             "format": "email",
             "title": "Email",
@@ -8316,6 +8321,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "needs_terms_acceptance": {
+            "default": false,
+            "title": "Needs Terms Acceptance",
+            "type": "boolean"
           },
           "role": {
             "title": "Role",
@@ -12930,6 +12940,26 @@
           }
         ],
         "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/me/accept-terms": {
+      "post": {
+        "description": "Record that the user agreed to the current Terms and Privacy Policy,\nfrom the one-time \"we've updated our terms\" screen.",
+        "operationId": "accept_terms_v1_auth_me_accept_terms_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Terms",
         "tags": [
           "auth"
         ]

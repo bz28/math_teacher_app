@@ -115,10 +115,8 @@ async def _prepare_delete(
     request that deletes it."""
     course_id, section_id = await _course_and_section(world)
     teacher = _auth(world["teacher_token"])
-    if path == "account":
-        return lambda: client.request(
-            "DELETE", "/v1/auth/account", headers=_auth(world["student_token"]), json={"password": "x"},
-        )
+    # No "account" path: students can't delete their own accounts (the
+    # school owns their records); a student is deleted by an admin.
     if path == "admin":
         async with get_session_factory()() as s:
             admin = User(email=f"a_{uuid.uuid4().hex[:8]}@t.com", password_hash="x", role="admin", grade_level=99)
@@ -138,7 +136,7 @@ async def _prepare_delete(
     return lambda: client.delete(f"/v1/teacher/assignments/{world['assignment_id']}", headers=teacher)
 
 
-PATHS = ["account", "admin", "course", "section", "assignment"]
+PATHS = ["admin", "course", "section", "assignment"]
 
 
 @pytest.mark.parametrize("path", PATHS)

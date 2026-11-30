@@ -1193,6 +1193,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/me/accept-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Terms
+         * @description Record that the user agreed to the current Terms and Privacy Policy,
+         *     from the one-time "we've updated our terms" screen.
+         */
+        post: operations["accept_terms_v1_auth_me_accept_terms_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/me/tour-seen": {
         parameters: {
             query?: never;
@@ -6129,6 +6150,11 @@ export interface components {
         /** RegisterRequest */
         RegisterRequest: {
             /**
+             * Accept Terms
+             * @default false
+             */
+            accept_terms: boolean;
+            /**
              * Email
              * Format: email
              */
@@ -7501,6 +7527,11 @@ export interface components {
             mfa_enabled: boolean;
             /** Name */
             name: string;
+            /**
+             * Needs Terms Acceptance
+             * @default false
+             */
+            needs_terms_acceptance: boolean;
             /** Role */
             role: string;
             /** School Id */
@@ -9571,6 +9602,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserResponse"];
                 };
+            };
+        };
+    };
+    accept_terms_v1_auth_me_accept_terms_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
