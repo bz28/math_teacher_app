@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { teacher, type BankJob } from "@/lib/api";
+import { ApiError, teacher, type BankJob } from "@/lib/api";
 import { jobNotices } from "@/lib/job-notice";
 import {
   expiredJobIds,
@@ -64,12 +64,19 @@ export function useGenerationJobs(
       return;
     }
     if (jobIds.length === 0) return;
+    // "gone" only when the server says so (404). A network blip or a 5xx
+    // keeps the id stored: the job may still be writing, and the question
+    // review holds Publish for it.
     Promise.all(
-      jobIds.map((id) => teacher.bankJob(courseId, id).catch(() => null)),
+      jobIds.map((id) =>
+        teacher
+          .bankJob(courseId, id)
+          .catch((e: unknown) => (e instanceof ApiError && e.status === 404 ? "gone" : "unknown")),
+      ),
     ).then((found) => {
-      const jobs = found.filter((j): j is BankJob => j !== null);
-      // A stale or deleted job goes, and so does one already finished.
-      const gone = jobIds.filter((_, i) => found[i] === null);
+      const jobs = found.filter((j): j is BankJob => typeof j !== "string");
+      // A deleted job goes, and so does one already finished.
+      const gone = jobIds.filter((_, i) => found[i] === "gone");
       forgetGenerationJobs(assignmentId, [...gone, ...finishedJobIds(jobs)]);
       // Merged, not replaced: a Generate more may have landed first.
       if (jobs.length > 0) setActiveJobs((prev) => withRestoredJobs(prev, jobs));

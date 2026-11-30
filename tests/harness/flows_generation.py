@@ -118,7 +118,8 @@ async def generation_key_keeps_every_job_flow(
     - a wizard's job the page hasn't loaded yet, when Generate more lands
       first (the wizard's job lookup is held back here), and
     - a job the page stopped polling at its five-minute ceiling, which the
-      server still says is running (the page's clock is fast-forwarded).
+      server still says is running (the page's clock is fast-forwarded), and
+    - a job whose lookup failed with a 503 rather than a 404.
     """
     name, title = "generation_key_keeps_every_job", "The stored job list keeps every running job"
     issues: list[str] = []
@@ -134,7 +135,14 @@ async def generation_key_keeps_every_job_flow(
     wizard_job, more_job = _fake_job(seed, wizard_id), _fake_job(seed, more_id)
     release_wizard = asyncio.Event()
 
+    wizard_lookups = 0
+
     async def answer_wizard(route: Route) -> None:
+        nonlocal wizard_lookups
+        wizard_lookups += 1
+        if wizard_lookups == 1:  # a blip on the first visit
+            await route.fulfill(status=503, content_type="application/json", body='{"detail": "unavailable"}')
+            return
         await release_wizard.wait()
         await route.fulfill(status=200, content_type="application/json", body=json.dumps(wizard_job))
 
@@ -152,6 +160,22 @@ async def generation_key_keeps_every_job_flow(
         await page.goto(hw_url, wait_until="domcontentloaded", timeout=_TIMEOUT_MS)
         # As the new-homework wizard leaves it.
         await page.evaluate("([k, id]) => sessionStorage.setItem(k, JSON.stringify([id]))", [key, wizard_id])
+        # The first lookup fails with a 503: not an answer, so the job stays stored.
+        await page.reload(wait_until="domcontentloaded", timeout=_TIMEOUT_MS)
+        try:
+            await page.get_by_role("button", name=re.compile(r"Generate problems")).wait_for(timeout=_TIMEOUT_MS)
+        except PlaywrightTimeoutError:
+            issues.append("the homework page did not load")
+            return FlowResult(name, title, False, issues)
+        for _ in range(20):
+            if wizard_lookups >= 1:
+                break
+            await asyncio.sleep(0.25)
+        await asyncio.sleep(0.5)
+        ids = await page.evaluate(stored, key)
+        if ids != [wizard_id]:
+            issues.append(f"a failed lookup (503) dropped the wizard's job from the stored list: {ids}")
+            await page.evaluate("([k, id]) => sessionStorage.setItem(k, JSON.stringify([id]))", [key, wizard_id])
         await page.reload(wait_until="domcontentloaded", timeout=_TIMEOUT_MS)
         try:
             await page.get_by_role("button", name=re.compile(r"Generate problems")).click(timeout=_TIMEOUT_MS)
