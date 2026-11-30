@@ -67,6 +67,10 @@ jobs:
 
       - name: Build + start the web app
         working-directory: web
+        # The demo flows replace Cal.com's embed script, so this link is
+        # never contacted; it turns the page's calendar step on.
+        env:
+          NEXT_PUBLIC_CALCOM_LINK: https://cal.com/veradic/demo
         run: |
           pnpm install --frozen-lockfile
           pnpm build
