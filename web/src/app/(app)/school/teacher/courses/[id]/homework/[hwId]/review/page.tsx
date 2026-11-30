@@ -13,6 +13,7 @@ import type {
 import { PageErrorState } from "@/components/ui/page-error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PublishFromReview } from "./_components/publish-from-review";
+import { generationJobsKey, parseGenerationJobs } from "../_lib/generation-jobs";
 
 /**
  * Full-page approval queue for a homework's generated problems.
@@ -148,22 +149,10 @@ export default function HomeworkReviewPage({
   useEffect(() => {
     if (phase.kind !== "ready" && phase.kind !== "empty") return;
     if (!assignmentType) return;
-    const raw = sessionStorage.getItem(`hw-gen-${assignmentId}`);
-    if (!raw) return;
-    let jobIds: string[];
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      if (
-        !Array.isArray(parsed) ||
-        !parsed.every((x) => typeof x === "string")
-      ) {
-        return;
-      }
-      jobIds = parsed;
-    } catch {
-      return;
-    }
-    if (jobIds.length === 0) return;
+    const jobIds = parseGenerationJobs(
+      sessionStorage.getItem(generationJobsKey(assignmentId)),
+    );
+    if (!jobIds || jobIds.length === 0) return;
 
     const startedAt = Date.now();
     // First look right away (so Publish is held from the start, not

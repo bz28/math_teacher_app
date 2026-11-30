@@ -1,9 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { teacher, type BankJob } from "@/lib/api";
+import { ApiError, teacher, type BankJob } from "@/lib/api";
 import { jobNotices } from "@/lib/job-notice";
-import { generationProgress } from "@/lib/generation-progress";
+import {
+  expiredJobIds,
+  finishedJobIds,
+  generationProgress,
+  startJobUpdate,
+  withRestoredJobs,
+} from "@/lib/generation-progress";
+import {
+  forgetGenerationJobs,
+  generationJobsKey,
+  parseGenerationJobs,
+  rememberGenerationJob,
+} from "./generation-jobs";
 import {
   BANK_JOB_POLL_INTERVAL_MS,
   BANK_JOB_POLL_LIMIT_MS,
@@ -12,7 +24,7 @@ import {
 /**
  * The generation jobs writing problems for one homework: the ones the
  * wizard handed over in sessionStorage, plus any "Generate more" the
- * page starts (`setActiveJobs`). Polls them while they run and calls
+ * page starts (`startJob`). Polls them while they run and calls
  * `onProgress` whenever a job produced something, so the pending
  * banner shows up as the first problem lands.
  */
@@ -37,82 +49,71 @@ export function useGenerationJobs(
   // "Create & generate" — usually one entry, but clone-as-practice
   // fans out one job per source problem. On landing we restore them
   // all and the polling effect drives the generating hero/strip.
-  // The key survives navigation away and back; we clear it once
-  // every job has reached a terminal state.
+  // The key survives navigation away and back; a job leaves it once the
+  // server says it finished (here or in the poll) or it no longer exists.
   useEffect(() => {
-    const key = `hw-gen-${assignmentId}`;
+    const key = generationJobsKey(assignmentId);
     const raw = sessionStorage.getItem(key);
-    if (!raw) return;
+    if (raw === null) return;
     // Validate before fetching — a malformed/legacy value would
     // either throw on parse or, worse, pass an `as string[]` cast
     // and quietly iterate characters of a bare string.
-    let jobIds: string[];
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      if (
-        !Array.isArray(parsed) ||
-        !parsed.every((x) => typeof x === "string")
-      ) {
-        sessionStorage.removeItem(key);
-        return;
-      }
-      jobIds = parsed;
-    } catch {
+    const jobIds = parseGenerationJobs(raw);
+    if (jobIds === null) {
       sessionStorage.removeItem(key);
       return;
     }
     if (jobIds.length === 0) return;
-    Promise.all(jobIds.map((id) => teacher.bankJob(courseId, id)))
-      .then((jobs) => {
-        setActiveJobs(jobs);
-        if (jobs.every((j) => j.status === "done" || j.status === "failed")) {
-          sessionStorage.removeItem(key);
-        }
-      })
-      .catch(() => {
-        // Stale key or deleted job(s) — drop it and fall back to the
-        // manual-banner UX.
-        sessionStorage.removeItem(key);
-      });
+    // "gone" only when the server says so (404). A network blip or a 5xx
+    // keeps the id stored: the job may still be writing, and the question
+    // review holds Publish for it.
+    Promise.all(
+      jobIds.map((id) =>
+        teacher
+          .bankJob(courseId, id)
+          .catch((e: unknown) => (e instanceof ApiError && e.status === 404 ? "gone" : "unknown")),
+      ),
+    ).then((found) => {
+      const jobs = found.filter((j): j is BankJob => typeof j !== "string");
+      // A deleted job goes, and so does one already finished.
+      const gone = jobIds.filter((_, i) => found[i] === "gone");
+      forgetGenerationJobs(assignmentId, [...gone, ...finishedJobIds(jobs)]);
+      // Merged, not replaced: a Generate more may have landed first.
+      if (jobs.length > 0) setActiveJobs((prev) => withRestoredJobs(prev, jobs));
+    });
   }, [assignmentId, courseId]);
 
-  // Poll any in-flight generation jobs so the hero/strip counts climb
+  // Poll any in-flight generation jobs so the banner's counts climb
   // live and the pending banner pops up the moment the first item
   // lands (not just on job done). Iterates every still-running job
   // each tick — usually 1, but clone-as-practice can have many.
-  // Stops polling once all reach a terminal state or the ceiling
-  // trips; same pattern as the course workspace page.
   //
-  // Ceiling tracking via ref because the effect re-runs every poll
-  // tick (setActiveJobs always produces a new array reference, so
-  // the [activeJobs] dep array re-fires). A local startedAt would
-  // reset every re-run and the BANK_JOB_POLL_LIMIT_MS check would
-  // never trip. The ref starts the timer on the empty→inflight
-  // transition and clears on inflight→empty — partial completes
-  // (some jobs done, others still running) keep the original
-  // timestamp so the failsafe applies to the long-tail job.
-  const pollStartRef = useRef<number | null>(null);
+  // Each job gets its own BANK_JOB_POLL_LIMIT_MS ceiling, timed from
+  // when it was first seen running, kept in a ref because the effect
+  // re-runs every tick (setActiveJobs makes a new array). A shared
+  // clock would fail a "Generate more" started late in an older job's
+  // run after only a minute or two.
+  const firstSeenRef = useRef(new Map<string, number>());
   useEffect(() => {
     const inflightIds = activeJobs
       .filter((j) => j.status !== "done" && j.status !== "failed")
       .map((j) => j.id);
-    if (inflightIds.length === 0) {
-      pollStartRef.current = null;
-      return;
+    const firstSeen = firstSeenRef.current;
+    for (const id of [...firstSeen.keys()]) {
+      if (!inflightIds.includes(id)) firstSeen.delete(id);
     }
-    if (pollStartRef.current === null) {
-      pollStartRef.current = Date.now();
+    if (inflightIds.length === 0) return;
+    for (const id of inflightIds) {
+      if (!firstSeen.has(id)) firstSeen.set(id, Date.now());
     }
-    const startedAt = pollStartRef.current;
     // Snapshot per-job produced counts at effect setup so we can
     // detect "did anything climb" without a stale closure read.
     const lastProduced = new Map(activeJobs.map((j) => [j.id, j.produced_count]));
     const interval = setInterval(async () => {
-      if (Date.now() - startedAt > BANK_JOB_POLL_LIMIT_MS) {
+      const expired = expiredJobIds(inflightIds, firstSeen, Date.now(), BANK_JOB_POLL_LIMIT_MS);
+      if (expired.length > 0) {
         setActiveJobs((prev) =>
-          prev.map((j) =>
-            inflightIds.includes(j.id) ? { ...j, status: "failed" as const } : j,
-          ),
+          prev.map((j) => (expired.includes(j.id) ? { ...j, status: "failed" as const } : j)),
         );
         return;
       }
@@ -138,10 +139,22 @@ export function useGenerationJobs(
           return u ?? j;
         }),
       );
+      forgetGenerationJobs(
+        assignmentId,
+        finishedJobIds(updates.flatMap(({ updated }) => (updated ? [updated] : []))),
+      );
       if (anyClimbed) await onProgressRef.current();
     }, BANK_JOB_POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [activeJobs, courseId]);
+  }, [activeJobs, assignmentId, courseId]);
+
+  // A job started on this page (Generate more), tracked beside any still
+  // running and added to the stored list, so the banner survives leaving
+  // and the question review holds Publish for it.
+  const startJob = (job: BankJob) => {
+    rememberGenerationJob(assignmentId, job.id);
+    setActiveJobs(startJobUpdate(job));
+  };
 
   const activeGenerating = activeJobs.some(
     (j) => j.status !== "done" && j.status !== "failed",
@@ -176,7 +189,7 @@ export function useGenerationJobs(
 
   return {
     activeJobs,
-    setActiveJobs,
+    startJob,
     activeGenerating,
     aggregateRequested,
     aggregateProduced,

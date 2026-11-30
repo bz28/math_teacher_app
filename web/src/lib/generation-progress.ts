@@ -53,3 +53,45 @@ export function generatingLabel(count: number, reading: boolean, more?: "more"):
 export function oldestFirst<T extends { created_at: string }>(items: T[]): T[] {
   return [...items].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 }
+
+/** The jobs to track after one more starts: the new job plus those still
+ *  running (a finished one would keep inflating the counts, and an old
+ *  failure would come back as a stalled banner). */
+export function withStartedJob<T extends ProgressJob & { id: string }>(jobs: T[], job: T): T[] {
+  return [...jobs.filter((j) => running(j) && j.id !== job.id), job];
+}
+
+/** The state update for starting `job`, applied to the latest jobs: the
+ *  modal calls it after awaiting the start, and a poll tick may have moved
+ *  them since the click. */
+export function startJobUpdate<T extends ProgressJob & { id: string }>(job: T): (prev: T[]) => T[] {
+  return (prev) => withStartedJob(prev, job);
+}
+
+/** The jobs the server says have finished (done or failed): the ones to
+ *  forget from the stored list, so a job that ended while the teacher
+ *  watched doesn't come back as a notice or a stalled banner on her next
+ *  visit. Only a server answer counts: a job the page gave up polling
+ *  (the poll ceiling) may still be writing, and the question review still
+ *  holds Publish for it. */
+export function finishedJobIds(jobs: (ProgressJob & { id: string })[]): string[] {
+  return jobs.filter((j) => !running(j)).map((j) => j.id);
+}
+
+/** The jobs to track once the stored ones load: those, then any the page
+ *  started meanwhile (Generate more can land before the restore does). */
+export function withRestoredJobs<T extends { id: string }>(prev: T[], restored: T[]): T[] {
+  return [...restored, ...prev.filter((p) => !restored.some((r) => r.id === p.id))];
+}
+
+/** Running jobs whose own poll ceiling has passed. Each job is timed from
+ *  when it was first seen running, so one started later isn't failed on
+ *  an earlier job's clock. */
+export function expiredJobIds(
+  runningIds: string[],
+  firstSeen: ReadonlyMap<string, number>,
+  now: number,
+  limitMs: number,
+): string[] {
+  return runningIds.filter((id) => now - (firstSeen.get(id) ?? now) > limitMs);
+}
