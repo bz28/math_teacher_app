@@ -1,0 +1,101 @@
+"""Erasing a person from Veradic's data: what we delete, what we keep, and how.
+
+Two kinds of data are involved, and they are treated differently.
+
+* **What the product shows people** (submissions, grades, teacher
+  comments, tutoring chats): deleted outright with the person, through
+  foreign-key cascades and `erase_user_content` below. Nothing here
+  runs on a timer; it happens only when an account or school is deleted.
+* **Our internal AI call log** (`llm_calls`): kept for debugging and cost
+  tracking, but **de-identified**. The links to the person, their session
+  and their submission are cleared, and their name and email are replaced
+  in the logged text. Model, token and cost figures stay, so spend
+  reporting doesn't change.
+
+"De-identified", not "anonymized": we can remove the links and the names
+we know, but a student can write anything in their own work. The privacy
+policy uses the same word.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.models.assignment import Submission
+from api.models.llm_call import LLMCall
+from api.models.session import Session
+from api.models.user import User
+
+NAME_PLACEHOLDER = "[name]"
+
+
+def name_pattern(names: Iterable[str | None]) -> str | None:
+    """A case-insensitive Postgres regex matching each name, its parts, and email.
+
+    A full name is matched whole and also by each part ("Ava Thompson" also
+    matches "Ava" and "Thompson"), since people sign work with a first name.
+    Parts shorter than 2 characters are skipped: a lone initial would match
+    variables in the math. Longest alternatives come first so the whole name
+    wins over its parts. `\\y` is Postgres's word boundary.
+    """
+    tokens: set[str] = set()
+    for raw in names:
+        name = (raw or "").strip()
+        if not name:
+            continue
+        tokens.add(name)
+        tokens.update(part for part in re.split(r"\s+", name) if len(part) >= 2)
+    if not tokens:
+        return None
+    alternatives = "|".join(re.escape(t) for t in sorted(tokens, key=len, reverse=True))
+    return rf"\y({alternatives})\y"
+
+
+async def deidentify_llm_calls(
+    db: AsyncSession,
+    condition: ColumnElement[bool],
+    names: Iterable[str | None] = (),
+) -> int:
+    """Cut the matching AI calls loose from people. Returns rows changed.
+
+    Clears user, session and submission links and replaces `names` in the
+    logged input and output. The school link, model, tokens and cost stay.
+    """
+    values: dict[str, object] = {"user_id": None, "session_id": None, "submission_id": None}
+    pattern = name_pattern(names)
+    if pattern:
+        values["input_text"] = func.regexp_replace(LLMCall.input_text, pattern, NAME_PLACEHOLDER, "gi")
+        values["output_text"] = func.regexp_replace(LLMCall.output_text, pattern, NAME_PLACEHOLDER, "gi")
+    result = await db.execute(
+        update(LLMCall)
+        .where(condition)
+        .values(**values)
+        .execution_options(synchronize_session=False)
+    )
+    return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+
+async def erase_user_content(db: AsyncSession, user: User) -> None:
+    """Everything a deleted account leaves behind that a cascade doesn't reach.
+
+    Call before deleting the user row, in the same transaction. Submissions,
+    grades, enrollments and integrity checks cascade from the user row;
+    tutoring sessions (the chats) and the AI call log only `SET NULL`, so
+    without this they'd outlive the account with the person's words in them.
+    """
+    their_sessions = select(Session.id).where(Session.user_id == user.id)
+    their_submissions = select(Submission.id).where(Submission.student_id == user.id)
+    await deidentify_llm_calls(
+        db,
+        or_(
+            LLMCall.user_id == user.id,
+            LLMCall.session_id.in_(their_sessions),
+            LLMCall.submission_id.in_(their_submissions),
+        ),
+        names=[user.name, user.email],
+    )
+    await db.execute(delete(Session).where(Session.user_id == user.id))

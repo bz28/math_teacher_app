@@ -1,0 +1,118 @@
+"""Deleting an account erases the person, not just their user row.
+
+Submissions and grades cascade from the user. Tutoring sessions (the
+chats) and the AI call log only SET NULL, so before this they outlived
+the account with the person's words in them. Now the chats are deleted
+and the AI calls are de-identified: no link back to the person, their
+name and email replaced in the logged text, cost figures kept.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from httpx import AsyncClient
+from sqlalchemy import select, update
+
+from api.core.auth import create_access_token, hash_password
+from api.core.deidentify import NAME_PLACEHOLDER, name_pattern
+from api.database import get_session_factory
+from api.models.assignment import Submission
+from api.models.llm_call import LLMCall
+from api.models.section import Section
+from api.models.session import Session
+from api.models.user import User
+from tests.conftest import auth_headers
+
+STUDENT_NAME = "Ava Thompson"
+
+
+async def _seed_student_trail(world: dict[str, Any]) -> dict[str, uuid.UUID]:
+    """The student, renamed, with a chat, a submission, and AI calls tied
+    to each (and one tied only to the user). Plus an unrelated call."""
+    async with get_session_factory()() as s:
+        await s.execute(update(User).where(User.id == world["student_id"]).values(name=STUDENT_NAME))
+        student = (await s.execute(select(User).where(User.id == world["student_id"]))).scalar_one()
+        section_id = (await s.execute(select(Section.id))).scalars().first()
+        chat = Session(user_id=student.id, problem="x+1=2", problem_type="linear",
+                       exchanges=[{"role": "student", "text": "I'm Ava, I think x=1"}])
+        sub = Submission(assignment_id=world["assignment_id"], student_id=student.id, section_id=section_id)
+        s.add_all([chat, sub])
+        await s.flush()
+
+        def call(**links: object) -> LLMCall:
+            return LLMCall(
+                function="step_chat", model="m", input_tokens=10, output_tokens=5,
+                latency_ms=1.0, cost_usd=0.5,
+                input_text=f"Student {STUDENT_NAME} ({student.email}) wrote: ava says x=1",
+                output_text="Good work, Ava. Thompson's answer checks out.",
+                **links,
+            )
+
+        linked = {
+            "by_user": call(user_id=student.id),
+            "by_session": call(session_id=chat.id),
+            "by_submission": call(submission_id=sub.id),
+        }
+        other = LLMCall(function="step_chat", model="m", input_tokens=1, output_tokens=1,
+                        latency_ms=1.0, cost_usd=0.1, input_text="Someone else, Ava Lee", output_text="ok",
+                        user_id=world["outsider_id"])
+        s.add_all([*linked.values(), other])
+        await s.commit()
+        return {"chat": chat.id, "submission": sub.id, "other": other.id,
+                **{key: c.id for key, c in linked.items()}}
+
+
+async def _assert_erased(ids: dict[str, uuid.UUID], email: str) -> None:
+    async with get_session_factory()() as s:
+        assert await s.get(Session, ids["chat"]) is None
+        assert await s.get(Submission, ids["submission"]) is None
+        for key in ("by_user", "by_session", "by_submission"):
+            c = (await s.execute(select(LLMCall).where(LLMCall.id == ids[key]))).scalar_one()
+            assert (c.user_id, c.session_id, c.submission_id) == (None, None, None), key
+            logged = f"{c.input_text} {c.output_text}"
+            for leak in ("Ava", "ava", "Thompson", email):
+                assert leak not in logged, (key, leak, logged)
+            assert NAME_PLACEHOLDER in logged
+            assert c.cost_usd == 0.5  # spend reporting unaffected
+        other = (await s.execute(select(LLMCall).where(LLMCall.id == ids["other"]))).scalar_one()
+        assert other.input_text == "Someone else, Ava Lee"  # another person's log untouched
+        assert other.user_id is not None
+
+
+async def test_self_delete_erases_chats_and_deidentifies_ai_calls(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    ids = await _seed_student_trail(world)
+    async with get_session_factory()() as s:
+        email = (await s.execute(select(User.email).where(User.id == world["student_id"]))).scalar_one()
+    r = await client.request("DELETE", "/v1/auth/account",
+                             headers=auth_headers(world["student_token"]), json={"password": "x"})
+    assert r.status_code == 204, r.text
+    await _assert_erased(ids, email)
+
+
+async def test_admin_delete_erases_chats_and_deidentifies_ai_calls(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    ids = await _seed_student_trail(world)
+    async with get_session_factory()() as s:
+        email = (await s.execute(select(User.email).where(User.id == world["student_id"]))).scalar_one()
+        admin = User(email=f"adm_{uuid.uuid4().hex[:6]}@t.com", password_hash=hash_password("x"),
+                     grade_level=99, role="admin", name="Admin")
+        s.add(admin)
+        await s.commit()
+        token = create_access_token(str(admin.id), "admin")
+    r = await client.delete(f"/v1/admin/users/{world['student_id']}", headers=auth_headers(token))
+    assert r.status_code == 200, r.text
+    await _assert_erased(ids, email)
+
+
+def test_name_pattern_never_matches_lone_initials() -> None:
+    # A lone letter would match the variables in the math ("A B" must not
+    # turn "A = B" into "[name] = [name]"); the whole name still matches.
+    assert name_pattern([]) is None
+    assert name_pattern([None, "  "]) is None
+    pattern = name_pattern(["A B"])
+    assert pattern is not None and "|" not in pattern

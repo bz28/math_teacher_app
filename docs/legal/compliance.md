@@ -105,7 +105,7 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 
 | # | Requirement | Source | Status | Where |
 |---|---|---|---|---|
-| 21 | Deleting an account deletes everything about that person | 1E DC4; NDPA 4.6 | 🟡 PR 3 (today, deletion keeps tutoring chats and AI-call text) | `api/routes/auth.py`, `api/routes/admin_users.py` |
+| 21 | Deleting an account deletes everything about that person | 1E DC4; NDPA 4.6 | 🟡 PR 3: tutoring chats deleted; AI calls unlinked from the person, with their name and email replaced in the logged text (cost figures kept) | `api/core/deidentify.py` |
 | 22 | State a retention period of 60 days or less; never keep data indefinitely | 1E DC5; COPPA 312.10; Pledge 6 | 🟡 PR 4 (de-identify AI logs after 60 days; per-school deletion) and PR 7 (retention table) | — |
 | 23 | Written data-retention policy, published | COPPA 312.10, 312.4(d) | 🟡 PR 7 (`docs/legal/retention-policy.md`) | — |
 | 24 | Delete or return a district's data within 60 days of a request or contract end, with written confirmation | NDPA 4.6, Exh. D; FERPA | 🟡 PR 5 (school and single-student delete, with a deletion record) | `api/routes/admin_schools.py` |

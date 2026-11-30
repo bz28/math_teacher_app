@@ -98,8 +98,8 @@ Client                          Server
 ### Relationships
 ```
 User  1──N  RefreshToken  (cascade delete)
-User  1──N  Session       (cascade delete)
-User  1──N  LLMCall       (set null on delete)
+User  1──N  Session       (set null on delete; account deletion removes them: api/core/deidentify.py)
+User  1──N  LLMCall       (set null on delete; account deletion also scrubs names from the text)
 Session 1──N  LLMCall     (set null on delete)
 ```
 
