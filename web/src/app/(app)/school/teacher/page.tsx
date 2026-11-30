@@ -289,9 +289,9 @@ function CourseRow({ course }: { course: TeacherCourse }) {
       href={`/school/teacher/courses/${course.id}`}
       className="group flex flex-col gap-3 border-b border-border-light px-1 py-5 transition-colors hover:bg-[color:var(--color-surface-alt-2)] sm:flex-row sm:items-center sm:justify-between"
     >
-      {/* A floor on the name's width, and pills that wrap: with every flag
-          kind showing, the pills would otherwise crush the name to "G..". */}
-      <div className="min-w-0 flex-1 sm:min-w-[14rem]">
+      {/* The pills get at most half the row and wrap inside it: with every
+          flag kind showing they'd otherwise crush the name to "G..". */}
+      <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2.5 text-[11px] text-text-muted">
           <SubjectChip subject={course.subject} />
           {course.grade_level && (
@@ -304,12 +304,12 @@ function CourseRow({ course }: { course: TeacherCourse }) {
             {course.section_count} section{course.section_count === 1 ? "" : "s"}
           </span>
         </div>
-        <h2 className="mt-1.5 truncate font-serif text-[22px] leading-tight tracking-[-0.01em] text-text-primary transition-colors group-hover:text-primary">
+        <h2 title={course.name} className="mt-1.5 truncate font-serif text-[22px] leading-tight tracking-[-0.01em] text-text-primary transition-colors group-hover:text-primary">
           {course.name}
         </h2>
       </div>
 
-      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:max-w-[50%] sm:justify-end">
         {course.to_review > 0 && (
           <StatusPill
             tone="amber"

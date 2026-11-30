@@ -32,12 +32,20 @@ if TYPE_CHECKING:
     from tests.harness.flows import FlowResult
 
 _TIMEOUT_MS = 30000
-# True when the pill (or anything in it) is drawn in the app's error ink.
 # The element's text doesn't fit its box (cut to "G..").
 _CUT_OFF = "el => el.scrollWidth > el.clientWidth + 1"
+# The same, once the heading holds a real school's longer course name.
+_LONG_NAME_CUT_OFF = """el => {
+  const name = el.textContent;
+  el.textContent = "Integrated Math II Honors, Period 5";
+  const cut = el.scrollWidth > el.clientWidth + 1;
+  el.textContent = name;
+  return cut;
+}"""
 # A one-line label that has wrapped onto more lines.
 _WRAPS = ("el => el.getBoundingClientRect().height > "
           "2.2 * parseFloat(getComputedStyle(el).fontSize)")
+# True when the pill (or anything in it) is drawn in the app's error ink.
 _IN_ALARM_RED = """el => {
     const probe = document.createElement("span");
     probe.style.color = "var(--color-error)";
@@ -147,8 +155,11 @@ async def flag_kinds_flow(
             issues.append("the course row drops the homework too long for the AI")
         # Every kind showing at once mustn't crush the course's name.
         course_name = main.get_by_role("heading", name="Geometry Harness")
-        if await course_name.count() and await course_name.first.evaluate(_CUT_OFF):
-            issues.append("the course row's pills cut its name off")
+        if await course_name.count():
+            if await course_name.first.evaluate(_CUT_OFF):
+                issues.append("the course row's pills cut its name off")
+            elif await course_name.first.evaluate(_LONG_NAME_CUT_OFF):
+                issues.append("the course row's pills cut off a longer course name")
         if shots:
             os.makedirs(shots, exist_ok=True)
             await page.screenshot(path=os.path.join(shots, "flag-kinds-home.png"), full_page=True)
