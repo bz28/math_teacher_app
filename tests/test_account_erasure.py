@@ -116,3 +116,32 @@ def test_name_pattern_never_matches_lone_initials() -> None:
     assert name_pattern([None, "  "]) is None
     pattern = name_pattern(["A B"])
     assert pattern is not None and "|" not in pattern
+
+
+async def test_teacher_delete_also_erases_their_preview_students_trail(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    # The preview shadow cascades away with the teacher; its chats must not
+    # be left behind as orphans.
+    async with get_session_factory()() as s:
+        shadow = User(email=f"preview_{uuid.uuid4().hex[:6]}@t.com", password_hash=hash_password("x"),
+                      grade_level=8, role="student", name="Preview Student",
+                      preview_owner_id=world["teacher_id"])
+        s.add(shadow)
+        await s.flush()
+        chat = Session(user_id=shadow.id, problem="p", problem_type="t", exchanges=[])
+        s.add(chat)
+        await s.flush()
+        call = LLMCall(function="step_chat", model="m", input_tokens=1, output_tokens=1,
+                       latency_ms=1.0, cost_usd=0.1, input_text="Preview Student says hi",
+                       output_text="ok", session_id=chat.id)
+        s.add(call)
+        await s.commit()
+        chat_id, call_id = chat.id, call.id
+    r = await client.request("DELETE", "/v1/auth/account",
+                             headers=auth_headers(world["teacher_token"]), json={"password": "x"})
+    assert r.status_code == 204, r.text
+    async with get_session_factory()() as s:
+        assert await s.get(Session, chat_id) is None
+        c = await s.get(LLMCall, call_id)
+        assert c is not None and c.session_id is None and "Preview" not in (c.input_text or "")
