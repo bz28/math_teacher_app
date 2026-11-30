@@ -41,7 +41,7 @@ const ROWS: ComplianceRow[] = [
     how: "Internet filtering and minor-protection controls are a district-side responsibility under CIPA. Veradic does not bypass or interfere with district filtering.",
     evidence: {
       label: "District-side responsibility",
-      href: "/trust#overview",
+      href: "/trust#data-handling",
     },
   },
   {

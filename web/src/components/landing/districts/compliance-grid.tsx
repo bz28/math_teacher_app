@@ -44,7 +44,7 @@ const ITEMS: ComplianceItem[] = [
   },
   {
     label: "School-controlled record",
-    body: "All student-generated content is treated as an education record under your district's policies. You can export, audit, or delete it at any time.",
+    body: "All student-generated content is treated as an education record under your district's policies. We export it within 30 days of your request and delete it within 60, with a written record of what was deleted.",
     implication: "Standard FERPA recordkeeping and retention applies.",
   },
 ];

@@ -5,148 +5,228 @@ import { LegalPage } from "@/components/landing/legal-page";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "Learn how Veradic AI collects, uses, and protects your personal information. Veradic AI is committed to safeguarding student data and privacy.",
+    "How Veradic collects, uses, protects and deletes student and teacher data. Your district owns its data, no AI model is trained on student work, and there are no ads.",
   alternates: {
     canonical: `${SITE_URL}/privacy`,
   },
 };
 
+const mail = `<a href="mailto:support@veradicai.com" class="text-primary hover:underline">support@veradicai.com</a>`;
+
+// Section order follows the questions a district's privacy review asks (the
+// 1EdTech TrustEd Apps rubric): what we collect, who owns it, how AI is
+// used, who can see it, who we share it with, advertising, cookies,
+// retention, deletion, security. Keep docs/legal/compliance.md in step
+// with any change here, and bump TERMS_VERSION (api/core/terms.py) for a
+// material one so every user is asked to agree again.
 const sections = [
   {
-    id: "introduction",
-    title: "Introduction",
+    id: "summary",
+    title: "Summary",
     content: `
-      <p>Welcome to Veradic AI. This Privacy Policy explains how Veradic LLC ("Veradic," "we," "us," or "our") collects, uses, discloses, and safeguards your information when you use the Veradic platform, including our website, mobile applications, and related services (collectively, the "Service").</p>
-      <p>By using Veradic, you agree to the collection and use of information in accordance with this policy. If you do not agree with this policy, please do not use Veradic.</p>
+      <p>Veradic is a homework platform that schools use. Students photograph their handwritten math homework, Veradic helps grade it and checks that the student understands it, and the teacher reviews and approves every grade.</p>
+      <p>These are the commitments the rest of this policy explains:</p>
+      <ul>
+        <li><strong>Your school or district owns its data.</strong> We use it only to provide Veradic to that school.</li>
+        <li><strong>No AI model is trained on student data,</strong> neither ours nor our AI provider's. Our AI provider keeps none of what we send it.</li>
+        <li><strong>There is no advertising,</strong> no selling of data and no profiling of students.</li>
+        <li><strong>We say who can see student data:</strong> the student, their teachers, and Veradic staff who support the school.</li>
+        <li><strong>A school can export or delete its data,</strong> and we delete it within 60 days of the school's request or the end of its contract.</li>
+        <li><strong>If Veradic is ever sold,</strong> the buyer must keep every promise in this policy.</li>
+      </ul>
+      <p>This policy covers veradicai.com, the Veradic web app and the Veradic mobile app (together, "Veradic"), operated by Veradic LLC ("we" or "us"). Where a school or district has signed a data privacy agreement with us, that agreement controls if it differs from this policy.</p>
     `,
   },
   {
     id: "information-we-collect",
-    title: "Information We Collect",
+    title: "Information we collect",
     content: `
-      <p>Veradic collects several types of information to provide and improve our Service:</p>
-      <p><strong>Account Information</strong></p>
-      <p>When you create a Veradic account, we collect your name, email address, password, and grade level. If you register through a school, Veradic may also receive your school name and class enrollment information.</p>
-      <p><strong>Usage Data</strong></p>
-      <p>Veradic automatically collects information about how you interact with the Service, including problems submitted, session history, practice results, and feature usage patterns.</p>
-      <p><strong>Content You Provide</strong></p>
-      <p>When you use Veradic, you may upload photos of homework or worksheets, type in math and science problems, submit handwritten work for diagnosis, and chat with the AI tutor. Veradic processes this content to provide tutoring responses.</p>
-      <p><strong>Device and Technical Information</strong></p>
-      <p>Veradic collects device type, operating system, browser type, IP address, and general location data (country/region level) to improve performance and security.</p>
-      <p><strong>Payment Information</strong></p>
-      <p>If you subscribe to a paid Veradic plan, payment processing is handled by third-party payment processors. Veradic does not store your credit card number or payment details directly.</p>
+      <p>We collect only what Veradic needs in order to work. We do not collect dates of birth, government ID numbers, home addresses, photos of people, location beyond the country or region, or any biometric data.</p>
+      <p><strong>From students</strong></p>
+      <ul>
+        <li><strong>Account details:</strong> name, school email address, password (stored only as a one-way hash), grade level, and the classes the student joined with a class code from their teacher.</li>
+        <li><strong>Homework:</strong> the photos of handwritten work the student submits, what Veradic reads from those photos, and the student's answers.</li>
+        <li><strong>Grades and feedback:</strong> the score Veradic suggests, the teacher's final grade, and the teacher's comments.</li>
+        <li><strong>Understanding checks:</strong> after some homework, Veradic asks the student a few questions about their own work in a short chat. We keep that conversation so the teacher can read it.</li>
+        <li><strong>Activity during an understanding check:</strong> when the student switches away from the page and for how long, when they paste text and how long the pasted text was (never what it said), how long they took on each answer, and whether they used a phone, tablet or computer. This is shown only to the teacher, as context. It never marks a student as cheating on its own.</li>
+        <li><strong>Tutoring and practice:</strong> the practice problems a student works on and their conversations with the step-by-step tutor.</li>
+      </ul>
+      <p><strong>From teachers</strong></p>
+      <ul>
+        <li>Name, school email address, school, the courses and classes they run, the materials they upload, the problems they create, and the grades and comments they give.</li>
+        <li>If a teacher pays for a plan themselves, the payment processor handles their card details. We never see or store a card number.</li>
+      </ul>
+      <p><strong>Collected automatically</strong></p>
+      <ul>
+        <li>Basic technical information our servers need to run and stay secure: IP address, browser or device type, and the time of each request.</li>
+      </ul>
+    `,
+  },
+  {
+    id: "ownership",
+    title: "Who owns the data",
+    content: `
+      <p>Student data belongs to the student's school or district, which controls it. Veradic acts as a "school official" under the federal Family Educational Rights and Privacy Act (FERPA): we use student records only for the school's educational purposes, under the school's direction, and we do not disclose them to anyone else except as this policy describes.</p>
+      <p>Teachers and students keep ownership of the work they create. We hold a limited permission to store and process it only so that we can provide Veradic to their school.</p>
+      <p>Because a student's records belong to the school, a student cannot delete their own account. A student or parent who wants data corrected or deleted should ask the school, and the school will ask us (see section 10).</p>
+    `,
+  },
+  {
+    id: "how-we-use-ai",
+    title: "How we use AI",
+    content: `
+      <p>Veradic uses Claude, an AI model made by Anthropic, for these tasks:</p>
+      <ul>
+        <li>reading a student's handwritten work from its photo;</li>
+        <li>suggesting a grade and comments for the teacher to review;</li>
+        <li>asking the student questions about their own work in an understanding check;</li>
+        <li>guiding a student through a practice problem step by step, without giving them the answer;</li>
+        <li>helping teachers write practice problems, which are checked before students see them.</li>
+      </ul>
+      <p><strong>No AI model is trained on student data.</strong> We do not train, fine-tune or improve any AI model with student work, conversations or grades. Anthropic does not use data sent through its commercial service to train its models, and we have a <strong>zero data retention agreement</strong> with Anthropic, so it keeps none of the data we send it once it has returned its answer.</p>
+      <p><strong>A teacher makes every grading decision.</strong> An AI-suggested grade is never shown to a student until a teacher approves it. An understanding check never marks a student as cheating; it can only point out to the teacher that a conversation is worth a closer look.</p>
+      <p>A teacher decides, for each assignment, whether AI grading and understanding checks are used. A district decides whether to use Veradic at all through its agreement with us.</p>
     `,
   },
   {
     id: "how-we-use-information",
-    title: "How Veradic Uses Your Information",
+    title: "How we use information",
     content: `
-      <p>Veradic uses the information we collect to:</p>
+      <p>We use the information we collect only to:</p>
       <ul>
-        <li>Provide, operate, and maintain the Veradic tutoring service</li>
-        <li>Generate step-by-step solutions, practice problems, and AI tutor responses</li>
-        <li>Save your session history so you can resume where you left off on Veradic</li>
-        <li>Process subscriptions and manage your Veradic account</li>
-        <li>Send you service-related communications (e.g., password resets, account updates)</li>
-        <li>Analyze usage patterns to improve Veradic and develop new features</li>
-        <li>Detect and prevent fraud, abuse, or security threats to Veradic</li>
-        <li>Comply with legal obligations</li>
+        <li>provide Veradic to the school: grading, understanding checks, practice, and the teacher's view of the class;</li>
+        <li>keep accounts secure, prevent abuse, and fix problems;</li>
+        <li>send account emails such as password resets and sign-in codes;</li>
+        <li>meet our legal obligations.</li>
       </ul>
-      <p>Veradic does not sell your personal information to third parties.</p>
+      <p>We do not use student data for any other purpose. We never build a profile of a student except what the school's own use of Veradic needs, such as the teacher's view of which problems a student found hard.</p>
     `,
   },
   {
-    id: "third-party-services",
-    title: "Third-Party Services",
+    id: "who-has-access",
+    title: "Who can see student data",
     content: `
-      <p>Veradic relies on a small number of trusted third-party service providers ("Subprocessors") to operate. These providers may process your data on Veradic's behalf in the following categories:</p>
       <ul>
-        <li><strong>AI Service Providers</strong> — Veradic sends problem content to AI language model providers to generate tutoring responses. These providers do not use Veradic customer data to train their models.</li>
-        <li><strong>Cloud Hosting and Database Providers</strong> — Veradic uses cloud infrastructure providers to host the Service and store account, session, and assignment data. Data is encrypted in transit and at rest.</li>
-        <li><strong>Email Delivery</strong> — Veradic uses a transactional email provider to deliver account notifications, password resets, and multi-factor authentication codes.</li>
-        <li><strong>Payment Processors</strong> — Third-party payment processors and app store platforms handle subscription billing for Veradic. Veradic does not directly store payment card details.</li>
-        <li><strong>Error Monitoring</strong> — Veradic uses error-monitoring tools to detect and resolve technical issues. Student-generated content is not intentionally captured in error reports.</li>
-        <li><strong>Analytics Services</strong> — Veradic uses analytics tools to understand product usage and improve performance. Analytics are not used on student-facing routes within school deployments.</li>
+        <li><strong>The student</strong> can see their own work, grades and feedback.</li>
+        <li><strong>The student's teachers</strong> can see the work, grades, understanding checks and practice of the students enrolled in their own classes, and no one else's.</li>
+        <li><strong>The school or district</strong> can ask us for an export of all of its students' data at any time (see section 10).</li>
+        <li><strong>Veradic staff</strong> can see student data only to support the school, fix a problem, or keep Veradic secure. Staff access requires a separate administrator account with its own sign-in, and staff actions that export or delete data, and views of individual student records in our admin tools, are recorded in an audit log.</li>
+        <li><strong>The service providers in section 7</strong> process data only to run Veradic for us.</li>
       </ul>
-      <p>A current, named list of Veradic's subprocessors is available on request from <a href="mailto:support@veradicai.com" class="text-primary hover:underline">support@veradicai.com</a>. Where a school district has executed a Data Privacy Agreement that requires advance notice of subprocessor changes, Veradic will provide such notice in accordance with that agreement.</p>
+      <p>Other students, other schools and the public cannot see a student's data. We will only disclose student data to anyone else if the law requires it, for example under a court order, and in that case we will tell the school first unless the law forbids it.</p>
     `,
   },
   {
-    id: "data-minimization",
-    title: "Data Minimization",
+    id: "service-providers",
+    title: "Service providers we share data with",
     content: `
-      <p>Veradic collects only the personal information necessary to provide the Service. We do not collect, request, or retain data beyond what is required to operate Veradic, deliver tutoring and grading features, and maintain account security.</p>
-      <p>Specifically, Veradic:</p>
-      <ul>
-        <li>Does not collect government identification numbers, financial account information beyond what payment processors handle on Veradic's behalf, or sensitive demographic information beyond grade level</li>
-        <li>Does not sell personal information to third parties</li>
-        <li>Does not use student work, conversations with the AI tutor, understanding-check conversations, or grades to train AI models — Veradic's or anyone else's</li>
-        <li>Does not share teacher activity data with school districts or third parties beyond what is necessary to provide contracted school-deployment features</li>
-        <li>Does not use behavioral profiling for advertising or marketing</li>
-      </ul>
-      <p>Veradic reviews its data practices periodically and updates this policy as data flows change.</p>
+      <p>We use a small number of companies to run Veradic. Each one may use the data only to provide its service to us, under its agreement with us, and processes data in the United States.</p>
+      <table>
+        <thead><tr><th>Provider</th><th>What it does for us</th><th>What it receives</th></tr></thead>
+        <tbody>
+          <tr><td>Anthropic</td><td>The AI model (Claude)</td><td>Homework photos and text, and the conversations needed for each task. Zero data retention; never used for training.</td></tr>
+          <tr><td>Railway</td><td>Hosts our servers, database and homework photo storage</td><td>All Veradic data, encrypted in transit and at rest.</td></tr>
+          <tr><td>Vercel</td><td>Hosts our website</td><td>Web requests. Its visitor analytics run only on our public marketing pages, never on pages that students or teachers use.</td></tr>
+          <tr><td>Resend</td><td>Sends account emails</td><td>The recipient's email address and the email's content.</td></tr>
+          <tr><td>Sentry</td><td>Tells us when something breaks</td><td>Error reports with technical details only. They never include request contents or student work.</td></tr>
+          <tr><td>Stripe and RevenueCat</td><td>Billing, for teachers who pay for a plan themselves</td><td>The teacher's email address and subscription status. Never student data.</td></tr>
+        </tbody>
+      </table>
+      <p>We will tell schools at least 30 days before we add a new provider that receives student data, so they can raise any concerns. The current list is always on this page and in our <a href="/trust#service-providers" class="text-primary hover:underline">Trust &amp; Security</a> page.</p>
     `,
   },
   {
-    id: "data-retention",
-    title: "Data Retention",
+    id: "advertising",
+    title: "Advertising and selling data",
     content: `
-      <p>Veradic retains your personal information for as long as your account is active or as needed to provide the Service. Session history and practice data are retained so you can review past work on Veradic.</p>
-      <p>If you delete your Veradic account, we will delete or anonymize your personal data within a reasonable timeframe, except where Veradic is required to retain it for legal, regulatory, or legitimate business purposes.</p>
+      <p>Veradic shows no advertising of any kind. We never sell or rent personal information, never use student data to target advertising, and never let anyone else track students for advertising. There are no advertising tools anywhere in Veradic.</p>
     `,
   },
   {
-    id: "data-deletion",
-    title: "Your Rights and Data Deletion",
+    id: "cookies",
+    title: "Cookies and similar technology",
     content: `
-      <p>Depending on your jurisdiction, you may have rights regarding your personal data, which may include:</p>
-      <ul>
-        <li><strong>Access</strong> — Request a copy of the personal data Veradic holds about you</li>
-        <li><strong>Correction</strong> — Ask Veradic to correct inaccurate information</li>
-        <li><strong>Deletion</strong> — Request that Veradic delete your account and personal data</li>
-        <li><strong>Portability</strong> — Request your data in a portable format from Veradic</li>
-      </ul>
-      <p>To delete your Veradic account, go to <strong>Account Settings</strong> in the Veradic app and select <strong>Delete Account</strong>. You can also contact Veradic at <a href="mailto:support@veradicai.com" class="text-primary hover:underline">support@veradicai.com</a> to request deletion.</p>
-      <p>Veradic will respond to valid requests within a reasonable timeframe and in accordance with applicable law.</p>
+      <p>Inside the Veradic app we use only what is needed to keep you signed in and the app working. We store your sign-in session in your browser or on your device. We do not use advertising or tracking cookies in the app.</p>
+      <p>On our public marketing pages only (such as the home page and this page), we use Vercel Web Analytics, which does not use cookies, to count visits. If Google Analytics is turned on for the marketing pages, it is switched off on every page that students and teachers use.</p>
     `,
   },
   {
-    id: "childrens-privacy",
-    title: "Children's Privacy",
+    id: "retention",
+    title: "How long we keep data, and how to export or delete it",
     content: `
-      <p>Veradic does not knowingly collect personal information from children under 13 without appropriate consent. When Veradic is used in a school setting, the school is responsible for providing any necessary consent for students under 13 in accordance with applicable law, including COPPA (Children's Online Privacy Protection Act).</p>
-      <p>If you believe Veradic has inadvertently collected information from a child under 13 without proper consent, please contact us at <a href="mailto:support@veradicai.com" class="text-primary hover:underline">support@veradicai.com</a> and Veradic will promptly investigate and take appropriate action.</p>
+      <table>
+        <thead><tr><th>Data</th><th>How long we keep it</th></tr></thead>
+        <tbody>
+          <tr><td>Student and teacher accounts, homework, photos, grades, comments, understanding checks and practice</td><td>While the school uses Veradic, so teachers keep their gradebook for the year. Deleted within 60 days of the school's request or the end of its contract.</td></tr>
+          <tr><td>Our internal log of AI requests (used to fix problems and track costs)</td><td>Cut loose from the people in it after 60 days: links to the student are removed and known names are replaced. A school can ask for its log text to be deleted outright after a shorter period, and it is deleted when the school's data is deleted.</td></tr>
+          <tr><td>A teacher's account, if the teacher deletes it</td><td>Deleted immediately, along with their tutoring conversations. Their AI request log is de-identified at the same time.</td></tr>
+          <tr><td>Database backups</td><td>Kept only so we can recover from a disaster, and overwritten on our hosting provider's rolling schedule. We never restore deleted data from a backup except to recover from a disaster, and if we ever do, we delete it again.</td></tr>
+        </tbody>
+      </table>
+      <p>We never keep student data longer than the school's educational purpose needs. Our full written retention policy is available on request.</p>
+      <p><strong>Exporting data.</strong> A school can ask us for a complete copy of its students' data, or one student's data, at any time, and we will provide it within 30 days. A parent or eligible student who wants to see or correct their data should ask the school, which can ask us. If a parent contacts us directly, we will pass the request to the school.</p>
+      <p><strong>Deleting data.</strong> A school can ask us to delete one student or all of its data, and we will do so within 60 days and send the school a written record of what was deleted. When a school's contract ends, we delete its data within 60 days unless the school asks us to return it first.</p>
+      <p>To make any of these requests, email ${mail}.</p>
     `,
   },
   {
     id: "security",
-    title: "Security",
+    title: "How we protect data",
     content: `
-      <p>Veradic implements commercially reasonable administrative, technical, and physical safeguards designed to protect your personal information from unauthorized access, alteration, disclosure, or destruction.</p>
-      <p>However, no method of transmission over the internet or method of electronic storage is completely secure. While Veradic strives to protect your data, we cannot guarantee absolute security and are not liable for any unauthorized access that occurs despite our commercially reasonable efforts.</p>
+      <ul>
+        <li>All data is encrypted in transit (HTTPS with TLS 1.2 or higher, enforced with HSTS) and at rest by our hosting provider.</li>
+        <li>Passwords are stored only as one-way bcrypt hashes. Teachers and administrators can turn on a second sign-in step using a one-time code sent by email.</li>
+        <li>Every request is checked so that each person sees only what their role allows (see section 6).</li>
+        <li>Homework photos are stored privately and shown only through links that expire after one hour.</li>
+        <li>We follow a written information security program, with a named security lead, a risk assessment at least once a year, and staff confidentiality obligations.</li>
+      </ul>
+      <p><strong>If something goes wrong.</strong> If we confirm a security breach that affects a school's data, we will tell the school within 72 hours, describing what happened, what data was involved and what we are doing about it, so that the school can meet its own duties to notify families. We will also meet any notice duties of our own under state law, including Pennsylvania's Breach of Personal Information Notification Act.</p>
+    `,
+  },
+  {
+    id: "childrens-privacy",
+    title: "Children under 13",
+    content: `
+      <p>Veradic is used by schools. When a school uses Veradic with students under 13, the school gives consent on the parents' behalf for educational use, as the Children's Online Privacy Protection Act (COPPA) allows. We use data from those students only for the school's educational purposes and for no commercial purpose.</p>
+      <p>We give schools the information about our data practices that COPPA requires, and a school can review, export or delete a student's data, or stop further collection, at any time (see section 10). Parents can ask their school to do any of these things. We do not ask the school to take on our own COPPA responsibilities.</p>
+      <p>If you believe we have collected information from a child under 13 without the right consent, email ${mail} and we will look into it and delete it if necessary.</p>
+    `,
+  },
+  {
+    id: "laws",
+    title: "Laws we follow",
+    content: `
+      <ul>
+        <li><strong>FERPA:</strong> we act as a school official under the school's direction (section 3).</li>
+        <li><strong>COPPA:</strong> school consent for students under 13 (section 12).</li>
+        <li><strong>PPRA:</strong> the understanding check asks only about the student's own math work, never about beliefs, family, income or other protected topics.</li>
+        <li><strong>State laws:</strong> we sign state student data privacy agreements, including the Pennsylvania and National Data Privacy Agreements of the Student Data Privacy Consortium, and state addenda such as New York Education Law 2-d, California SOPIPA and Illinois SOPPA.</li>
+      </ul>
+    `,
+  },
+  {
+    id: "change-of-control",
+    title: "If Veradic is sold or merges",
+    content: `
+      <p>If Veradic is acquired, merges with another company, or sells its assets, any company that receives student data must keep every commitment in this policy and in each school's data privacy agreement, or protections at least as strong. We will tell each school in writing within 60 days of the change, and any school that does not want its data to move can ask us to delete it first. Student data will never be sold as a separate asset, including in a bankruptcy.</p>
     `,
   },
   {
     id: "changes",
-    title: "Changes to This Policy",
+    title: "Changes to this policy",
     content: `
-      <p>Veradic may update this Privacy Policy from time to time at our sole discretion. When we make changes, Veradic will update the "Last updated" date at the top of this page. Your continued use of Veradic after any changes constitutes acceptance of the updated policy.</p>
-      <p>We encourage you to review this policy periodically. For material changes, Veradic will make reasonable efforts to notify you through the Service or via email.</p>
+      <p>We will not make a material change to how we handle student data without telling schools at least 30 days in advance. When this policy or our Terms change materially, every user is asked to agree to the new version the next time they sign in. The date at the top of this page shows when it last changed.</p>
     `,
   },
   {
     id: "contact",
-    title: "Contact Veradic",
+    title: "Contact us",
     content: `
-      <p>If you have questions about this Privacy Policy or how Veradic handles your data, please contact us:</p>
-      <ul>
-        <li><strong>Email:</strong> <a href="mailto:support@veradicai.com" class="text-primary hover:underline">support@veradicai.com</a></li>
-        <li><strong>Website:</strong> <a href="https://veradicai.com/support" class="text-primary hover:underline">veradicai.com/support</a></li>
-      </ul>
+      <p>For any question about privacy or a data request, email ${mail}. Veradic LLC, United States.</p>
     `,
   },
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage title="Privacy Policy" lastUpdated="May 24, 2026" sections={sections} />;
+  return <LegalPage title="Privacy Policy" lastUpdated="December 1, 2026" sections={sections} />;
 }
