@@ -35,7 +35,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.llm_attribution import not_preview, school_calls
+from api.core.llm_attribution import school_calls
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.activity_log import ActivityLog
@@ -45,7 +45,7 @@ from api.models.llm_call import LLMCall
 from api.models.school import School
 from api.models.section import Section
 from api.routes.admin_helpers import INTERNAL_SCHOOL_SENTINEL
-from api.routes.admin_spend import spend_headline
+from api.routes.admin_spend import SpendScope, spend_facts, spend_headline
 
 router = APIRouter()
 
@@ -92,8 +92,9 @@ async def school_overview(
     # Preview-as-student work is left out, as the Costs page and the
     # Schools list leave it out: a teacher rehearsing their own homework
     # isn't the school's usage.
-    spend = [llm_school] if is_internal else [llm_school, not_preview()]
-    headline = await spend_headline(db, spend, now)
+    headline = await spend_headline(db, await spend_facts(db, SpendScope(
+        school=school_id, customer=not is_internal,
+    )), now)
 
     # ---------- Health (failed calls — works for both scopes) ----------
     failed_24h = (await db.execute(

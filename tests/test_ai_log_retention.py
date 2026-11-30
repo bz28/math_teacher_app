@@ -88,9 +88,12 @@ async def test_old_calls_deidentified_recent_ones_untouched(world: dict[str, Any
         counts = await run_retention(s, now=NOW)
     assert counts["deidentified"] == 3
 
-    for key in ("teacher_old", "student_old"):
-        c = await _call_row(ids[key])
-        assert (c.user_id, c.session_id, c.submission_id) == (None, None, None)
+    student_old = await _call_row(ids["student_old"])
+    assert (student_old.user_id, student_old.session_id, student_old.submission_id) == (None, None, None)
+    # Only the student is cut out: the teacher's own call keeps its link.
+    teacher_old = await _call_row(ids["teacher_old"])
+    assert teacher_old.user_id == world["teacher_id"]
+    for c in (student_old, teacher_old):
         assert "Ava" not in c.input_text and "Thompson" not in c.input_text
         assert NAME_PLACEHOLDER in c.input_text
         assert c.deidentified_at is not None
@@ -125,7 +128,7 @@ async def test_second_pass_has_nothing_to_do(world: dict[str, Any]) -> None:
     async with get_session_factory()() as s:
         await run_retention(s, now=NOW)
     async with get_session_factory()() as s:
-        assert await run_retention(s, now=NOW) == {"deidentified": 0, "text_deleted": 0}
+        assert await run_retention(s, now=NOW) == {"rolled_up": 0, "deidentified": 0, "text_deleted": 0}
 
 
 async def test_opted_in_school_loses_log_text_after_its_window(world: dict[str, Any]) -> None:
@@ -155,7 +158,7 @@ async def test_endpoint_requires_the_operator_token(client: AsyncClient, _token:
     assert (await client.post(url)).status_code == 401
     assert (await client.post(url, headers={"X-Grading-Token": "wrong"})).status_code == 401
     r = await client.post(url, headers={"X-Grading-Token": _token})
-    assert r.status_code == 200 and set(r.json()) == {"deidentified", "text_deleted"}
+    assert r.status_code == 200 and set(r.json()) == {"rolled_up", "deidentified", "text_deleted"}
 
 
 async def test_endpoint_unconfigured_is_503(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
