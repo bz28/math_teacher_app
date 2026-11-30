@@ -86,7 +86,7 @@ async def _teacher_with_homework(
     "first_only" / "second_only" (an explicit subset), or "both".
     """
     email = f"teacher_{uuid.uuid4().hex[:8]}@school.edu"
-    r = await client.post("/v1/auth/register", json={
+    r = await client.post("/v1/auth/register", json={"accept_terms": True,
         "email": email, "password": "password123", "name": "Ms Teacher",
         "grade_level": 12, "role": "teacher",
         "invite_token": await make_teacher_invite(email),

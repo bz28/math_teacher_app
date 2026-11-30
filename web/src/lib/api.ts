@@ -96,6 +96,19 @@ export interface User {
    *  ("teacher" | "student" | "personal"). A persona's tour
    *  auto-mounts only while its key is absent. */
   tours_seen: string[];
+  /** True until the user agrees to the current Terms and Privacy Policy;
+   *  the app shows the one-time agreement screen (TermsUpdateGate). */
+  needs_terms_acceptance: boolean;
+  /** When this school student asked for their account to be deleted,
+   *  while their teacher hasn't decided. Null = no open request. */
+  deletion_requested_at: string | null;
+}
+
+export interface DeletionRequest {
+  student_id: string;
+  name: string;
+  email: string;
+  requested_at: string;
 }
 
 export interface InviteData {
@@ -813,6 +826,8 @@ export const auth = {
     invite_token?: string;
     section_invite_token?: string;
     join_code?: string;
+    /** The required agreement checkbox; the server refuses signup without it. */
+    accept_terms: boolean;
   }) {
     return apiFetch<TokenPair>("/auth/register", {
       method: "POST",
@@ -857,6 +872,11 @@ export const auth = {
     return apiFetch<User>("/auth/me");
   },
 
+  /** Record agreement to the current Terms and Privacy Policy. 204. */
+  acceptTerms() {
+    return apiFetch<void>("/auth/me/accept-terms", { method: "POST" });
+  },
+
   /** Mark a persona's first-run onboarding tour as seen. Idempotent on
    *  the server — safe to call again when re-running the tour from the
    *  menu. Returns 204 (no body). */
@@ -894,6 +914,12 @@ export const auth = {
       method: "DELETE",
       body: JSON.stringify({ password }),
     });
+  },
+
+  /** A school's student asking for their account to be deleted; one of
+   *  their teachers approves or declines. 204, and asking again is a no-op. */
+  requestDeletion() {
+    return apiFetch<void>("/auth/account/deletion-request", { method: "POST" });
   },
 };
 
@@ -1644,6 +1670,12 @@ export interface TeacherReportPayload {
 }
 
 export const teacher = {
+  deletionRequests() {
+    return apiFetch<{ requests: DeletionRequest[] }>("/teacher/deletion-requests");
+  },
+  decideDeletionRequest(studentId: string, decision: "approve" | "decline") {
+    return apiFetch<void>(`/teacher/deletion-requests/${studentId}/${decision}`, { method: "POST" });
+  },
   courses() {
     return apiFetch<{ courses: TeacherCourse[] }>("/teacher/courses");
   },

@@ -42,6 +42,9 @@ function RegisterPageContent() {
   // "teacher" here leads to the book-a-demo page, not a form.
   const [audience, setAudience] = useState<"student" | "teacher">("student");
   const [emailError, setEmailError] = useState("");
+  // The required "I agree to the Terms and Privacy Policy" box: the server
+  // refuses a signup without it and records the version agreed to.
+  const [agreed, setAgreed] = useState(false);
   const [checkingEmail, setCheckingEmail] = useState(false);
   const { register, loading, error, clearError, user } = useAuthStore();
   const router = useRouter();
@@ -166,6 +169,7 @@ function RegisterPageContent() {
         ...(inviteToken ? { invite_token: inviteToken } : {}),
         ...(sectionInviteToken ? { section_invite_token: sectionInviteToken } : {}),
         ...(trimmedCode ? { join_code: trimmedCode } : {}),
+        accept_terms: agreed,
       });
       router.replace(invite ? "/school/teacher" : "/school/student");
     } catch {
@@ -405,8 +409,29 @@ function RegisterPageContent() {
             </div>
           )}
 
+          <label className="flex cursor-pointer items-start gap-3 text-sm leading-[1.5] text-ink-soft">
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              required
+              className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-veradic"
+            />
+            <span>
+              I agree to the{" "}
+              <Link href="/terms" target="_blank" className="font-semibold text-veradic underline underline-offset-2 hover:text-veradic-dark">
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" target="_blank" className="font-semibold text-veradic underline underline-offset-2 hover:text-veradic-dark">
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
+
           <div className="pt-1">
-            <SiteSubmit loading={loading} disabled={!!emailError}>
+            <SiteSubmit loading={loading} disabled={!!emailError || !agreed}>
               {isInviteFlow
                 ? "Set up your account"
                 : isSectionInviteFlow
@@ -414,17 +439,6 @@ function RegisterPageContent() {
                   : "Create account"}
             </SiteSubmit>
           </div>
-
-          <p className="m-0 text-center text-sm leading-[1.5] text-ink-soft">
-            By signing up, you agree to our{" "}
-            <Link href="/terms" className="font-semibold text-veradic underline underline-offset-2 hover:text-veradic-dark">
-              Terms of Service
-            </Link>{" "}
-            and{" "}
-            <Link href="/privacy" className="font-semibold text-veradic underline underline-offset-2 hover:text-veradic-dark">
-              Privacy Policy
-            </Link>.
-          </p>
         </form>
         )}
       </motion.div>

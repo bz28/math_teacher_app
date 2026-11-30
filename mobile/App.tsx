@@ -29,7 +29,8 @@ import { SessionScreen } from "./src/components/SessionScreen";
 import { SolveScreen } from "./src/components/SolveScreen";
 import { TeacherGateScreen } from "./src/components/TeacherGateScreen";
 import { useColors } from "./src/theme";
-import { clearAuth, fetchMe, getUserId, getUserRole, loadStoredAuth, setOnSessionExpired } from "./src/services/api";
+import { clearAuth, fetchMe, getNeedsTermsAcceptance, getUserId, getUserRole, loadStoredAuth, setOnSessionExpired } from "./src/services/api";
+import { promptForTermsIfNeeded } from "./src/utils/termsPrompt";
 import { decideLanding } from "./src/utils/routing";
 import { initRevenueCat } from "./src/services/revenuecat";
 import { useEntitlementStore } from "./src/stores/entitlements";
@@ -131,6 +132,11 @@ function AppRoot() {
       fetchEntitlements().catch(() => {});
       setIsSchoolStudent(true);
       setScreen("school-home");
+      // loadStoredAuth skips /auth/me when it had to refresh the token or
+      // was offline, so ask the server rather than trust the cached flag.
+      fetchMe()
+        .then((me) => promptForTermsIfNeeded(me?.needs_terms_acceptance ?? getNeedsTermsAcceptance()))
+        .catch(() => {});
     });
   }, [fetchEntitlements, initializeOnboardingFlags]);
 
@@ -171,6 +177,7 @@ function AppRoot() {
             const userId = me?.id ?? getUserId();
             setIsSchoolStudent(true);
             setScreen("school-home");
+            promptForTermsIfNeeded(me?.needs_terms_acceptance ?? false);
             // Await init for new registrations so the post-signup paywall
             // doesn't open before RC is configured — otherwise getOfferings
             // throws and the trial pitch silently collapses to "Subscribe

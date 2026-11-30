@@ -39,7 +39,7 @@ async def _drain() -> None:
 async def test_student_signup_alert_has_no_name_email_or_grade(
     client: AsyncClient, sent: list[dict[str, object]],
 ) -> None:
-    r = await client.post("/v1/auth/register", json={
+    r = await client.post("/v1/auth/register", json={"accept_terms": True,
         "email": "kid.private@example.com", "password": "StrongPass1",
         "name": "Zelda Quixote", "grade_level": 7, "join_code": await make_join_code(),
     })
@@ -58,7 +58,7 @@ async def test_teacher_signup_alert_keeps_contact_details(
     client: AsyncClient, sent: list[dict[str, object]],
 ) -> None:
     email = "ms.teacher@example.com"
-    r = await client.post("/v1/auth/register", json={
+    r = await client.post("/v1/auth/register", json={"accept_terms": True,
         "email": email, "password": "StrongPass1", "name": "Ada Teacher",
         "grade_level": 12, "role": "teacher", "invite_token": await make_teacher_invite(email),
     })

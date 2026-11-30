@@ -95,6 +95,16 @@ class User(Base):
     # array rather than a join table — the set is tiny and read on every
     # /auth/me. Always reassign (don't .append) so the ORM flags the
     # in-place mutation as dirty.
+    # The Terms/Privacy Policy version this person agreed to, and when
+    # (api/core/terms.py). Null = never agreed to any version: everyone who
+    # signed up before acceptance was recorded, and admin-created accounts
+    # until their first sign-in. Both see the agreement screen next time.
+    terms_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # A school's student can't delete their own account (it's the school's
+    # record); they ask, and one of their teachers approves or declines
+    # (api/routes/deletion_requests.py). Null = no open request.
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     tours_seen: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default="[]"
     )

@@ -142,7 +142,7 @@ async def test_closed_enrollment_blocks_signup_with_join_code(
         json={"enrollment_open": False},
     )
 
-    resp = await client.post(REGISTER_URL, json={
+    resp = await client.post(REGISTER_URL, json={"accept_terms": True,
         "email": f"eo_signup_{open_section['tag'].lower()}@t.com",
         "password": "StrongPass1",
         "name": "Late Arrival",
@@ -208,7 +208,7 @@ async def test_closed_enrollment_still_honours_email_invites(
 
     # ...but the invited student still gets in.
     assert (await client.get(f"/v1/auth/invite/section/{token}")).status_code == 200
-    signup = await client.post(REGISTER_URL, json={
+    signup = await client.post(REGISTER_URL, json={"accept_terms": True,
         "email": invited_email,
         "password": "StrongPass1",
         "name": "Invited Student",
@@ -230,7 +230,7 @@ async def test_closed_enrollment_still_admits_an_invited_existing_student(
         _patch_url(open_section), headers=teacher, json={"enrollment_open": False},
     )
 
-    existing = await client.post(REGISTER_URL, json={
+    existing = await client.post(REGISTER_URL, json={"accept_terms": True,
         "email": f"eo_existing_{open_section['tag'].lower()}@t.com",
         "password": "StrongPass1",
         "name": "Already Registered",
