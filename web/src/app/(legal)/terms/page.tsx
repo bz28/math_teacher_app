@@ -36,7 +36,7 @@ const sections = [
       <p><strong>Student data belongs to the school.</strong> Veradic handles student data as a school official under the school's direction, uses it only to provide Veradic to that school, and never uses it to train AI models, to advertise, or for any other commercial purpose. The <a href="/privacy" class="text-primary hover:underline">Privacy Policy</a> explains this in full.</p>
       <p><strong>Teachers need their school's permission.</strong> A teacher may add students to Veradic only with the authorization of their school or district.</p>
       <p><strong>Students under 13.</strong> A school that uses Veradic with students under 13 consents on their parents' behalf for educational use, as COPPA allows. Veradic remains responsible for its own obligations under COPPA; these Terms do not shift them to the school.</p>
-      <p><strong>Student accounts.</strong> Every student account belongs to the student's school. A student cannot delete their own account; the school asks Veradic to do it, and Veradic does so within 60 days.</p>
+      <p><strong>Student accounts.</strong> A student account created through a school belongs to that school. Such a student cannot delete their own account; the school asks Veradic to do it, and Veradic does so within 60 days.</p>
       <p><strong>If Veradic is sold.</strong> Any company that acquires Veradic or its student data must keep the commitments in the Privacy Policy and in each school's agreement, as described in the Privacy Policy.</p>
     `,
   },

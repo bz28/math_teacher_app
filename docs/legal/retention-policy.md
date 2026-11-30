@@ -32,7 +32,7 @@ We keep student data only as long as the school's educational purpose needs it, 
 
 - **Export:** a school's or one student's data, delivered within 30 days (`GET /admin/schools/{id}/export`).
 - **Deletion:** within 60 days of a school's request, with a written deletion record (`POST /admin/schools/{id}/erase`, or admin user delete).
-- **Students** cannot delete their own accounts. Their records belong to the school, so requests come through the school (`DELETE /auth/account` refuses students).
+- **Students in a school** cannot delete their own accounts. Their records belong to the school, so requests come through the school (`DELETE /auth/account` refuses a student with a school). A student with no school can delete their own account.
 - **Parents** who contact Veradic directly are referred to their school within 10 business days.
 
 ## 4. Review
