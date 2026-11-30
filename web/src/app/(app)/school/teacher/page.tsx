@@ -287,11 +287,12 @@ function CourseRow({ course }: { course: TeacherCourse }) {
   return (
     <Link
       href={`/school/teacher/courses/${course.id}`}
-      className="group flex flex-col gap-3 border-b border-border-light px-1 py-5 transition-colors hover:bg-[color:var(--color-surface-alt-2)] sm:flex-row sm:items-center sm:justify-between"
+      className="group flex flex-col gap-3 border-b border-border-light px-1 py-5 transition-colors hover:bg-[color:var(--color-surface-alt-2)] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
     >
-      {/* The pills get at most half the row and wrap inside it: with every
-          flag kind showing they'd otherwise crush the name to "G..". */}
-      <div className="min-w-0 flex-1">
+      {/* The name keeps room for a real course name (~35 characters): when
+          the pills don't fit beside it they wrap onto a line of their own
+          rather than cutting it off. */}
+      <div className="min-w-0 sm:grow sm:basis-[24rem]">
         <div className="flex items-center gap-2.5 text-[11px] text-text-muted">
           <SubjectChip subject={course.subject} />
           {course.grade_level && (
@@ -309,7 +310,7 @@ function CourseRow({ course }: { course: TeacherCourse }) {
         </h2>
       </div>
 
-      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:max-w-[50%] sm:justify-end">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 sm:ml-auto sm:justify-end">
         {course.to_review > 0 && (
           <StatusPill
             tone="amber"

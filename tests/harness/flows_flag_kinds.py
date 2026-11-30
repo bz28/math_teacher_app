@@ -158,8 +158,13 @@ async def flag_kinds_flow(
         if await course_name.count():
             if await course_name.first.evaluate(_CUT_OFF):
                 issues.append("the course row's pills cut its name off")
-            elif await course_name.first.evaluate(_LONG_NAME_CUT_OFF):
-                issues.append("the course row's pills cut off a longer course name")
+            else:
+                # A real school's longer name, on a laptop and an iPad in portrait.
+                for width in (1100, 820):
+                    await page.set_viewport_size({"width": width, "height": 1400})
+                    if await course_name.first.evaluate(_LONG_NAME_CUT_OFF):
+                        issues.append(f"the course row's pills cut off a longer course name at {width}px")
+                await page.set_viewport_size({"width": 1100, "height": 1400})
         if shots:
             os.makedirs(shots, exist_ok=True)
             await page.screenshot(path=os.path.join(shots, "flag-kinds-home.png"), full_page=True)
