@@ -22,6 +22,7 @@ from api.models.assignment import Submission
 from api.models.llm_call import LLMCall
 from api.models.section import Section
 from api.models.session import Session
+from api.models.teacher_report import TeacherReport
 from api.models.user import User
 from tests.conftest import auth_headers
 
@@ -145,3 +146,35 @@ async def test_teacher_delete_also_erases_their_preview_students_trail(
         assert await s.get(Session, chat_id) is None
         c = await s.get(LLMCall, call_id)
         assert c is not None and c.session_id is None and "Preview" not in (c.input_text or "")
+
+
+async def test_deletes_clear_the_persons_name_from_teacher_reports(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    # A report outlives both people (its links SET NULL); their names in its
+    # snapshot and the note must not.
+    async with get_session_factory()() as s:
+        await s.execute(update(User).where(User.id == world["student_id"]).values(name=STUDENT_NAME))
+        report = TeacherReport(
+            teacher_id=world["teacher_id"], teacher_name="Ms Teach", teacher_email="t@school.org",
+            kind="grading", note="Ava's answer was right, the AI marked it wrong",
+            student_id=world["student_id"], student_name=STUDENT_NAME,
+        )
+        s.add(report)
+        await s.commit()
+        report_id = report.id
+    r = await client.request("DELETE", "/v1/auth/account",
+                             headers=auth_headers(world["student_token"]), json={"password": "x"})
+    assert r.status_code == 204, r.text
+    async with get_session_factory()() as s:
+        kept = await s.get(TeacherReport, report_id)
+        assert kept is not None and kept.student_id is None and kept.student_name is None
+        assert kept.note == f"{NAME_PLACEHOLDER}'s answer was right, the AI marked it wrong"
+        assert kept.teacher_name == "Ms Teach"  # the teacher is still here
+
+    r = await client.request("DELETE", "/v1/auth/account",
+                             headers=auth_headers(world["teacher_token"]), json={"password": "x"})
+    assert r.status_code == 204, r.text
+    async with get_session_factory()() as s:
+        kept = await s.get(TeacherReport, report_id)
+        assert kept is not None and (kept.teacher_name, kept.teacher_email) == (None, None)

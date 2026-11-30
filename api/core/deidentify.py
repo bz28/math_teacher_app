@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.models.assignment import Submission
 from api.models.llm_call import LLMCall
 from api.models.session import Session
+from api.models.teacher_report import TeacherReport
 from api.models.user import User
 
 NAME_PLACEHOLDER = "[name]"
@@ -84,8 +85,9 @@ async def erase_user_content(db: AsyncSession, user: User) -> None:
 
     Call before deleting the user row, in the same transaction. Submissions,
     grades, enrollments and integrity checks cascade from the user row;
-    tutoring sessions (the chats) and the AI call log only `SET NULL`, so
-    without this they'd outlive the account with the person's words in them.
+    tutoring sessions (the chats), the AI call log and teacher reports only
+    `SET NULL`, so without this they'd outlive the account with the person's
+    words or name in them.
     """
     # A teacher's preview "student" (users.preview_owner_id) cascades away
     # with the teacher, so its trail is erased here too.
@@ -106,3 +108,14 @@ async def erase_user_content(db: AsyncSession, user: User) -> None:
         names=[value for p in people for value in (p.name, p.email)],
     )
     await db.execute(delete(Session).where(Session.user_id.in_(ids)))
+    # Teacher reports outlive the person (their links SET NULL) and carry a
+    # snapshot of names: drop the person's, and their name from the note.
+    about: dict[str, object] = {"student_name": None}
+    pattern = name_pattern(value for p in people for value in (p.name, p.email))
+    if pattern:
+        about["note"] = func.regexp_replace(TeacherReport.note, pattern, NAME_PLACEHOLDER, "gi")
+    await db.execute(update(TeacherReport).where(TeacherReport.student_id.in_(ids)).values(**about))
+    await db.execute(
+        update(TeacherReport).where(TeacherReport.teacher_id.in_(ids))
+        .values(teacher_name=None, teacher_email=None)
+    )
