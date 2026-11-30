@@ -85,8 +85,8 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 
 | # | Requirement | Source | Status | Where |
 |---|---|---|---|---|
-| 11 | No ads, no targeted or behavioral advertising, no sale of data, no non-educational profiling | Radnor; 1E ADV1–5; Pledge 2–4; NDPA 4.4, 4.7 | ✅ No ad SDKs anywhere. 🟡 PR 2 stops loading analytics on student pages. | `web/src/app/layout.tsx` |
-| 12 | Functional cookies only in the app; cookies disclosed | 1E SEC5 | 🟡 PR 2 (analytics on marketing pages only) and PR 7 (cookie list) | `web/src/app/layout.tsx` |
+| 11 | No ads, no targeted or behavioral advertising, no sale of data, no non-educational profiling | Radnor; 1E ADV1–5; Pledge 2–4; NDPA 4.4, 4.7 | ✅ No ad SDKs anywhere. 🟡 PR 2: Vercel Analytics, Speed Insights and Google Analytics run only on public marketing pages (an allowlist, so new product pages are untracked by default). | `web/src/lib/marketing-paths.ts` |
+| 12 | Functional cookies only in the app; cookies disclosed | 1E SEC5 | 🟡 PR 2 (no analytics in the product) and PR 7 (cookie list) | `web/src/components/marketing-analytics.tsx` |
 
 ### Who can access student data, and third parties
 
@@ -95,8 +95,8 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 | 13 | Say clearly who can access student data | Radnor; NDPA 4.3 | 🟡 PR 7 | privacy policy, trust page |
 | 14 | Name every third party, what it receives, and why | 1E SHR1–2; COPPA 312.4(d) | 🟡 PR 7 updates `subprocessors.md` and the trust page | `docs/legal/subprocessors.md` |
 | 15 | Student data never goes to the public GitHub repo | Radnor (who has access); 1E SHR1 | 🟡 PR 1 (debug button refuses any call that can carry student data). ✅ Leftover `improver/state` branch deleted Nov 29, 2026. | `api/routes/admin_llm.py` |
-| 16 | Signup alerts to founders carry no student name or email | Pledge 1; NDPA 4.2 | 🟡 PR 2 | `api/routes/auth.py` |
-| 17 | Error reports carry no request bodies or user details | 1E SHR1; Pledge 10 | 🟡 PR 2 (Sentry filter) | `api/main.py` |
+| 16 | Signup alerts to founders carry no student name or email | Pledge 1; NDPA 4.2 | 🟡 PR 2: student alerts say only "a student signed up" | `api/routes/auth.py` |
+| 17 | Error reports carry no request bodies or user details | 1E SHR1; Pledge 10 | ✅ Already on main: Sentry sends no request bodies and no local variables | `api/main.py` |
 | 18 | Written agreements with every subprocessor, at least as strict as ours | NDPA 2.3; COPPA 312.8(c); Pledge 12 | ⏳ Collect each vendor's DPA (Anthropic, Railway, Vercel, Resend, Sentry, Stripe, RevenueCat) | — |
 | 19 | Tell districts before a subprocessor changes | 1E SHR5; NDPA Exh. B | 📄 PR 7 (commitment in policy) | privacy policy |
 | 20 | Log staff access to student records | NDPA 4.3; Pledge 10 | ✅ Partly: 8 access points logged. ⚠️ Teacher submission views and admin AI-call browsing are not logged yet. 🔜 | `api/core/audit_log.py` |
@@ -157,7 +157,7 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 | PR | What it does | Rows |
 |---|---|---|
 | 1 | Debug button refuses any call that can carry student data; this register | 15 |
-| 2 | Analytics on marketing pages only; signup alerts without student details; Sentry filter | 11, 12, 16, 17 |
+| 2 | Analytics on marketing pages only; signup alerts without student details (Sentry was already locked down) | 11, 12, 16 |
 | 3 | Deleting an account deletes the person's chats and unlinks their AI calls | 21 |
 | 4 | De-identify AI logs after 60 days; per-school "delete after N days" setting | 22 |
 | 5 | Export or delete a whole school or one student, with a deletion record | 24, 25 |
