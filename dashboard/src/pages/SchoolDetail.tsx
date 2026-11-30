@@ -42,6 +42,8 @@ interface EditForm {
   city: string;
   state: string;
   notes: string;
+  /** Blank = keep the AI call log (de-identified after 60 days). */
+  ai_log_retention_days: string;
 }
 
 export default function SchoolDetail() {
@@ -122,6 +124,7 @@ export default function SchoolDetail() {
       city: detail.city || "",
       state: detail.state || "",
       notes: detail.notes || "",
+      ai_log_retention_days: detail.ai_log_retention_days?.toString() ?? "",
     });
     setEditing(true);
   };
@@ -138,6 +141,10 @@ export default function SchoolDetail() {
         city: editForm.city.trim() || undefined,
         state: editForm.state.trim() || undefined,
         notes: editForm.notes.trim() || undefined,
+        // null (not undefined) so clearing the box turns deletion back off.
+        ai_log_retention_days: editForm.ai_log_retention_days.trim()
+          ? Number(editForm.ai_log_retention_days)
+          : null,
       });
       setEditing(false);
       reload();
@@ -389,6 +396,11 @@ export default function SchoolDetail() {
             <p>
               {detail.contact_name} · {detail.contact_email}
               {(detail.city || detail.state) && ` · ${[detail.city, detail.state].filter(Boolean).join(", ")}`}
+            </p>
+            <p style={{ marginTop: 6, fontStyle: "normal", fontFamily: "var(--font-sans)", fontSize: 12.5, color: "var(--muted)" }}>
+              {detail.ai_log_retention_days
+                ? `AI call log text is deleted after ${detail.ai_log_retention_days} days.`
+                : "AI call log is kept, de-identified after 60 days."}
             </p>
             {detail.notes && (
               <p style={{ marginTop: 8, fontStyle: "normal", fontFamily: "var(--font-sans)", fontSize: 13.5, color: "var(--ink-soft)", maxWidth: "72ch", lineHeight: 1.6 }}>
@@ -1139,6 +1151,23 @@ function EditHeader({
           <Field label="State">
             <input type="text" value={form.state} onChange={(e) => onChange({ ...form, state: e.target.value })} style={{ ...inputStyle, maxWidth: 80 }} />
           </Field>
+        </div>
+        <div style={{ gridColumn: "1 / -1" }}>
+          <Field label="Delete AI call logs after (days)">
+            <input
+              type="number"
+              min={1}
+              max={3650}
+              value={form.ai_log_retention_days}
+              onChange={(e) => onChange({ ...form, ai_log_retention_days: e.target.value })}
+              placeholder="Blank: keep, de-identified after 60 days"
+              style={{ ...inputStyle, maxWidth: 320 }}
+            />
+          </Field>
+          <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--muted)", lineHeight: 1.5 }}>
+            Only for a district that asks. Deletes the text of this school's internal AI call log once it
+            is this old. Grades, comments, chats and anything else teachers or students see are never touched.
+          </p>
         </div>
         <div style={{ gridColumn: "1 / -1" }}>
           <Field label="Internal notes">

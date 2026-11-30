@@ -106,7 +106,7 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 | # | Requirement | Source | Status | Where |
 |---|---|---|---|---|
 | 21 | Deleting an account deletes everything about that person | 1E DC4; NDPA 4.6 | 🟡 PR 3: tutoring chats deleted; AI calls unlinked from the person, with their name and email replaced in the logged text (cost figures kept) | `api/core/deidentify.py` |
-| 22 | State a retention period of 60 days or less; never keep data indefinitely | 1E DC5; COPPA 312.10; Pledge 6 | 🟡 PR 4 (de-identify AI logs after 60 days; per-school deletion) and PR 7 (retention table) | — |
+| 22 | State a retention period of 60 days or less; never keep data indefinitely | 1E DC5; COPPA 312.10; Pledge 6 | 🟡 PR 4: a daily job de-identifies AI call logs older than 60 days (every link to a student cleared, the school's student names replaced; teachers' own links kept), after adding each day's cost to a rollup with no student in it, which the admin cost charts read for those days; a school can opt in to having log text deleted after N days. Product data is never on a timer. PR 7 publishes the retention table. | `api/core/ai_log_retention.py` |
 | 23 | Written data-retention policy, published | COPPA 312.10, 312.4(d) | 🟡 PR 7 (`docs/legal/retention-policy.md`) | — |
 | 24 | Delete or return a district's data within 60 days of a request or contract end, with written confirmation | NDPA 4.6, Exh. D; FERPA | 🟡 PR 5 (school and single-student delete, with a deletion record) | `api/routes/admin_schools.py` |
 | 25 | District access to and export of its data; respond within 30 days; parents go through the school | NDPA 2.2; Pledge 9; COPPA | 🟡 PR 5 (school and single-student export) | `api/routes/admin_schools.py` |
@@ -149,6 +149,7 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 
 - **Students can type anything into their own work.** De-identifying AI logs removes the links to the student and the names we know, but a student could still write a classmate's name in their homework. That is why the policy says "de-identified," not "anonymized."
 - **Some student-record views are not logged** (row 20).
+- **Stored system prompts (`llm_payloads`) are not on the retention schedule.** They are shared across calls and can include a teacher's rubric notes, which could name a student. Kept for now; review before the 1EdTech submission.
 - **The GitHub repo is public.** PR 1 makes the debug tool refuse student data, but any future tool that sends data to GitHub must keep that rule. The workflow file carries a warning.
 - **The website currently makes claims the code does not yet meet.** For example, it promises deletion "within 30 days" and that districts can export or delete their data at any time. These are true once PRs 3–5 land, and PR 7 rewrites the wording to match. Until then, don't point a district at the current trust page.
 

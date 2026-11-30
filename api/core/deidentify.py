@@ -7,10 +7,11 @@ Two kinds of data are involved, and they are treated differently.
   foreign-key cascades and `erase_user_content` below. Nothing here
   runs on a timer; it happens only when an account or school is deleted.
 * **Our internal AI call log** (`llm_calls`): kept for debugging and cost
-  tracking, but **de-identified**. The links to the person, their session
-  and their submission are cleared, and their name and email are replaced
-  in the logged text. Model, token and cost figures stay, so spend
-  reporting doesn't change.
+  tracking, but **de-identified**. On account deletion, the links to the
+  person, their session and their submission are cleared, and their name
+  and email are replaced in the logged text. After 60 days, only the
+  students are cut out (api/core/ai_log_retention.py). Model, token and
+  cost figures stay, so spend reporting doesn't change.
 
 "De-identified", not "anonymized": we can remove the links and the names
 we know, but a student can write anything in their own work. The privacy
@@ -20,9 +21,10 @@ policy uses the same word.
 from __future__ import annotations
 
 import re
+import uuid
 from collections.abc import Iterable
 
-from sqlalchemy import ColumnElement, delete, func, or_, select, update
+from sqlalchemy import ColumnElement, Select, case, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.models.assignment import Submission
@@ -56,17 +58,42 @@ def name_pattern(names: Iterable[str | None]) -> str | None:
     return rf"\y({alternatives})\y"
 
 
+def _staff() -> Select[tuple[uuid.UUID]]:
+    """Everyone who isn't a student: teachers and admins."""
+    return select(User.id).where(User.role != "student")
+
+
 async def deidentify_llm_calls(
     db: AsyncSession,
     condition: ColumnElement[bool],
     names: Iterable[str | None] = (),
+    *,
+    students_only: bool = False,
 ) -> int:
     """Cut the matching AI calls loose from people. Returns rows changed.
 
     Clears user, session and submission links and replaces `names` in the
     logged input and output. The school link, model, tokens and cost stay.
+
+    `students_only` (the 60-day pass) keeps the links that lead to a
+    teacher or admin: their own user link and their own session. Every
+    other link goes, the submission always (it is a student's), so no
+    student stays linked, and staff calls still count for them.
     """
-    values: dict[str, object] = {"user_id": None, "session_id": None, "submission_id": None}
+    values: dict[str, object] = {
+        "user_id": None, "session_id": None, "submission_id": None,
+        "deidentified_at": func.now(),
+    }
+    if students_only:
+        values["user_id"] = case(
+            (LLMCall.user_id.in_(_staff()), LLMCall.user_id), else_=None,
+        )
+        values["session_id"] = case(
+            (LLMCall.session_id.in_(
+                select(Session.id).where(Session.user_id.in_(_staff()))
+            ), LLMCall.session_id),
+            else_=None,
+        )
     pattern = name_pattern(names)
     if pattern:
         values["input_text"] = func.regexp_replace(LLMCall.input_text, pattern, NAME_PLACEHOLDER, "gi")

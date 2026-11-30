@@ -934,6 +934,9 @@ export interface SchoolDetail {
   contact_email: string;
   is_active: boolean;
   notes: string | null;
+  /** Delete this school's AI call log text after N days; null keeps it,
+   *  de-identified after 60 days. Internal log only. */
+  ai_log_retention_days: number | null;
   created_at: string;
   teachers: SchoolTeacher[];
   // Sections whose owner isn't a current teacher of this school (a data
@@ -994,6 +997,7 @@ export interface UpdateSchoolBody {
   contact_email?: string;
   is_active?: boolean;
   notes?: string;
+  ai_log_retention_days?: number | null;
 }
 
 export interface TeacherRosterStudent {

@@ -1,0 +1,43 @@
+name: AI log retention
+
+# Once a day, de-identify AI call log entries older than 60 days and delete
+# the log text for schools that asked for it. Internal log only: nothing a
+# teacher or student sees is touched. See api/core/ai_log_retention.py.
+
+on:
+  schedule:
+    - cron: "23 7 * * *" # daily, off-peak for US schools
+  workflow_dispatch: # manual kick, for verifying the wiring
+
+concurrency:
+  group: privacy-retention
+  cancel-in-progress: false
+
+jobs:
+  retention:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the retention pass
+        env:
+          TOKEN: ${{ secrets.GRADING_DRAIN_TOKEN }}
+          API_BASE: ${{ vars.PROD_API_BASE }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$API_BASE" ]; then
+            echo "::notice::GRADING_DRAIN_TOKEN or PROD_API_BASE not set; skipping."
+            exit 0
+          fi
+
+          body=$(mktemp)
+          code=$(curl -sS -o "$body" -w "%{http_code}" \
+            --max-time 900 \
+            -X POST "$API_BASE/internal/privacy/retention" \
+            -H "X-Grading-Token: $TOKEN")
+
+          echo "HTTP $code"
+          cat "$body"
+          echo
+
+          if [ "$code" != "200" ]; then
+            echo "::error::Retention pass failed (HTTP $code)."
+            exit 1
+          fi

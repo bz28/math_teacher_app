@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -57,6 +57,9 @@ class UpdateSchoolRequest(BaseModel):
     contact_email: str | None = None
     is_active: bool | None = None
     notes: str | None = None
+    # Delete this school's AI call log text after N days; null = keep it,
+    # de-identified after 60 days. See api/core/ai_log_retention.py.
+    ai_log_retention_days: int | None = Field(default=None, ge=1, le=3650)
 
 
 class InviteTeacherRequest(BaseModel):
@@ -557,6 +560,7 @@ async def get_school(
         "contact_email": school.contact_email,
         "is_active": school.is_active,
         "notes": school.notes,
+        "ai_log_retention_days": school.ai_log_retention_days,
         "created_at": school.created_at.isoformat(),
         "teachers": teachers,
         "unassigned_sections": unassigned_sections,

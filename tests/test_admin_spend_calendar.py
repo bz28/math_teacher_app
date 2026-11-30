@@ -48,11 +48,11 @@ def test_day_and_week_steps() -> None:
 async def test_only_the_bucket_still_running_is_partial() -> None:
     """A bucket ending exactly now is complete; the one now sits in isn't."""
     from api.database import get_session_factory
-    from api.routes.admin_spend import spend_series
+    from api.routes.admin_spend import SpendScope, spend_facts, spend_series
 
     now = datetime(2026, 11, 23, 0, 0, tzinfo=UTC)  # a Monday, midnight
     async with get_session_factory()() as s:
-        weeks = await spend_series(s, [], "week", now)
+        weeks = await spend_series(s, await spend_facts(s, SpendScope()), "week", now)
     assert len(weeks) == 12
     assert [w["partial"] for w in weeks].count(True) == 1
     assert weeks[-1]["start"] == "2026-11-23" and weeks[-1]["partial"]

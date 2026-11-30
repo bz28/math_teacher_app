@@ -27,6 +27,7 @@ from api.routes.integrity_check import drain_streamed_turns
 from api.routes.integrity_check import router as integrity_router
 from api.routes.integrity_resolve import router as integrity_resolve_router
 from api.routes.practice import router as practice_router
+from api.routes.privacy_retention import router as privacy_retention_router
 from api.routes.school_student_practice import router as school_student_router
 from api.routes.session import router as session_router
 from api.routes.teacher import router as teacher_router
@@ -160,6 +161,7 @@ app.include_router(admin_router, prefix="/v1")
 app.include_router(admin_audit_logs_router, prefix="/v1")
 app.include_router(grading_drain_router, prefix="/v1")
 app.include_router(extraction_drain_router, prefix="/v1")
+app.include_router(privacy_retention_router, prefix="/v1")
 app.include_router(webhook_router, prefix="/v1")
 app.include_router(billing_router, prefix="/v1")
 app.include_router(contact_router, prefix="/v1")

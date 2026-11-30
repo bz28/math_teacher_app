@@ -35,7 +35,7 @@ class Window:
     start: datetime
     end: datetime
 
-    def covers(self, col: InstrumentedAttribute[datetime]) -> ColumnElement[bool]:
+    def covers(self, col: ColumnElement[datetime] | InstrumentedAttribute[datetime]) -> ColumnElement[bool]:
         return and_(col >= self.start, col < self.end)
 
     def previous(self) -> "Window":
