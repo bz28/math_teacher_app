@@ -146,3 +146,47 @@ async def test_export_survives_a_photo_missing_from_storage(client: AsyncClient,
     [sub] = json.loads(z.read("submissions.json"))
     assert sub["photos"][0] not in z.namelist()
     assert "could not be read" in z.read("README.txt").decode()
+
+
+async def test_export_leaves_no_temp_file_when_logging_fails(
+    client: AsyncClient, local_photos: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The ZIP holds every student's data; a failure after it's built must not
+    # leave it in the temp directory.
+    import tempfile as tf
+
+    from api.routes import admin_schools
+
+    a, _ = await _seed_two_schools()
+    before = set(Path(tf.gettempdir()).glob("veradic-export-*.zip"))
+
+    async def boom(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("audit log down")
+
+    monkeypatch.setattr(admin_schools, "record_activity", boom)
+    r = await client.get(f"/v1/admin/schools/{a['school_id']}/export", headers=auth_headers(str(a["token"])))
+    assert r.status_code == 500
+    assert set(Path(tf.gettempdir()).glob("veradic-export-*.zip")) == before
+
+
+async def test_export_fails_when_no_photo_can_be_read(client: AsyncClient, local_photos: Path) -> None:
+    # Every fetch failing means storage is broken, not that photos are lost.
+    a, _ = await _seed_two_schools()
+    async with get_session_factory()() as s:
+        sub = (await s.execute(select(Submission).where(Submission.student_id == a["student_id"]))).scalar_one()
+        sub.files = await photo_store.store_pages(sub.id, [{"data": PAGE_PNG, "media_type": "image/png"}] * 3)
+        await s.commit()
+    elsewhere = local_photos / "elsewhere"
+    photo_store.set_backend(photo_store.LocalBackend(root=elsewhere, base_url="http://test", secret="s"))
+    r = await client.get(f"/v1/admin/schools/{a['school_id']}/export", headers=auth_headers(str(a["token"])))
+    assert r.status_code == 500
+
+
+async def test_export_skips_teacher_preview_students(client: AsyncClient, local_photos: Path) -> None:
+    a, _ = await _seed_two_schools()
+    async with get_session_factory()() as s:
+        s.add(User(email=f"pv_{uuid.uuid4().hex[:6]}@t.com", password_hash="x", grade_level=8, role="student",
+                   name="Teacher (Preview)", school_id=a["school_id"], preview_owner_id=a["teacher_id"]))
+        await s.commit()
+    r = await client.get(f"/v1/admin/schools/{a['school_id']}/export", headers=auth_headers(str(a["token"])))
+    assert "Preview" not in zipfile.ZipFile(io.BytesIO(r.content)).read("students.csv").decode()
