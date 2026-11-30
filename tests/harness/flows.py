@@ -58,9 +58,8 @@ from tests.harness.flows_review import review_integrity_flow, review_page_flow
 from tests.harness.flows_student_history import student_history_flow
 from tests.harness.flows_course_landing import course_landing_flow
 from tests.harness.flows_course_nav import course_nav_flow
-from tests.harness.flows_review import review_integrity_flow, review_page_flow
-from tests.harness.flows_student_history import student_history_flow
 from tests.harness.flows_course_setup import course_setup_flow
+from tests.harness.flows_review import review_integrity_flow, review_page_flow
 from tests.harness.flows_student_history import student_history_flow
 from tests.harness.flows_student_links import student_links_flow
 from tests.harness.seed import (
