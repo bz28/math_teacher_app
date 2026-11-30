@@ -9,6 +9,7 @@ public and every call sends mail.
 import html
 import json
 import logging
+from typing import Literal
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, EmailStr, Field
@@ -22,35 +23,39 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/contact", tags=["contact"])
 
 
+# The demo form's "I'm a…" choice, and how the alert names each.
+ContactRole = Literal["teacher", "department_head", "school_leader", "district_leader"]
+_ROLE_LABELS: dict[str, str] = {
+    "teacher": "Teacher",
+    "department_head": "Department head",
+    "school_leader": "School leader",
+    "district_leader": "District leader",
+}
+
+
 class ContactFormRequest(BaseModel):
-    school_name: str = Field(max_length=200)
-    contact_name: str = Field(max_length=200)
+    school_name: str = Field(min_length=1, max_length=200)
+    contact_name: str = Field(min_length=1, max_length=200)
     contact_email: EmailStr
-    role: str = Field(default="teacher", max_length=100)
-    # Bounded to non-negative and sane, so obviously bogus numbers
-    # (-5, 99_999_999_999) never reach the admin inbox.
-    approx_students: int | None = Field(default=None, ge=0, le=1_000_000)
-    message: str | None = Field(default=None, max_length=5000)
+    role: ContactRole
+    # "What are you teaching next?" — the chapter the demo runs on.
+    topic: str | None = Field(default=None, max_length=300)
 
 
 def _alert_html(body: ContactFormRequest) -> str:
     """The admin alert. Every user-controlled field is run through
     html.escape — it lands in the admin inbox as HTML, so raw
     interpolation would let a lead inject markup/script (XSS/phishing)."""
-    students_line = (
-        f"<li><strong>Est. students:</strong> {body.approx_students}</li>" if body.approx_students else ""
-    )
-    message_line = (
-        f"<li><strong>Message:</strong> {html.escape(body.message)}</li>" if body.message else ""
+    topic_line = (
+        f"<li><strong>Teaching next:</strong> {html.escape(body.topic)}</li>" if body.topic else ""
     )
     return (
         f"<h2>New Lead from {html.escape(body.school_name)}</h2>"
         f"<ul>"
         f"<li><strong>Contact:</strong> {html.escape(body.contact_name)}</li>"
         f"<li><strong>Email:</strong> {html.escape(body.contact_email)}</li>"
-        f"<li><strong>Role:</strong> {html.escape(body.role)}</li>"
-        f"{students_line}"
-        f"{message_line}"
+        f"<li><strong>Role:</strong> {_ROLE_LABELS[body.role]}</li>"
+        f"{topic_line}"
         f"</ul>"
         f"<p>This email is the only copy — add it to the Leads table.</p>"
     )

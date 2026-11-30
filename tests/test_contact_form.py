@@ -22,9 +22,8 @@ FORM = {
     "school_name": "Lincoln <b>High</b>",
     "contact_name": "Pat Doe",
     "contact_email": "Pat@Example.com",
-    "role": "teacher",
-    "approx_students": 120,
-    "message": "<script>x</script> we'd like a demo",
+    "role": "department_head",
+    "topic": "<script>x</script> Algebra 2, ch. 5",
 }
 
 
@@ -55,7 +54,7 @@ async def test_form_emails_the_admins_and_answers_as_before(
     # Every field reaches the inbox, escaped.
     assert "Lincoln &lt;b&gt;High&lt;/b&gt;" in m["html"]
     assert "Pat Doe" in m["html"] and "pat@example.com" in m["html"].lower()
-    assert "120" in m["html"]
+    assert "Department head" in m["html"]
     assert "&lt;script&gt;x&lt;/script&gt;" in m["html"] and "<script>" not in m["html"]
     # No dashboard to send them to any more.
     assert "/leads" not in m["html"]
@@ -66,7 +65,7 @@ def _kept_in_error_log(caplog: pytest.LogCaptureFixture) -> None:
     ERROR line, the one place it survives an undelivered email."""
     errors = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
     assert len(errors) == 1
-    for value in ("Pat Doe", "pat@example.com", "we'd like a demo", "120"):
+    for value in ("Pat Doe", "pat@example.com", "Algebra 2, ch. 5", "department_head"):
         assert value in errors[0].lower() or value in errors[0]
 
 
@@ -122,8 +121,11 @@ async def test_deliver_email_reports_failure(monkeypatch: pytest.MonkeyPatch) ->
     "patch",
     [
         {"contact_email": "not-an-email"},
-        {"approx_students": -5},
         {"school_name": "x" * 201},
+        {"school_name": ""},
+        {"role": "student"},
+        {"role": None},
+        {"topic": "x" * 301},
     ],
 )
 async def test_form_still_validates(
@@ -132,3 +134,22 @@ async def test_form_still_validates(
     r = await client.post(URL, json={**FORM, **patch})
     assert r.status_code == 422
     assert sent == []
+
+
+@pytest.mark.parametrize("role,label", [
+    ("teacher", "Teacher"), ("department_head", "Department head"),
+    ("school_leader", "School leader"), ("district_leader", "District leader"),
+])
+async def test_every_role_reaches_the_alert_by_name(
+    client: AsyncClient, sent: list[dict[str, Any]], role: str, label: str,
+) -> None:
+    r = await client.post(URL, json={**FORM, "role": role})
+    assert r.status_code == 200, r.text
+    assert f"<strong>Role:</strong> {label}</li>" in sent[0]["html"]
+
+
+async def test_topic_is_optional(client: AsyncClient, sent: list[dict[str, Any]]) -> None:
+    form = {k: v for k, v in FORM.items() if k != "topic"}
+    r = await client.post(URL, json=form)
+    assert r.status_code == 200, r.text
+    assert "Teaching next" not in sent[0]["html"]
