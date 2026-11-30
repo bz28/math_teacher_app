@@ -31,7 +31,6 @@ import {
 import { ProblemsSection } from "./_components/problems-section";
 import { RemoveProblemsView } from "./_components/remove-problems-view";
 import { SubmissionStrip } from "./_components/submission-strip";
-import { rememberGenerationJob } from "./_lib/generation-jobs";
 import { SectionReviewBand, hasTurnedInWork } from "./_components/section-review-band";
 import {
   missingForPublishOf,
@@ -86,7 +85,7 @@ export default function HomeworkDetailPage({
   const setPracticed = useSetPracticed(assignmentId, hw?.type, hw?.status);
   const courseSections = useCourseSections(courseId);
   const {
-    setActiveJobs,
+    startJob,
     activeGenerating,
     aggregateRequested,
     aggregateProduced,
@@ -294,18 +293,9 @@ export default function HomeworkDetailPage({
         assignmentId={assignmentId}
         onClose={() => setShowGenerate(false)}
         onStarted={(job) => {
-          // Append rather than replace — a teacher could in
-          // principle queue multiple "Generate more" calls, and we
-          // already track multi-job for clone-as-practice. Drop
-          // any prior terminal jobs so they don't keep inflating
-          // the aggregate count after they finished.
-          setActiveJobs((prev) => [
-            ...prev.filter((j) => j.status !== "done" && j.status !== "failed"),
-            job,
-          ]);
-          // So the question review page holds Publish (and grows its
-          // queue) for this job too, not just the wizard's.
-          rememberGenerationJob(assignmentId, job.id);
+          // Tracked beside any still running (clone-as-practice fans out
+          // several) and remembered across leaving the page.
+          startJob(job);
           setShowGenerate(false);
         }}
       />
