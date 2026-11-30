@@ -47,7 +47,7 @@ from tests.harness.flow_result import FlowResult
 from tests.harness.flows_course_landing import course_landing_flow
 from tests.harness.flows_course_nav import course_nav_flow
 from tests.harness.flows_course_setup import course_setup_flow
-from tests.harness.flows_demo import demo_request_flow
+from tests.harness.flows_demo import demo_embed_blocked_flow, demo_request_flow
 from tests.harness.flows_drafts_home import drafts_home_flow
 from tests.harness.flows_due_dates import change_section_due_date_flow, inline_due_then_dialog_flow
 from tests.harness.flows_flag_kinds import flag_kinds_flow
@@ -617,6 +617,7 @@ _FLOWS = (
     course_nav_flow, course_landing_flow, student_links_flow, course_setup_flow,
     drafts_home_flow, flag_kinds_flow,
     demo_request_flow,
+    demo_embed_blocked_flow,
 )
 
 

@@ -12,6 +12,7 @@
     "gen:api": "openapi-typescript ../mobile/openapi.json -o ./src/lib/api-schema.gen.ts"
   },
   "dependencies": {
+    "@calcom/embed-react": "^1.5.3",
     "@revenuecat/purchases-js": "^1.30.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
