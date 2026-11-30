@@ -1426,19 +1426,6 @@
       },
       "ContactFormRequest": {
         "properties": {
-          "approx_students": {
-            "anyOf": [
-              {
-                "maximum": 1000000.0,
-                "minimum": 0.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approx Students"
-          },
           "contact_email": {
             "format": "email",
             "title": "Contact Email",
@@ -1446,37 +1433,44 @@
           },
           "contact_name": {
             "maxLength": 200,
+            "minLength": 1,
             "title": "Contact Name",
             "type": "string"
           },
-          "message": {
+          "role": {
+            "enum": [
+              "teacher",
+              "department_head",
+              "school_leader",
+              "district_leader"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "school_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "School Name",
+            "type": "string"
+          },
+          "topic": {
             "anyOf": [
               {
-                "maxLength": 5000,
+                "maxLength": 300,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Message"
-          },
-          "role": {
-            "default": "teacher",
-            "maxLength": 100,
-            "title": "Role",
-            "type": "string"
-          },
-          "school_name": {
-            "maxLength": 200,
-            "title": "School Name",
-            "type": "string"
+            "title": "Topic"
           }
         },
         "required": [
           "school_name",
           "contact_name",
-          "contact_email"
+          "contact_email",
+          "role"
         ],
         "title": "ContactFormRequest",
         "type": "object"

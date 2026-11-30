@@ -4807,8 +4807,6 @@ export interface components {
         };
         /** ContactFormRequest */
         ContactFormRequest: {
-            /** Approx Students */
-            approx_students?: number | null;
             /**
              * Contact Email
              * Format: email
@@ -4816,15 +4814,15 @@ export interface components {
             contact_email: string;
             /** Contact Name */
             contact_name: string;
-            /** Message */
-            message?: string | null;
             /**
              * Role
-             * @default teacher
+             * @enum {string}
              */
-            role: string;
+            role: "teacher" | "department_head" | "school_leader" | "district_leader";
             /** School Name */
             school_name: string;
+            /** Topic */
+            topic?: string | null;
         };
         /** CreateAssignmentRequest */
         CreateAssignmentRequest: {

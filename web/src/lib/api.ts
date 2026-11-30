@@ -3766,15 +3766,10 @@ export interface TeacherIntegrityDetail {
 
 // ── Contact endpoints ──
 
+export type ContactLead = Schemas["ContactFormRequest"];
+
 export const contact = {
-  submitLead(data: {
-    school_name: string;
-    contact_name: string;
-    contact_email: string;
-    role: string;
-    approx_students?: number;
-    message?: string;
-  }) {
+  submitLead(data: ContactLead) {
     return apiFetch<{ status: string; message: string }>("/contact/lead", {
       method: "POST",
       body: JSON.stringify(data),

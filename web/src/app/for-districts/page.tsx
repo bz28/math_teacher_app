@@ -72,7 +72,7 @@ export default function ForDistrictsPage() {
           subhead="We’ll read it and reply within 5 business days. Most districts get a fully countersigned package in under two weeks."
           primaryLabel="Email support@veradicai.com"
           primaryHref="mailto:support@veradicai.com?subject=District%20paperwork%20%E2%80%94%20%5BDistrict%20name%5D"
-          secondaryLabel="Book a 20-minute demo"
+          secondaryLabel="Book a 30-minute demo"
           secondaryHref="/demo"
         />
       </main>

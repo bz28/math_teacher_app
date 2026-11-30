@@ -102,8 +102,8 @@ export function SubjectPage(props: SubjectPageProps) {
       <Faq name={name} faqs={props.faqs} />
       <CloseBand
         headline="Bring one class. Bring your own chapter."
-        subhead="On a 20-minute call we run Veradic on a chapter you’re teaching."
-        primaryLabel="Book a 20-minute demo"
+        subhead="On a 30-minute call we run Veradic on a chapter you’re teaching."
+        primaryLabel="Book a 30-minute demo"
         primaryHref="/demo"
       />
     </>
@@ -120,7 +120,7 @@ function Hero({ kicker, headline, intro, sheet, question }: SubjectPageProps) {
         <p className="mt-7 max-w-[32em] text-lg leading-[1.55] text-ink/85 md:text-xl">{intro}</p>
         <div className="mt-9 flex flex-wrap items-center gap-3">
           <ButtonLink href="/demo" variant="ink">
-            Book a 20-minute demo
+            Book a 30-minute demo
           </ButtonLink>
           <ButtonLink href="#one-problem" variant="underline">
             What happens to one problem

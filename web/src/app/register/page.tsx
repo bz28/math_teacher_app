@@ -304,7 +304,7 @@ function RegisterPageContent() {
           <div>
             <p className="m-0 mt-3 text-base leading-[1.55] text-ink-soft">
               Use the link in your invite email. New to Veradic? We&apos;ll set
-              up your school on a 20-minute call.
+              up your school on a 30-minute call.
             </p>
             <ButtonLink href="/demo" variant="ink" className="mt-5">
               Book a demo

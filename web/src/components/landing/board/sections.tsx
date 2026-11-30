@@ -641,7 +641,7 @@ export function Close() {
         <h2 id="h-close">AI can give them the answer. Veradic helps them understand it.</h2>
         <div className={s.ctas}>
           <Link className={`${s.btn} ${s.btnInk}`} href="/demo">
-            Book a 20-minute demo
+            Book a 30-minute demo
           </Link>
           <Link className={s.link} href="/for-districts">
             For schools &amp; districts
