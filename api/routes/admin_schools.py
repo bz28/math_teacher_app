@@ -660,7 +660,8 @@ async def export_school_data(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="School not found")
     if student_id is not None:
         owner = (await db.execute(select(User.school_id).where(
-            User.id == student_id, User.role == "student"))).scalar_one_or_none()
+            User.id == student_id, User.role == "student", User.preview_owner_id.is_(None),
+        ))).scalar_one_or_none()
         if owner != school.id:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not in this school")
     path = await build_export(db, school, student_id)
@@ -680,6 +681,10 @@ async def export_school_data(
         path,
         media_type="application/zip",
         filename=f"veradic-{scope}-export.zip",
+        # Already a ZIP of mostly photos: an explicit encoding makes the gzip
+        # middleware pass it through instead of recompressing hundreds of MB
+        # on the event loop (and it keeps Content-Length for a progress bar).
+        headers={"Content-Encoding": "identity"},
         background=BackgroundTask(os.unlink, path),
     )
 
