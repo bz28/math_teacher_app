@@ -884,6 +884,9 @@ export interface LLMCallsData {
     school_id: string | null;
     submission_id: string | null;
     metadata: Record<string, unknown> | null;
+    /** False when the call can hold student data: the debug agent posts to
+     *  the public GitHub repo, so the server refuses to send those. */
+    debuggable: boolean;
     created_at: string;
   }[];
   total_count: number;

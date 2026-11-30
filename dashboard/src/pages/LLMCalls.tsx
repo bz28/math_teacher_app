@@ -18,6 +18,11 @@ import ErrorState from "../components/ErrorState";
 import { EditorialModal } from "../components/EditorialModal";
 import { useConfirm } from "../lib/confirm";
 
+// The debug agent posts to the public GitHub repo, so the server refuses any
+// call that can hold a student's work, chat or name (admin_llm._is_debuggable).
+const DEBUG_BLOCKED_NOTE =
+  "This call can contain student data, so it can't be sent to GitHub. Debug it locally.";
+
 const COLORS = ["#14130f", "#4a6b3a", "#b8431a", "#3d5a78", "#a66b15", "#6b21a8"];
 
 type CallRow = LLMCallsData["calls"][number];
@@ -467,7 +472,12 @@ function CallDetailModal({
             {tracePath && (
               <Link to={tracePath} className="llm-link-btn">▤ Open flight recorder →</Link>
             )}
-            <button className="llm-link-btn" onClick={onDebug} disabled={debugState === "sending"}>
+            <button
+              className="llm-link-btn"
+              onClick={onDebug}
+              disabled={!call.debuggable || debugState === "sending"}
+              title={call.debuggable ? undefined : DEBUG_BLOCKED_NOTE}
+            >
               🔍 Debug with agent
             </button>
             {(debugState === "sent" || Boolean(call.metadata?.debug_dispatched_at)) && (
@@ -480,6 +490,7 @@ function CallDetailModal({
               </a>
             )}
           </div>
+          {!call.debuggable && <div className="llm-detail-note">{DEBUG_BLOCKED_NOTE}</div>}
           {debugState === "sending" && <div className="llm-detail-note">Dispatching…</div>}
           {debugState === "sent" && <div className="llm-detail-note llm-note-ok">Dispatched — results appear under 🔗 once the agent finishes.</div>}
           {debugState === "error" && <div className="llm-detail-note llm-note-bad">Dispatch failed (token configured?).</div>}

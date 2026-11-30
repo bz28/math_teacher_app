@@ -10,6 +10,7 @@ from sqlalchemy import Date, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.config import settings
+from api.core.llm_client import LLMMode
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.assignment import Assignment, Submission, SubmissionGrade
@@ -25,6 +26,33 @@ router = APIRouter()
 # Cap each dispatched text field so client_payload stays well under GitHub's
 # ~64KB repository_dispatch limit.
 _DISPATCH_TEXT_CAP = 20000
+
+# The debug button ships a call's input and output to GitHub, where an agent
+# files an issue about it — and this repo is PUBLIC, so whatever is sent can
+# end up readable by anyone. Only calls that run on teacher-authored content
+# (question-bank and unit authoring) may leave. Anything that can carry a
+# student's work, chat or name — tutoring, grading, integrity checks, practice
+# — is refused, as is any call tied to a session or submission, or whose user
+# is gone or is a student. When in doubt, it stays home.
+_DEBUGGABLE_FUNCTIONS = frozenset({
+    LLMMode.GENERATE_QUESTIONS,
+    LLMMode.REGENERATE_BANK_ITEM,
+    LLMMode.BANK_CHAT,
+    LLMMode.BANK_EXTRACT,
+    LLMMode.SUGGEST_UNITS,
+    LLMMode.CLASSIFY_REQUIRES_DRAWING,
+})
+_DEBUG_REFUSED = "This call can contain student data, so it can't be sent to GitHub. Debug it locally."
+
+
+def _is_debuggable(call: LLMCall, user_role: str | None) -> bool:
+    """True only for a call that carries no student data (see above)."""
+    return (
+        call.function in _DEBUGGABLE_FUNCTIONS
+        and call.session_id is None
+        and call.submission_id is None
+        and user_role in ("teacher", "admin")
+    )
 
 
 def _escape_like(term: str) -> str:
@@ -152,7 +180,10 @@ async def llm_calls(
 
     # Recent calls (paginated) — join user info
     calls_query = (
-        select(LLMCall, User.email.label("user_email"), User.name.label("user_name"))
+        select(
+            LLMCall, User.email.label("user_email"), User.name.label("user_name"),
+            User.role.label("user_role"),
+        )
         .outerjoin(User, User.id == LLMCall.user_id)
         .where(*base_filters)
     )
@@ -372,6 +403,9 @@ async def llm_calls(
                 "school_id": str(c.school_id) if c.school_id else None,
                 "submission_id": str(c.submission_id) if c.submission_id else None,
                 "metadata": c.call_metadata,
+                # Whether the "Debug with agent" button may send this call
+                # to GitHub — false for anything that can hold student data.
+                "debuggable": _is_debuggable(c, user_role),
                 # The ID of the system prompt this call sent, not its
                 # text: prompts run to ~18KB and dedupe heavily, so
                 # inlining one per row would put close to a megabyte on
@@ -388,7 +422,7 @@ async def llm_calls(
                 ),
                 "created_at": c.created_at.isoformat(),
             }
-            for c, user_email, user_name in calls
+            for c, user_email, user_name, user_role in calls
         ],
         "total_count": total_count,
         # Case-file identity for the single-submission trace view. Null on the
@@ -442,11 +476,18 @@ async def debug_llm_call(
     except ValueError:
         raise HTTPException(status_code=400, detail="invalid call_id") from None
 
-    call = (
-        await db.execute(select(LLMCall).where(LLMCall.id == cid))
-    ).scalar_one_or_none()
-    if call is None:
+    row = (
+        await db.execute(
+            select(LLMCall, User.role)
+            .outerjoin(User, User.id == LLMCall.user_id)
+            .where(LLMCall.id == cid)
+        )
+    ).one_or_none()
+    if row is None:
         raise HTTPException(status_code=404, detail="LLM call not found")
+    call, user_role = row
+    if not _is_debuggable(call, user_role):
+        raise HTTPException(status_code=409, detail=_DEBUG_REFUSED)
 
     # Only the fields the workflow needs, each truncated, so client_payload stays
     # well under GitHub's ~64KB cap (metadata is unbounded + unused — omitted).

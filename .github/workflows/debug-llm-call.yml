@@ -4,6 +4,12 @@ name: Debug LLM call
 # backend). Runs Claude Code to investigate one prod LLM call and post a GitHub
 # issue with the root cause + suggested fix. Runs on the Claude plan
 # (CLAUDE_CODE_OAUTH_TOKEN), not the API. See api/routes/admin_llm.py.
+#
+# PRIVACY: this repo is public, so the issue this files and the run's logs are
+# readable by anyone. The backend only dispatches calls that carry no student
+# data: teacher question-bank/unit authoring with no student, session or
+# submission attached (admin_llm._is_debuggable). Never widen that without
+# making this repo private first.
 
 on:
   repository_dispatch:
