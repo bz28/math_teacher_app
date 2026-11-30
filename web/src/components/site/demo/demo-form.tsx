@@ -90,11 +90,11 @@ export function DemoForm({
       </h2>
       <div className="flex flex-col gap-[18px]">
         {/* pattern: required alone lets whitespace through, which trims to "" and the API refuses. */}
-        <SiteInput label="Your name" name="name" autoComplete="name" required maxLength={200} pattern=".*\S.*"
+        <SiteInput label="Your name" name="name" autoComplete="name" required maxLength={200} pattern=".*\S.*" title="Enter your name"
           value={form.contact_name} onChange={set("contact_name")} placeholder="Jordan Rivera" />
         <SiteInput label="Work email" type="email" name="email" autoComplete="email" required
           value={form.contact_email} onChange={set("contact_email")} placeholder="jrivera@yourdistrict.org" />
-        <SiteInput label="School or district" name="organization" autoComplete="organization" required maxLength={200} pattern=".*\S.*"
+        <SiteInput label="School or district" name="organization" autoComplete="organization" required maxLength={200} pattern=".*\S.*" title="Enter your school or district"
           value={form.school_name} onChange={set("school_name")} placeholder="Lincoln High School" />
         <fieldset className="m-0 border-0 p-0">
           <legend className="p-0 text-[15px] font-bold text-ink">I&rsquo;m a&hellip;</legend>
@@ -160,9 +160,10 @@ export function DemoForm({
 /** Shown in place of the form once the lead is sent. role="status" so it is announced. */
 export function DemoSent({ lead }: { lead: DemoLead }) {
   // The form, and the button that had focus, are gone: move focus here so
-  // a screen reader reads the confirmation and keyboard users aren't lost.
+  // keyboard users aren't lost. preventScroll: this card can also appear on
+  // its own (PR 3's calendar fallback) while they read further down.
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   return (
     <div role="status" className={CARD}>
       <h2 ref={heading} tabIndex={-1} className="m-0 outline-none text-[28px] font-black leading-[1.1] tracking-[-0.02em]">
