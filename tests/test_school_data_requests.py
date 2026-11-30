@@ -158,7 +158,12 @@ async def test_export_leaves_no_temp_file_when_logging_fails(
     from api.routes import admin_schools
 
     a, _ = await _seed_two_schools()
-    before = set(Path(tf.gettempdir()).glob("veradic-export-*.zip"))
+    # A private temp dir: other export tests on parallel workers can't
+    # create or remove files in it between the two snapshots.
+    own_tmp = local_photos / "tmp"
+    own_tmp.mkdir()
+    monkeypatch.setattr(tf, "tempdir", str(own_tmp))
+    before = set(own_tmp.glob("veradic-export-*.zip"))
 
     async def boom(*args: object, **kwargs: object) -> None:
         raise RuntimeError("audit log down")
@@ -166,7 +171,7 @@ async def test_export_leaves_no_temp_file_when_logging_fails(
     monkeypatch.setattr(admin_schools, "record_activity", boom)
     r = await client.get(f"/v1/admin/schools/{a['school_id']}/export", headers=auth_headers(str(a["token"])))
     assert r.status_code == 500
-    assert set(Path(tf.gettempdir()).glob("veradic-export-*.zip")) == before
+    assert set(own_tmp.glob("veradic-export-*.zip")) == before
 
 
 async def test_export_fails_when_no_photo_can_be_read(client: AsyncClient, local_photos: Path) -> None:
@@ -190,3 +195,20 @@ async def test_export_skips_teacher_preview_students(client: AsyncClient, local_
         await s.commit()
     r = await client.get(f"/v1/admin/schools/{a['school_id']}/export", headers=auth_headers(str(a["token"])))
     assert "Preview" not in zipfile.ZipFile(io.BytesIO(r.content)).read("students.csv").decode()
+
+
+async def test_export_is_not_recompressed_and_refuses_preview_students(
+    client: AsyncClient, local_photos: Path,
+) -> None:
+    a, _ = await _seed_two_schools()
+    headers = {**auth_headers(str(a["token"])), "Accept-Encoding": "gzip"}
+    r = await client.get(f"/v1/admin/schools/{a['school_id']}/export", headers=headers)
+    assert r.status_code == 200 and r.headers.get("content-encoding") == "identity"
+    async with get_session_factory()() as s:
+        preview = User(email=f"pv_{uuid.uuid4().hex[:6]}@t.com", password_hash="x", grade_level=8, role="student",
+                       name="Teacher (Preview)", school_id=a["school_id"], preview_owner_id=a["teacher_id"])
+        s.add(preview)
+        await s.commit()
+    r = await client.get(f"/v1/admin/schools/{a['school_id']}/export",
+                         params={"student_id": str(preview.id)}, headers=auth_headers(str(a["token"])))
+    assert r.status_code == 404
