@@ -326,30 +326,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/llm-calls/{call_id}/debug": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Debug Llm Call
-         * @description Fire a GitHub Actions agent to debug this one prod LLM call.
-         *
-         *     Dispatches a `debug-llm-call` repository_dispatch carrying the call's
-         *     input/output; the workflow runs Claude Code to trace it through the
-         *     rendering pipeline and post a GitHub issue with the root cause. Admin-only.
-         */
-        post: operations["debug_llm_call_v1_admin_llm_calls__call_id__debug_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/admin/llm-payloads/{payload_id}": {
         parameters: {
             query?: never;
@@ -7788,39 +7764,6 @@ export interface operations {
                 content: {
                     "application/json": {
                         [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    debug_llm_call_v1_admin_llm_calls__call_id__debug_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                call_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
                     };
                 };
             };

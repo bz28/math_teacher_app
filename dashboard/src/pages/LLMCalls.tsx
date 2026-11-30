@@ -16,7 +16,6 @@ import StatTile from "../components/StatTile";
 import DataTable, { type Column } from "../components/DataTable";
 import { Pagination, SearchInput } from "../components/Pagination";
 import ErrorState from "../components/ErrorState";
-import { useConfirm } from "../lib/confirm";
 
 const COLORS = ["#14130f", "#4a6b3a", "#b8431a", "#3d5a78", "#a66b15", "#6b21a8"];
 
@@ -25,7 +24,6 @@ type Status = "" | "ok" | "failed";
 
 export default function LLMCalls() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const confirm = useConfirm();
 
   const [data, setData] = useState<LLMCallsData | null>(null);
   // Every filter is in the URL, so a link from any level (a school, a
@@ -74,7 +72,6 @@ export default function LLMCalls() {
   // every filter change, and the drawer must not blank when a refetch
   // drops its row.
   const [selectedCall, setSelectedCall] = useState<CallRow | null>(null);
-  const [debugState, setDebugState] = useState<Record<string, string>>({});
   const [offset, setOffset] = useState(0);
   const [loadedOffset, setLoadedOffset] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -146,22 +143,6 @@ export default function LLMCalls() {
       user: "", teacher: "", student: "", assignment: "", submission: "", session: "", model: "",
       function: "", hours: "", from: "", to: "", ...changes,
     });
-  };
-
-  const handleDebug = async (callId: string) => {
-    const ok = await confirm({
-      title: "Dispatch a debugging agent?",
-      message: "It runs on GitHub and posts its findings as an issue.",
-      confirmLabel: "Dispatch",
-    });
-    if (!ok) return;
-    setDebugState((s) => ({ ...s, [callId]: "sending" }));
-    try {
-      await api.debugLLMCall(callId);
-      setDebugState((s) => ({ ...s, [callId]: "sent" }));
-    } catch {
-      setDebugState((s) => ({ ...s, [callId]: "error" }));
-    }
   };
 
   const columns: Column<CallRow>[] = useMemo(() => [
@@ -369,10 +350,7 @@ export default function LLMCalls() {
       {selectedCall && (
         <CallDrawer
           call={selectedCall}
-          repo={data.repo}
-          debugState={debugState[selectedCall.id]}
           onClose={() => setSelectedCall(null)}
-          onDebug={() => handleDebug(selectedCall.id)}
           onSubmissionClick={(id) => { setParam("submission", id); setSelectedCall(null); }}
           onSessionClick={(id) => { setParam("session", id); setSelectedCall(null); }}
         />

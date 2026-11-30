@@ -17,11 +17,6 @@ class Settings(BaseSettings):
     # Claude API
     claude_api_key: str
 
-    # GitHub — used by the admin "Debug with agent" button to dispatch a
-    # debug-llm-call workflow. Empty token disables the feature (endpoint 503s).
-    github_dispatch_token: str = ""
-    github_repo: str = "bz28/math_teacher_app"
-
     # Shared secret for POST /internal/grading/drain. Empty disables
     # the endpoint (503) rather than leaving it open — an unguarded
     # drain lets anyone force every pending class to grade on demand.
