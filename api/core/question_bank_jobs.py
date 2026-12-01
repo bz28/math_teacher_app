@@ -660,8 +660,10 @@ class _ItemSaver:
         # lists by it and approval files each problem by it. Problems are
         # saved as they finish, in any order, so each is stamped by its place
         # in the set, one millisecond apart (the finest a browser's Date
-        # compares): a worksheet's problem 6 never lands first.
-        self._made_at = datetime.now(UTC)
+        # compares): a worksheet's problem 6 never lands first. Never before
+        # the job's own stamp (the database's clock), which the admin view
+        # finds a job's problems by.
+        self._made_at = max(datetime.now(UTC), job.created_at or datetime.now(UTC))
 
     async def finish(self, q: dict[str, Any], place: int) -> None:
         """Solve, check and save one problem. A problem that fails on its own

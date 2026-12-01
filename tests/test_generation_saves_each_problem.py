@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -240,3 +241,26 @@ def test_a_job_that_fails_after_saving_some_says_they_are_waiting() -> None:
         "Generation stopped partway: 1 problem is in Pending review. Try again for the rest."
     )
     assert "3 problems are in Pending review" in qbj._failed_message(3)
+
+
+@pytest.mark.asyncio
+async def test_problems_are_never_stamped_before_their_job() -> None:
+    """Cold review: problems are stamped from the app's clock at the start of
+    the job, and the admin view finds them from the job's created_at (the
+    database's clock). An app clock behind the database's must not put them
+    before their job."""
+    job_id, hw_id = await _job(2)
+    async with get_session_factory()() as s:
+        job = (await s.execute(
+            select(QuestionBankGenerationJob).where(QuestionBankGenerationJob.id == job_id)
+        )).scalar_one()
+        job.created_at = datetime.now(UTC) + timedelta(minutes=2)
+        await s.commit()
+        made = job.created_at
+    gen = AsyncMock(return_value=[_q("Solve x + 1 = 2."), _q("Solve 2x = 4.")])
+    await asyncio.wait_for(await _run_job_held(job_id, gen), 5)
+    async with get_session_factory()() as s:
+        stamps = (await s.execute(
+            select(QuestionBankItem.created_at).where(QuestionBankItem.originating_assignment_id == hw_id)
+        )).scalars().all()
+    assert len(stamps) == 2 and all(t >= made for t in stamps)
