@@ -31,6 +31,13 @@ export function generationProgress(jobs: ProgressJob[]): {
   };
 }
 
+/** Whether a polled job changed what's waiting for review since the page
+ *  last loaded it: a problem landed (each is saved as it finishes), or the
+ *  job ended either way — a failed one may have saved some before it did. */
+export function landedSomething(previousProduced: number, job: ProgressJob): boolean {
+  return job.produced_count > previousProduced || !running(job);
+}
+
 /** "Generating 6 problems…", or for an upload "Reading 6 problems from your
  *  pages…" — and before the upload has been read, no count at all (it is 0
  *  until then, which read as "Generating 0 problems…"). */

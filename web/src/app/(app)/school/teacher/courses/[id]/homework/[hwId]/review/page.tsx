@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { teacher, type BankItem } from "@/lib/api";
 import { oldestFirst } from "@/lib/generation-progress";
+import { BANK_JOB_POLL_LIMIT_MS } from "@/lib/constants";
 import { WorkshopModal } from "@/components/school/teacher/workshop-modal";
 import type {
   OriginalProblem,
@@ -42,11 +43,11 @@ import { generationJobsKey, parseGenerationJobs } from "../_lib/generation-jobs"
  */
 
 // Auto-append polling: refresh pending every few seconds while a
-// gen job is still feeding items into the queue. The ceiling caps
-// the polling lifespan in case a job stalls without ever reaching
+// gen job is still feeding items into the queue (each problem lands as
+// it finishes). The ceiling (the homework page's, BANK_JOB_POLL_LIMIT_MS)
+// caps the polling lifespan in case a job stalls without ever reaching
 // "done"/"failed".
 const QUEUE_AUTOAPPEND_INTERVAL_MS = 4_000;
-const QUEUE_AUTOAPPEND_CEILING_MS = 5 * 60_000;
 
 type Phase =
   | { kind: "loading" }
@@ -162,7 +163,7 @@ export default function HomeworkReviewPage({
     // First look right away (so Publish is held from the start, not
     // after one interval), then every few seconds.
     const poll = async () => {
-      if (Date.now() - startedAt > QUEUE_AUTOAPPEND_CEILING_MS) {
+      if (Date.now() - startedAt > BANK_JOB_POLL_LIMIT_MS) {
         // Past the ceiling the poll stops looking; don't hold Publish
         // back on a job nobody is watching any more.
         setGenerating(false);

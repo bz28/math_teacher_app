@@ -7,6 +7,7 @@ import {
   expiredJobIds,
   finishedJobIds,
   generationProgress,
+  landedSomething,
   startJobUpdate,
   withRestoredJobs,
 } from "@/lib/generation-progress";
@@ -115,6 +116,10 @@ export function useGenerationJobs(
         setActiveJobs((prev) =>
           prev.map((j) => (expired.includes(j.id) ? { ...j, status: "failed" as const } : j)),
         );
+        // Each problem is saved as it finishes, so whatever the job got
+        // through is already waiting: the banner and the empty state must
+        // count it, not the last count this page happened to load.
+        await onProgressRef.current();
         return;
       }
       let anyClimbed = false;
@@ -128,10 +133,7 @@ export function useGenerationJobs(
       );
       for (const { id, updated } of updates) {
         if (!updated) continue;
-        const prev = lastProduced.get(id) ?? 0;
-        if (updated.produced_count > prev || updated.status === "done") {
-          anyClimbed = true;
-        }
+        if (landedSomething(lastProduced.get(id) ?? 0, updated)) anyClimbed = true;
       }
       setActiveJobs((prev) =>
         prev.map((j) => {
