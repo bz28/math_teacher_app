@@ -159,8 +159,11 @@ async def test_lead_says_what_the_visitor_does_next(client: AsyncClient, sent: l
     """The team learns whether to wait for the calendar or send times now."""
     await client.post(URL, json={**FORM, "next_step": "calendar"})
     assert "A second email follows if they book" in sent[0]["html"]
+    assert "check Cal.com" in sent[0]["html"]  # the outcome is best effort
     await client.post(URL, json=FORM)  # a page without the calendar
     assert "email times within one school day" in sent[1]["html"]
+    await client.post(URL, json={**FORM, "next_step": "send_times", "edited": True})
+    assert "email support@ with times" in sent[2]["html"]
 
 
 async def test_edited_lead_says_it_replaces_the_last(client: AsyncClient, sent: list[dict[str, Any]]) -> None:
@@ -174,8 +177,8 @@ WHO = {k: FORM[k] for k in ("school_name", "contact_name", "contact_email")}
 
 @pytest.mark.parametrize("outcome,subject,line", [
     ("booked", "Demo booked", "They booked a demo for Tuesday, December 1, 3:45 PM ET."),
-    ("wants_other_times", "Send times", "None of the calendar's times worked for them."),
-    ("calendar_failed", "Calendar didn't load, send times", "The calendar didn't load for them."),
+    ("wants_other_times", "Wants other times", "None of the calendar's times worked for them."),
+    ("calendar_failed", "Calendar didn't load", "The calendar didn't load for them."),
 ])
 async def test_outcome_tells_the_team_what_to_do(
     client: AsyncClient, sent: list[dict[str, Any]], outcome: str, subject: str, line: str,

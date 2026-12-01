@@ -1446,7 +1446,8 @@
             "default": "email",
             "enum": [
               "calendar",
-              "email"
+              "email",
+              "send_times"
             ],
             "title": "Next Step",
             "type": "string"

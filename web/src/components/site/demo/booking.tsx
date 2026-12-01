@@ -77,6 +77,7 @@ export function DemoBooking({ link }: { link: CalLink }) {
   useEffect(() => {
     try {
       if (step.lead) sessionStorage.setItem(SAVED, JSON.stringify(step));
+      else sessionStorage.removeItem(SAVED);
     } catch {
       // Private mode or storage full: a reload just starts over.
     }
@@ -92,17 +93,19 @@ export function DemoBooking({ link }: { link: CalLink }) {
     const back = step.back ?? "time";
     return (
       <DemoForm
+        // Remount on restore: the form reads `initial` only when it mounts.
+        key={restored ? "restored" : "live"}
         initial={step.lead}
         autoFocus={Boolean(step.lead) && !restored}
         submitLabel={back === "time" ? "Choose a time →" : "Save details"}
-        nextStep={back === "time" ? "calendar" : "email"}
+        nextStep={back === "time" ? "calendar" : "send_times"}
         onSent={(lead) => go({ at: back, lead })}
         steps={<Steps current={1} />}
         footnote={
           <>
             {back === "time"
               ? "Next you’ll pick a time on our calendar."
-              : "We’ll email you times at the address above."}{" "}
+              : "We’ll reply to the address above."}{" "}
             Rather write?{" "}
             <a href={`mailto:${DEMO_EMAIL}`} className={MAIL_LINK}>{DEMO_EMAIL}</a>
           </>
@@ -112,12 +115,14 @@ export function DemoBooking({ link }: { link: CalLink }) {
   }
   const edit = () => go({ at: "details", lead: step.lead, back: step.at === "booked" ? undefined : step.at });
   if (step.at === "other_times") {
-    return <EmailingTimes lead={step.lead} focus={focus} onCalendar={() => go({ at: "time", lead: step.lead })} onEdit={edit} />;
+    return <SendUsTimes lead={step.lead} focus={focus} onCalendar={() => go({ at: "time", lead: step.lead })} onEdit={edit} />;
   }
   if (step.at === "calendar_failed") {
-    return <EmailingTimes lead={step.lead} focus={restored ? "none" : "keep"} calendarFailed onEdit={edit} />;
+    return <SendUsTimes lead={step.lead} focus={restored ? "none" : "keep"} calendarFailed onEdit={edit} />;
   }
-  if (step.at === "booked") return <DemoBooked lead={step.lead} booked={step.booked} focus={focus} />;
+  if (step.at === "booked") {
+    return <DemoBooked lead={step.lead} booked={step.booked} focus={focus} onStartOver={() => go({ at: "details" })} />;
+  }
   const lead = step.lead;
   return (
     <PickATime
@@ -252,19 +257,24 @@ function PickATime({
         data-testid="cal-embed"
       />
       <p className="m-0 mt-4 text-sm leading-normal text-ink-soft">
-        Times shown are the next two weeks. For a date not shown, or later, email{" "}
-        <a href={`mailto:${DEMO_EMAIL}`} className={MAIL_LINK}>{DEMO_EMAIL}</a>.{" "}
-        None of these work?{" "}
-        <button type="button" onClick={() => onEmailInstead(false)} className={`${MAIL_LINK} bg-transparent p-0`}>
-          Email me some times instead
-        </button>
+        Times shown are the next two weeks. None of these work, or need a later date?{" "}
+        {/* Opens their mail app with the email to us written; the card
+            then shows the address to copy, in case no mail app opened. */}
+        <a href={timesMailto(lead, false)} onClick={() => onEmailInstead(false)} className={MAIL_LINK}>
+          Email us times that work
+        </a>
         . Your request already reached us.
       </p>
     </div>
   );
 }
 
-function DemoBooked({ lead, booked, focus }: { lead: ContactLead; booked: Booked; focus: Focus }) {
+function DemoBooked({ lead, booked, focus, onStartOver }: {
+  lead: ContactLead;
+  booked: Booked;
+  focus: Focus;
+  onStartOver: () => void;
+}) {
   const heading = useFocusOnShow(focus);
   const start = new Date(booked.start);
   const day = start.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
@@ -303,18 +313,42 @@ function DemoBooked({ lead, booked, focus }: { lead: ContactLead; booked: Booked
       </p>
       <p className="m-0 mt-3 text-sm leading-normal text-ink-soft">
         No invite in a few minutes? Check spam, or write to{" "}
-        <a href={`mailto:${DEMO_EMAIL}`} className={MAIL_LINK}>{DEMO_EMAIL}</a>.
+        <a href={`mailto:${DEMO_EMAIL}`} className={MAIL_LINK}>{DEMO_EMAIL}</a>.{" "}
+        Booking for someone else?{" "}
+        <button type="button" onClick={onStartOver} className={`${MAIL_LINK} bg-transparent p-0`}>Start over</button>
       </p>
     </div>
   );
 }
 
+/** An email to us, written for them: who they are, and a blank line for
+ *  the times that work. Whatever date they need, two weeks out or more. */
+export function timesMailto(lead: ContactLead, calendarFailed: boolean): string {
+  const subject = "Veradic demo: times that work for me";
+  const body = [
+    "Hi Veradic team,",
+    "",
+    calendarFailed
+      ? `I'd like to book a ${DEMO_MINUTES}-minute demo, but the calendar didn't load for me.`
+      : `I'd like to book a ${DEMO_MINUTES}-minute demo, but none of the calendar's times work for me.`,
+    "",
+    `Name: ${lead.contact_name}`,
+    `School or district: ${lead.school_name}`,
+    `Email: ${lead.contact_email}`,
+    "",
+    "Times that work for me (with time zone): ",
+  ].join("\n");
+  return `mailto:${DEMO_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 /**
- * They'll get times by email: either they asked (none of the calendar's
- * times worked) or the calendar didn't load. Either way their request is
- * in, so say whose inbox, by when, and how to ask for a date further out.
+ * The calendar won't do: none of its times work (they chose to email us,
+ * and their mail app should have opened) or it didn't load. Either way
+ * their request is in; they send us times, and we confirm by email. The
+ * address and a Copy button cover a browser with no mail app (Gmail on
+ * the web).
  */
-function EmailingTimes({
+function SendUsTimes({
   lead,
   focus,
   calendarFailed = false,
@@ -328,24 +362,56 @@ function EmailingTimes({
   onEdit: () => void;
 }) {
   const heading = useFocusOnShow(focus);
+  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const first = lead.contact_name.split(/\s+/)[0];
   const link = `${MAIL_LINK} bg-transparent p-0`;
+  const mailto = timesMailto(lead, calendarFailed);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(DEMO_EMAIL);
+      setCopied("yes");
+    } catch {
+      setCopied("no");
+    }
+  }
+
   return (
     <div role="status" className={CARD}>
       <h2 ref={heading} tabIndex={-1} className="m-0 text-[28px] font-black leading-[1.1] tracking-[-0.02em] outline-none">
-        {calendarFailed ? "The calendar didn’t load." : `We’ll email you times, ${first}.`}
+        {calendarFailed ? "The calendar didn’t load." : `Send us times that work, ${first}.`}
       </h2>
       <p className="m-0 mt-3 text-lg leading-relaxed text-ink-soft">
-        {calendarFailed && <>Your request still reached us, {first}. </>}
-        Within one school day, we&rsquo;ll email <b className="text-ink">{lead.contact_email}</b> a few times for
-        your {DEMO_MINUTES}-minute demo, after school included. Reply with the one that suits you.
+        {calendarFailed ? (
+          <>Your request still reached us, {first}. Email us a few times that work for you, any date, and we&rsquo;ll reply to </>
+        ) : (
+          <>Your email app should have opened with a message to us. Add a few times that work for you, any date, and send it. We&rsquo;ll reply to </>
+        )}
+        <b className="text-ink">{lead.contact_email}</b> to confirm your {DEMO_MINUTES}-minute demo.
       </p>
-      <p className="m-0 mt-4 text-sm leading-normal text-ink-soft">
-        Need a date more than two weeks out? Email{" "}
-        <a href={`mailto:${DEMO_EMAIL}?subject=${encodeURIComponent("Demo date")}`} className={MAIL_LINK}>{DEMO_EMAIL}</a>{" "}
-        and say when.
+      <a
+        href={mailto}
+        className="mt-5 inline-flex items-center gap-2 rounded-[6px] bg-veradic px-[18px] py-3 text-[15px] font-extrabold text-white transition-colors hover:bg-veradic-dark"
+      >
+        {calendarFailed ? "Email us your times" : "Open the email again"}
+      </a>
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-ink-soft">
+        <span>
+          {calendarFailed ? "No email app?" : "Didn’t open?"} Email <b className="text-ink">{DEMO_EMAIL}</b>
+        </span>
+        <button
+          type="button"
+          onClick={copy}
+          className="rounded-[6px] border-[1.5px] border-ink bg-white px-3 py-1 text-sm font-extrabold text-ink transition-colors hover:bg-ink hover:text-white"
+        >
+          {copied === "yes" ? "Copied" : "Copy address"}
+        </button>
+      </div>
+      <p aria-live="polite" className="m-0 mt-1 min-h-[1.25em] text-sm text-ink-soft">
+        {copied === "yes" && "The address is on your clipboard."}
+        {copied === "no" && "Couldn’t copy here. Select the address and copy it by hand."}
       </p>
-      <p className="m-0 mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+      <p className="m-0 mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
         {onCalendar && (
           <button type="button" onClick={onCalendar} className={link}>Back to the calendar</button>
         )}

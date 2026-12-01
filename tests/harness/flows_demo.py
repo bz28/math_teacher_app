@@ -15,8 +15,9 @@ so nothing reaches Cal.com and nothing is booked."""
 from __future__ import annotations
 
 import json
+from urllib.parse import unquote
 
-from playwright.async_api import Page, Route
+from playwright.async_api import Locator, Page, Route
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from tests.harness.browser import HarnessBrowser
@@ -222,6 +223,13 @@ async def _book_a_slot(page: Page) -> list[str]:
         text = await card.inner_text()
         if _LEAD["email"] not in text or "invite" not in text:
             issues.append(f"the booked card doesn't say the invite goes to their email: {text!r}")
+        await page.reload(wait_until="networkidle")
+        if not await card.count():
+            issues.append("a reload after booking lost the booked card")
+        else:
+            await card.get_by_role("button", name="Start over").click()
+            if await page.input_value("#your-name") != "":
+                issues.append("Start over after a booking didn't give an empty form")
     return issues
 
 
@@ -256,9 +264,14 @@ async def demo_embed_blocked_flow(
             await card.wait_for(timeout=_TIMEOUT_MS + 10_000)
         except PlaywrightTimeoutError:
             return FlowResult(name, title, False, ["a blocked Cal.com embed never said the calendar didn't load"])
-        if _LEAD["email"] not in await card.inner_text():
-            issues.append("the fallback card doesn't name the email we'll write to")
+        text = await card.inner_text()
+        if _LEAD["email"] not in text:
+            issues.append("the fallback card doesn't name their email")
         if calendar:
+            mail = await card.get_by_role("link", name="Email us your times").get_attribute("href") or ""
+            issues += _times_mail_issues(mail, "calendar didn't load")
+            if "support@veradicai.com" not in text or not await card.get_by_role("button", name="Copy address").count():
+                issues.append("the calendar-failed card has no address to copy")
             await _settle(page)
             if [o.get("outcome") for o in outcomes] != ["calendar_failed"]:
                 issues.append(f"the team wasn't told the calendar failed to load: {outcomes}")
@@ -317,21 +330,47 @@ async def demo_other_times_flow(
     return FlowResult(name, title, not issues, issues)
 
 
+def _times_mail_issues(href: str, where: str) -> list[str]:
+    """The email to us is written for them: our address, the subject, who
+    they are, and a blank line for their times."""
+    body = unquote(href)
+    want = ("mailto:support@veradicai.com", "Veradic demo: times that work for me", _LEAD["name"],
+            _LEAD["school"], "Times that work for me (with time zone):")
+    missing = [w for w in want if w not in body]
+    return [f"{where}: the email to us is missing {missing}: {href!r}"] if missing else []
+
+
+async def _copy_issues(page: Page, card: Locator) -> list[str]:
+    """The fallback for a browser with no mail app: copy our address."""
+    await page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    await card.get_by_role("button", name="Copy address").click()
+    try:
+        await card.get_by_text("The address is on your clipboard.").wait_for(timeout=_TIMEOUT_MS)
+    except PlaywrightTimeoutError:
+        return ["Copy address didn't say it copied"]
+    got = await page.evaluate("() => navigator.clipboard.readText()")
+    return [] if got == "support@veradicai.com" else [f"Copy address copied {got!r}"]
+
+
 async def _other_times(page: Page, leads: list[dict], outcomes: list[dict]) -> list[str]:
     issues: list[str] = []
     pick = page.get_by_role("heading", name="Pick a time")
-    await page.get_by_role("button", name="Email me some times instead").click()
-    card = page.get_by_role("status").filter(has_text="We’ll email you times, Dana")
+    ask = page.get_by_role("link", name="Email us times that work")
+    issues += _times_mail_issues(await ask.get_attribute("href") or "", "under the calendar")
+    await ask.click()
+    card = page.get_by_role("status").filter(has_text="Send us times that work, Dana")
     try:
         await card.wait_for(timeout=_TIMEOUT_MS)
     except PlaywrightTimeoutError:
         return issues + ["asking for other times showed no card of its own"]
     text = await card.inner_text()
-    if _LEAD["email"] not in text or "one school day" not in text:
-        issues.append(f"the other-times card doesn't say whose inbox and by when: {text!r}")
-    later = await card.get_by_role("link", name="support@veradicai.com").get_attribute("href") or ""
-    if "more than two weeks" not in text or not later.startswith("mailto:support@veradicai.com"):
-        issues.append("the other-times card has no direct email for a date beyond two weeks")
+    if _LEAD["email"] not in text or "support@veradicai.com" not in text:
+        issues.append(f"the other-times card doesn't name our address and their inbox: {text!r}")
+    if "we’ll email" in text.lower():
+        issues.append("the other-times card still promises we'll email them times")
+    again = await card.get_by_role("link", name="Open the email again").get_attribute("href") or ""
+    issues += _times_mail_issues(again, "Open the email again")
+    issues += await _copy_issues(page, card)
     await _settle(page)
     if [o.get("outcome") for o in outcomes] != ["wants_other_times"]:
         issues.append(f"the team wasn't told they want other times: {outcomes}")
@@ -355,4 +394,15 @@ async def _other_times(page: Page, leads: list[dict], outcomes: list[dict]) -> l
     cfg = await page.evaluate("() => window.__calInline && window.__calInline.config")
     if not cfg or cfg.get("email") != "dana.okafor@example.org":
         issues.append(f"the calendar kept the old email after an edit: {cfg!r}")
+
+    # A reload while editing keeps what they typed, so nothing goes out twice.
+    await page.get_by_role("button", name="Edit details").click()
+    await page.reload(wait_until="networkidle")
+    if await page.input_value("#work-email") != "dana.okafor@example.org":
+        issues.append("a reload while editing emptied the form")
+    await page.click('button[type="submit"]')
+    await pick.wait_for(timeout=_TIMEOUT_MS)
+    await _settle(page)
+    if len(leads) != 2:
+        issues.append(f"resending unchanged details after a reload emailed the team again: {len(leads)} leads")
     return issues

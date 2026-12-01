@@ -42,10 +42,11 @@ class ContactFormRequest(BaseModel):
     role: ContactRole
     # "What are you teaching next?" — the chapter the demo runs on.
     topic: str | None = Field(default=None, max_length=300)
-    # What the visitor sees next: Cal.com's calendar on the page, or our
-    # promise to email them times. Defaulted so a page cached from before
+    # What the visitor sees next: Cal.com's calendar on the page, our
+    # promise to email them times (no calendar), or our ask that they email
+    # us times (edited from the calendar's "other times" ends). Defaulted so a page cached from before
     # this field still sends a lead (web and API deploy separately).
-    next_step: Literal["calendar", "email"] = "email"
+    next_step: Literal["calendar", "email", "send_times"] = "email"
     # They came back from the calendar and changed their details: this
     # lead replaces the one before it.
     edited: bool = False
@@ -54,10 +55,11 @@ class ContactFormRequest(BaseModel):
 _NEXT_STEP_LINES = {
     "calendar": (
         "They went on to pick a time on the calendar. A second email follows if they book, "
-        "ask for other times, or the calendar doesn't load. If none follows, they left "
-        "without booking: email them."
+        "ask for other times, or the calendar doesn't load. If none follows, check Cal.com "
+        "for their booking; if there isn't one, they left without booking: email them."
     ),
     "email": "We told them we'd email times within one school day: send them some.",
+    "send_times": "We asked them to email support@ with times that work: watch for it and reply to confirm.",
 }
 
 
@@ -127,8 +129,8 @@ class LeadOutcomeRequest(BaseModel):
 def _outcome_subject(body: LeadOutcomeRequest) -> str:
     return {
         "booked": "Demo booked",
-        "wants_other_times": "Send times",
-        "calendar_failed": "Calendar didn't load, send times",
+        "wants_other_times": "Wants other times",
+        "calendar_failed": "Calendar didn't load",
     }[body.outcome] + f": {body.school_name}"
 
 
@@ -141,12 +143,13 @@ def _outcome_line(body: LeadOutcomeRequest) -> str:
         return f"They booked a demo for {when}. Cal.com sent the invite."
     if body.outcome == "wants_other_times":
         return (
-            "None of the calendar's times worked for them. We told them we'd email them "
-            "a few times within one school day: send them some."
+            "None of the calendar's times worked for them. Their email app opened with a "
+            "message to support@ for them to add times that work: watch for it and reply to confirm. "
+            "If it doesn't come, email them."
         )
     return (
-        "The calendar didn't load for them. We told them we'd email them a few times "
-        "within one school day: send them some."
+        "The calendar didn't load for them. We asked them to email support@ with times "
+        "that work: watch for it and reply to confirm. If it doesn't come, email them."
     )
 
 
@@ -158,7 +161,8 @@ def _outcome_html(body: LeadOutcomeRequest) -> str:
         f"<li><strong>Contact:</strong> {html.escape(body.contact_name)}</li>"
         f"<li><strong>Email:</strong> {html.escape(body.contact_email)}</li>"
         f"</ul>"
-        f"<p>Their details came in the lead email just before this one.</p>"
+        f"<p>Their details came in the lead email just before this one. This comes from "
+        f"their browser, so check Cal.com for the booking itself.</p>"
     )
 
 

@@ -3781,6 +3781,8 @@ export const contact = {
   reportOutcome(data: LeadOutcome) {
     return apiFetch<{ status: string }>("/contact/lead/outcome", {
       method: "POST",
+      // A booking is often the last thing they do before closing the tab.
+      keepalive: true,
       body: JSON.stringify(data),
     });
   },

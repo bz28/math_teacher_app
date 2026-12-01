@@ -4846,7 +4846,7 @@ export interface components {
              * @default email
              * @enum {string}
              */
-            next_step: "calendar" | "email";
+            next_step: "calendar" | "email" | "send_times";
             /**
              * Role
              * @enum {string}
