@@ -143,9 +143,9 @@ def _outcome_line(body: LeadOutcomeRequest) -> str:
         return f"They booked a demo for {when}. Cal.com sent the invite."
     if body.outcome == "wants_other_times":
         return (
-            "None of the calendar's times worked for them. Their email app opened with a "
-            "message to support@ for them to add times that work: watch for it and reply to confirm. "
-            "If it doesn't come, email them."
+            "None of the calendar's times worked for them, and they clicked the link to email "
+            "support@ with times that work: watch for it and reply to confirm. If it doesn't "
+            "come, email them."
         )
     return (
         "The calendar didn't load for them. We asked them to email support@ with times "

@@ -177,7 +177,7 @@ WHO = {k: FORM[k] for k in ("school_name", "contact_name", "contact_email")}
 
 @pytest.mark.parametrize("outcome,subject,line", [
     ("booked", "Demo booked", "They booked a demo for Tuesday, December 1, 3:45 PM ET."),
-    ("wants_other_times", "Wants other times", "None of the calendar's times worked for them."),
+    ("wants_other_times", "Wants other times", "they clicked the link to email support@"),
     ("calendar_failed", "Calendar didn't load", "The calendar didn't load for them."),
 ])
 async def test_outcome_tells_the_team_what_to_do(

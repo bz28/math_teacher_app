@@ -219,7 +219,7 @@ async def _book_a_slot(page: Page) -> list[str]:
     except PlaywrightTimeoutError:
         issues.append("Cal.com's booking event never showed our confirmation")
     else:
-        card = page.get_by_role("status").filter(has_text="Demo booked")
+        card = page.get_by_test_id("demo-card").filter(has_text="Demo booked")
         text = await card.inner_text()
         if _LEAD["email"] not in text or "invite" not in text:
             issues.append(f"the booked card doesn't say the invite goes to their email: {text!r}")
@@ -251,7 +251,7 @@ async def demo_embed_blocked_flow(
         await _fill(page)
         await page.click('button[type="submit"]')
         pick = page.get_by_role("heading", name="Pick a time")
-        failed = page.get_by_role("status").filter(has_text="The calendar didn’t load")
+        failed = page.get_by_test_id("demo-card").filter(has_text="The calendar didn’t load")
         sent = page.get_by_role("status").filter(has_text="Got it, Dana")
         try:
             await pick.or_(sent).first.wait_for(timeout=_TIMEOUT_MS)
@@ -259,6 +259,9 @@ async def demo_embed_blocked_flow(
             return FlowResult(name, title, False, ["a sent lead showed neither the calendar nor the sent card"])
         calendar = bool(await pick.count())
         card = failed if calendar else sent
+        if calendar:
+            # They've moved on down the page; the swap must not pull focus back.
+            await page.get_by_role("link", name="Read the Trust page").focus()
         try:
             # The fallback waits 8 s for the embed; allow for it.
             await card.wait_for(timeout=_TIMEOUT_MS + 10_000)
@@ -272,6 +275,9 @@ async def demo_embed_blocked_flow(
             issues += _times_mail_issues(mail, "calendar didn't load")
             if "support@veradicai.com" not in text or not await card.get_by_role("button", name="Copy address").count():
                 issues.append("the calendar-failed card has no address to copy")
+            if await page.evaluate("() => document.activeElement && document.activeElement.textContent") \
+                    != "Read the Trust page →":
+                issues.append("the calendar-failed swap took focus from where they'd moved on to")
             await _settle(page)
             if [o.get("outcome") for o in outcomes] != ["calendar_failed"]:
                 issues.append(f"the team wasn't told the calendar failed to load: {outcomes}")
@@ -358,7 +364,7 @@ async def _other_times(page: Page, leads: list[dict], outcomes: list[dict]) -> l
     ask = page.get_by_role("link", name="Email us times that work")
     issues += _times_mail_issues(await ask.get_attribute("href") or "", "under the calendar")
     await ask.click()
-    card = page.get_by_role("status").filter(has_text="Send us times that work, Dana")
+    card = page.get_by_test_id("demo-card").filter(has_text="Send us times that work, Dana")
     try:
         await card.wait_for(timeout=_TIMEOUT_MS)
     except PlaywrightTimeoutError:
@@ -374,6 +380,14 @@ async def _other_times(page: Page, leads: list[dict], outcomes: list[dict]) -> l
     await _settle(page)
     if [o.get("outcome") for o in outcomes] != ["wants_other_times"]:
         issues.append(f"the team wasn't told they want other times: {outcomes}")
+
+    # Back from editing, no mail app just opened: the card mustn't say one did.
+    await card.get_by_role("button", name="Wrong email? Edit your details").click()
+    await page.click('button[type="submit"]')  # nothing changed
+    await card.wait_for(timeout=_TIMEOUT_MS)
+    if "should have opened" in await card.inner_text() or not await card.get_by_role(
+            "link", name="Email us your times").count():
+        issues.append("after editing, the other-times card still says their email app just opened")
 
     await card.get_by_role("button", name="Back to the calendar").click()
     await page.get_by_role("button", name="Edit details").click()

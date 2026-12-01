@@ -22,7 +22,9 @@ type Step =
   // back: where "Edit details" came from, and goes back to once sent.
   | { at: "details"; lead?: ContactLead; back?: After }
   | { at: "time"; lead: ContactLead }
-  | { at: "other_times"; lead: ContactLead }
+  // opened: reached by clicking the email link, so their mail app should
+  // have just opened (not after a reload or an edit).
+  | { at: "other_times"; lead: ContactLead; opened?: boolean }
   // The calendar didn't draw in time; we swapped on our own, maybe while
   // they read further down, so the card must not pull the page back up.
   | { at: "calendar_failed"; lead: ContactLead }
@@ -115,7 +117,15 @@ export function DemoBooking({ link }: { link: CalLink }) {
   }
   const edit = () => go({ at: "details", lead: step.lead, back: step.at === "booked" ? undefined : step.at });
   if (step.at === "other_times") {
-    return <SendUsTimes lead={step.lead} focus={focus} onCalendar={() => go({ at: "time", lead: step.lead })} onEdit={edit} />;
+    return (
+      <SendUsTimes
+        lead={step.lead}
+        focus={focus}
+        justOpened={Boolean(step.opened) && !restored}
+        onCalendar={() => go({ at: "time", lead: step.lead })}
+        onEdit={edit}
+      />
+    );
   }
   if (step.at === "calendar_failed") {
     return <SendUsTimes lead={step.lead} focus={restored ? "none" : "keep"} calendarFailed onEdit={edit} />;
@@ -135,22 +145,25 @@ export function DemoBooking({ link }: { link: CalLink }) {
       }}
       onEmailInstead={(auto) => {
         report(lead, auto ? "calendar_failed" : "wants_other_times");
-        go({ at: auto ? "calendar_failed" : "other_times", lead });
+        go(auto ? { at: "calendar_failed", lead } : { at: "other_times", lead, opened: true });
       }}
       onEdit={edit}
     />
   );
 }
 
-/** How a new card takes focus: "scroll" brings it into view, "keep" leaves
- *  the page where it is (a swap they didn't ask for), "none" doesn't move
- *  focus at all (restored on reload). */
+/** How a new card takes focus: "scroll" brings it into view; "keep" is a
+ *  swap they didn't ask for, so it leaves the page where it is and takes
+ *  focus only if focus was lost with the old card (not if they've moved on
+ *  down the page); "none" doesn't move focus at all (restored on reload). */
 type Focus = "scroll" | "keep" | "none";
 
 function useFocusOnShow(focus: Focus) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (focus !== "none") ref.current?.focus({ preventScroll: focus === "keep" });
+    if (focus === "none") return;
+    if (focus === "keep" && document.activeElement && document.activeElement !== document.body) return;
+    ref.current?.focus({ preventScroll: focus === "keep" });
   }, [focus]);
   return ref;
 }
@@ -286,8 +299,9 @@ function DemoBooked({ lead, booked, focus, onStartOver }: {
   const row = "flex items-center gap-3 text-[17px]";
   const icon = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, className: "h-5 w-5 flex-none text-veradic" } as const;
   return (
-    <div role="status" className={CARD}>
-      <div className="flex items-center gap-3">
+    <div data-testid="demo-card" className={CARD}>
+      {/* The live region is just the news, not the card's buttons and links. */}
+      <div role="status" className="flex items-center gap-3">
         <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#EAF5EE] font-extrabold text-veradic-dark">✓</span>
         <h2 ref={heading} tabIndex={-1} className="m-0 text-[28px] font-black leading-[1.1] tracking-[-0.02em] outline-none">
           Demo booked
@@ -352,12 +366,15 @@ function SendUsTimes({
   lead,
   focus,
   calendarFailed = false,
+  justOpened = false,
   onCalendar,
   onEdit,
 }: {
   lead: ContactLead;
   focus: Focus;
   calendarFailed?: boolean;
+  /** They just clicked the email link, so their mail app should be open. */
+  justOpened?: boolean;
   onCalendar?: () => void;
   onEdit: () => void;
 }) {
@@ -377,27 +394,31 @@ function SendUsTimes({
   }
 
   return (
-    <div role="status" className={CARD}>
-      <h2 ref={heading} tabIndex={-1} className="m-0 text-[28px] font-black leading-[1.1] tracking-[-0.02em] outline-none">
-        {calendarFailed ? "The calendar didn’t load." : `Send us times that work, ${first}.`}
-      </h2>
-      <p className="m-0 mt-3 text-lg leading-relaxed text-ink-soft">
-        {calendarFailed ? (
-          <>Your request still reached us, {first}. Email us a few times that work for you, any date, and we&rsquo;ll reply to </>
-        ) : (
-          <>Your email app should have opened with a message to us. Add a few times that work for you, any date, and send it. We&rsquo;ll reply to </>
-        )}
-        <b className="text-ink">{lead.contact_email}</b> to confirm your {DEMO_MINUTES}-minute demo.
-      </p>
+    <div data-testid="demo-card" className={CARD}>
+      {/* The live region is just the news, not the card's buttons and links. */}
+      <div role="status">
+        <h2 ref={heading} tabIndex={-1} className="m-0 text-[28px] font-black leading-[1.1] tracking-[-0.02em] outline-none">
+          {calendarFailed ? "The calendar didn’t load." : `Send us times that work, ${first}.`}
+        </h2>
+        <p className="m-0 mt-3 text-lg leading-relaxed text-ink-soft">
+          {calendarFailed && <>Your request still reached us, {first}. </>}
+          {justOpened ? (
+            <>Your email app should have opened with a message to us. Add a few times that work for you, any date, and send it. We&rsquo;ll reply to </>
+          ) : (
+            <>Email us a few times that work for you, any date, and we&rsquo;ll reply to </>
+          )}
+          <b className="text-ink">{lead.contact_email}</b> to confirm your {DEMO_MINUTES}-minute demo.
+        </p>
+      </div>
       <a
         href={mailto}
         className="mt-5 inline-flex items-center gap-2 rounded-[6px] bg-veradic px-[18px] py-3 text-[15px] font-extrabold text-white transition-colors hover:bg-veradic-dark"
       >
-        {calendarFailed ? "Email us your times" : "Open the email again"}
+        {justOpened ? "Open the email again" : "Email us your times"}
       </a>
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-ink-soft">
         <span>
-          {calendarFailed ? "No email app?" : "Didn’t open?"} Email <b className="text-ink">{DEMO_EMAIL}</b>
+          {justOpened ? "Didn’t open?" : "No email app?"} Email <b className="text-ink">{DEMO_EMAIL}</b>
         </span>
         <button
           type="button"
