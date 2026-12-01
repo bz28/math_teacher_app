@@ -34,6 +34,7 @@ from api.models.question_bank import QuestionBankGenerationJob, QuestionBankItem
 from api.models.unit import Unit
 from api.models.user import User
 from api.services.bank import approved_practice_items
+from tests.generation_helpers import solver_for
 
 _PATH = (
     Path(__file__).resolve().parent.parent
@@ -242,8 +243,7 @@ async def _generate(kind: str) -> tuple[dict[str, Any], AsyncMock, list[Question
     distractors = AsyncMock(return_value=["$m = 3$", "$m = -2$", "$m = 1$"])
     with (
         patch("api.core.question_bank_jobs.generate_questions", gen),
-        patch("api.core.question_bank_jobs.generate_solutions",
-              AsyncMock(return_value=[dict(x) for x in _SOLUTIONS])),
+        patch("api.core.question_bank_jobs.generate_solutions", solver_for(_QUESTIONS, _SOLUTIONS)),
         patch("api.core.question_bank_jobs.generate_distractors", distractors),
     ):
         async with get_session_factory()() as s:

@@ -635,47 +635,41 @@ def _has_card(q: dict[str, Any]) -> bool:
     return q.get("card") is not None or bool(q.get("card_refused"))
 
 
-async def _draw_figures(
-    questions: list[dict[str, Any]], *, user_id: str | None, generation_job_id: str | None,
-) -> None:
-    """Render each question's figure in place. A problem the AI wrote a
+async def _draw_figure(q: dict[str, Any], *, user_id: str | None, generation_job_id: str | None) -> None:
+    """Render one question's figure in place. A problem the AI wrote a
     figure for is checked against its fact card (no readings of its words):
     one redraw on the checker's errors, then one fresh drawing from the
     card. A figure without a card can't be checked, so it is dropped. A spec
     that fails is dropped, so a question only ever carries a figure the
     student will actually see — and the solver is only shown that."""
-
-    async def draw(q: dict[str, Any]) -> None:
-        card = q.get("card")
-        if not _has_card(q):
-            # No card: the student's own drawing (the AI's flag, or the words:
-            # "graph y = …", "construct …") is never drawn for them, and the
-            # problem doesn't want a figure.
-            _drop_unwanted_figure(q, generation_job_id, teacher_draws=combine_requires_drawing(
-                q.get("text") or "", q.get("requires_drawing")))
-        # The AI's own choice, kept after a failed check drops the spec.
-        q["figure_wanted"] = bool(q.get("figure_spec")) or _has_card(q)
-        if card is None and q.get("figure_spec"):
-            # No card, or a refused one: nothing to hold the figure to (an
-            # AI-written problem's words are never read back), so no figure.
-            logger.warning("Job %s: a figure came without a fact card it can be checked against: %.80s",
-                           generation_job_id, q.get("text"))
-            q["figure_spec"] = None
-        if card is None:
-            # Every figure without a card was dropped above: none is shown.
-            q["figure_spec"] = q["figure_svg"] = q["figure_facts"] = None
-            return
-        spec, svg, issues, _ = await _resolve_figure_with_retry(
-            q.get("figure_spec"), q.get("text") or "", mode=LLMMode.GENERATE_QUESTIONS,
-            user_id=user_id, generation_job_id=generation_job_id, facts=card, fresh=True,
-        )
-        q["figure_spec"], q["figure_svg"] = spec, svg
-        q["figure_facts"] = card.model_dump() if svg else None
-        if issues:
-            logger.warning("Job %s: no checked figure for a fact-card problem (%s): %.80s",
-                           generation_job_id, "; ".join(issues), q.get("text"))
-
-    await asyncio.gather(*(draw(q) for q in questions))
+    card = q.get("card")
+    if not _has_card(q):
+        # No card: the student's own drawing (the AI's flag, or the words:
+        # "graph y = …", "construct …") is never drawn for them, and the
+        # problem doesn't want a figure.
+        _drop_unwanted_figure(q, generation_job_id, teacher_draws=combine_requires_drawing(
+            q.get("text") or "", q.get("requires_drawing")))
+    # The AI's own choice, kept after a failed check drops the spec.
+    q["figure_wanted"] = bool(q.get("figure_spec")) or _has_card(q)
+    if card is None and q.get("figure_spec"):
+        # No card, or a refused one: nothing to hold the figure to (an
+        # AI-written problem's words are never read back), so no figure.
+        logger.warning("Job %s: a figure came without a fact card it can be checked against: %.80s",
+                       generation_job_id, q.get("text"))
+        q["figure_spec"] = None
+    if card is None:
+        # Every figure without a card was dropped above: none is shown.
+        q["figure_spec"] = q["figure_svg"] = q["figure_facts"] = None
+        return
+    spec, svg, issues, _ = await _resolve_figure_with_retry(
+        q.get("figure_spec"), q.get("text") or "", mode=LLMMode.GENERATE_QUESTIONS,
+        user_id=user_id, generation_job_id=generation_job_id, facts=card, fresh=True,
+    )
+    q["figure_spec"], q["figure_svg"] = spec, svg
+    q["figure_facts"] = card.model_dump() if svg else None
+    if issues:
+        logger.warning("Job %s: no checked figure for a fact-card problem (%s): %.80s",
+                       generation_job_id, "; ".join(issues), q.get("text"))
 
 
 def _drop_unwanted_figure(q: dict[str, Any], job_id: str | None = None, *, teacher_draws: bool | None = None) -> None:

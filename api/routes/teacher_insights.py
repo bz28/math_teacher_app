@@ -58,11 +58,12 @@ from api.services.bank import hydrate_assignment_content
 router = APIRouter()
 
 # Generation jobs run as in-process tasks that a restart loses, leaving
-# the row queued or running for good. A job only touches its row when it
-# starts, saves and finishes, and its three LLM stages can each retry for
-# ~4.6 minutes, so a healthy job can sit untouched ~14 minutes. Past 30
-# it's treated as failed — otherwise its problem would read "writing"
-# forever and never be offered again.
+# the row queued or running for good. A job touches its row when it
+# starts, at each problem it saves, and when it finishes; between saves a
+# problem's figure (a redraw, then a fresh drawing, each up to 2 × 240 s)
+# and solve can leave it untouched for ~15 minutes. Past 30 it's treated
+# as failed — otherwise its problem would read "writing" forever and never
+# be offered again.
 _WRITING_STALE_AFTER = timedelta(minutes=30)
 
 

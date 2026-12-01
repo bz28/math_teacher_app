@@ -22,6 +22,7 @@ import api.core.question_bank_jobs as qbj
 from api.core import assignment_generation
 from api.core.geometry.fact_card import card_text, read_card
 from api.core.geometry.facts import FigureFacts
+from tests.generation_helpers import solve_set, written_set
 
 
 def F(kind: str, items: list[str], **kw: Any) -> dict[str, Any]:  # noqa: N802 - a fact
@@ -76,7 +77,7 @@ async def _generate(
         patch.object(qbg, "redraw_figure", mocks["redraw"]),
         patch.object(qbg, "draw_figure", mocks["fresh"]),
     ):
-        out = await qbj.generate_checked_problems(REQUEST, count=len(batches[0]))
+        out = await written_set(REQUEST, count=len(batches[0]))
     return out, mocks
 
 
@@ -195,8 +196,7 @@ async def test_after_solving_the_card_still_checks_the_figure() -> None:
     """The stored card (a dict) is what the answer check runs against."""
     out, _ = await _generate([[_written(MEDIAN, MEDIAN_FIGURE), PLAIN]])
     solved = [{"question_text": q["text"], "steps": [], "final_answer": "1"} for q in out]
-    with patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)):
-        kept, _ = await qbj.solve_checked_problems(out, subject="math", user_id="u", job_id="j")
+    kept, _, _ = await solve_set(out, solved)
     assert kept[0]["figure_svg"] and kept[0]["figure_facts"]["source"] == "author"
 
 
@@ -533,21 +533,19 @@ async def test_a_problem_with_no_figure_whose_answer_names_unseen_angles_is_left
     naming = {**NAMING, "figure_spec": None, "figure_svg": None}
     solved = [{"question_text": plain["text"], "steps": [], "final_answer": "1"},
               {"question_text": naming["text"], "steps": [], "final_answer": r"$\angle 4$ and $\angle 6$"}]
-    with patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)):
-        kept, _ = await qbj.solve_checked_problems([plain, naming], subject="math", user_id="u", job_id="j")
+    kept, _, _ = await solve_set([plain, naming], solved)
     assert [q["text"] for q in kept] == [plain["text"]]
 
 
 @pytest.mark.asyncio
-async def test_a_set_left_out_for_unseen_angles_says_so_to_the_teacher() -> None:
-    """#1003 review round 1: the message said every figure gave away its answer."""
+async def test_a_problem_left_out_for_unseen_angles_says_why() -> None:
+    """#1003 review round 1: the message said every figure gave away its
+    answer. The job's message for a set where none is kept is in
+    test_generation_saves_each_problem."""
     naming = {**NAMING, "figure_spec": None, "figure_svg": None}
     solved = [{"question_text": naming["text"], "steps": [], "final_answer": r"$\angle 4$ and $\angle 6$"}]
-    with patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)), \
-            pytest.raises(qbj.TeacherFacingGenerationError) as err:
-        await qbj.solve_checked_problems([naming], subject="math", user_id="u", job_id="j")
-    assert "couldn't be answered as written" in str(err.value)
-    assert "each figure gave away" not in str(err.value)
+    kept, _, lost = await solve_set([naming], solved)
+    assert kept == [] and lost == ["the answer names angles the problem doesn't show: ∠4, ∠6"]
 
 
 def test_an_angle_pair_off_its_parallels_is_not_redrawn() -> None:

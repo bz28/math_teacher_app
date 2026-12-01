@@ -10,7 +10,8 @@ solves them, and saves them as pending bank items on the job's homework.
 import asyncio
 import logging
 import uuid
-from dataclasses import dataclass
+from collections.abc import Callable, Coroutine
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
@@ -50,10 +51,6 @@ logger = logging.getLogger(__name__)
 # Track in-flight tasks so they aren't garbage-collected mid-flight.
 _inflight_jobs: set[asyncio.Task[None]] = set()
 
-# Commit every N persisted questions during bulk generation so the
-# frontend polling banner ticks visibly without N+1 transactions.
-_PROGRESS_BATCH = 5
-
 
 def schedule_generation_job(job_id: uuid.UUID) -> None:
     """Schedule a generation job to run as a fire-and-forget task.
@@ -89,6 +86,10 @@ async def _run_job(job_id: uuid.UUID) -> None:
             await _run_generation(db, job)
         except Exception as e:
             logger.exception("Generation job %s failed", job_id)
+            # A failed save leaves the session needing a rollback; the
+            # problems saved before it stay (each was committed on its own).
+            await db.rollback()
+            await db.refresh(job)
             job.status = "failed"
             # error_message is rendered to the teacher verbatim. Only our
             # own copy is written for her — a provider error reads
@@ -98,12 +99,24 @@ async def _run_job(job_id: uuid.UUID) -> None:
             job.error_message = (
                 str(e)[:1000]
                 if isinstance(e, TeacherFacingGenerationError)
-                else "Generation failed before any questions came back. "
-                     "Try again — if it keeps failing on the same files, "
-                     "try fewer or smaller ones."
+                else _failed_message(job.produced_count)
             )
             job.updated_at = datetime.now(UTC)
             await db.commit()
+
+
+def _failed_message(saved: int) -> str:
+    """The teacher's copy for a job that failed on our side. Problems are
+    saved one at a time, so a job can fail after some of them landed."""
+    if saved:
+        return (
+            f"Generation stopped partway: {saved} {'problem is' if saved == 1 else 'problems are'} "
+            "in Pending review. Try again for the rest."
+        )
+    return (
+        "Generation failed before any questions came back. "
+        "Try again — if it keeps failing on the same files, try fewer or smaller ones."
+    )
 
 
 _EXTRACT_WORKSHEET_TEMPLATE = load_prompt("bank_extract_worksheet")
@@ -310,19 +323,31 @@ async def _ask_for_problems(
     return more
 
 
+FinishProblem = Callable[[dict[str, Any], int], Coroutine[Any, Any, None]]
+"""Takes a problem whose figure is settled on to its solve, checks and
+save, given its place in the set (written order; replacements after)."""
+
+
 async def generate_checked_problems(
-    request: ProblemRequest, *, count: int, docs_selected: int = 0,
-) -> list[dict[str, Any]]:
-    """Generate problems and draw each one's figure, checked against its fact
-    card. A problem that wants a figure (`_needs_figure`: the AI wrote a card
-    or drafted a figure, or it refers to one) and ends without a checked
-    one (after its redraw and fresh drawing), or repeats another problem, is
-    replaced once. A slot whose replacement has the same flaw is left out,
-    never handed to the teacher broken nor filled with a problem that only
-    tells the geometry as a story: the set comes back short, and the job
-    tells the teacher (`job_notice`). Each call for more
-    problems is told the ones already kept, and an exact repeat is dropped."""
-    question_dicts: list[dict[str, Any]] = cast(list[dict[str, Any]], await generate_questions(
+    request: ProblemRequest, *, count: int, finish: FinishProblem, docs_selected: int = 0,
+) -> None:
+    """Write the set in one call (so its problems are distinct and grounded
+    in the same documents), then draw each problem's figure, checked against
+    its fact card, and hand each problem to `finish` the moment its figure is
+    settled: one slow figure holds back only its own problem.
+
+    A problem that wants a figure (`_needs_figure`: the AI wrote a card or
+    drafted a figure, or it refers to one) and ends without a checked one
+    (after its redraw and fresh drawing), or repeats another problem, is
+    replaced once, by a call told the problems already kept. A slot whose
+    replacement has the same flaw is left out, never handed to the teacher
+    broken nor filled with a problem that only tells the geometry as a
+    story: the set comes back short, and the job tells the teacher
+    (`job_notice`). Exact repeats (spacing and case aside) are dropped before
+    drawing, within the set and between a replacement and the kept problems,
+    so a repeat's slot is replaced too. Returns once every problem handed on
+    has finished."""
+    written: list[dict[str, Any]] = cast(list[dict[str, Any]], await generate_questions(
         unit_name=request.unit_name,
         count=count,
         course_name=request.course_name,
@@ -335,32 +360,44 @@ async def generate_checked_problems(
         call_metadata=request.call_metadata,
         generation_job_id=request.job_id,
     ))
-    if not question_dicts:
+    if not written:
         # Reached only when the call SUCCEEDED and came back empty — a real
         # API failure propagates with its own cause rather than arriving
         # here disguised as "no questions".
         raise TeacherFacingGenerationError(_empty_result_message(docs_selected, len(request.images or [])))
-    for q in question_dicts:
+    for q in written:
         figures.apply_card(q)
 
-    def lacks(q: dict[str, Any]) -> bool:
-        return figures._lacks_figure(q)
+    job_id, asked = request.job_id, len(written)
+    written = _without_repeats(written, [])
+    kept: list[dict[str, Any]] = []
 
-    job_id, asked = request.job_id, len(question_dicts)
-    question_dicts = _without_repeats(question_dicts, [])
-    await figures._draw_figures(question_dicts, user_id=request.user_id, generation_job_id=job_id)
-    kept = [q for q in question_dicts if not lacks(q)]
-    missing = asked - len(kept)
-    if not missing:
-        return kept
-    logger.warning(
-        "Job %s: replacing %d problem(s) that need a figure they don't have, or repeat another", job_id, missing,
-    )
-    replacements = await _ask_for_problems(
-        request, missing, _REPLACEMENT_RULE, kept, failed="replacement call failed; keeping the rest",
-    )
-    await figures._draw_figures(replacements, user_id=request.user_id, generation_job_id=job_id)
-    kept += _without_repeats([q for q in replacements if not lacks(q)], kept)[:missing]
+    async with asyncio.TaskGroup() as finishing:
+
+        async def draw(q: dict[str, Any], place: int, slots: list[int] | None = None) -> None:
+            await figures._draw_figure(q, user_id=request.user_id, generation_job_id=job_id)
+            if figures._lacks_figure(q):
+                return
+            if slots is not None:
+                # A replacement takes one of the slots left open, first come.
+                if slots[0] == 0:
+                    return
+                slots[0] -= 1
+            kept.append(q)
+            finishing.create_task(finish(q, place))
+
+        await asyncio.gather(*(draw(q, i) for i, q in enumerate(written)))
+        missing = asked - len(kept)
+        if missing:
+            logger.warning(
+                "Job %s: replacing %d problem(s) that need a figure they don't have, or repeat another",
+                job_id, missing,
+            )
+            replacements = _without_repeats(await _ask_for_problems(
+                request, missing, _REPLACEMENT_RULE, list(kept), failed="replacement call failed; keeping the rest",
+            ), kept)
+            slots = [missing]
+            await asyncio.gather(*(draw(q, asked + i, slots) for i, q in enumerate(replacements)))
     if len(kept) < asked:
         logger.warning("Job %s: left out %d problem(s) with no figure that could be checked", job_id,
                        asked - len(kept))
@@ -368,78 +405,68 @@ async def generate_checked_problems(
         raise TeacherFacingGenerationError(
             "Every generated problem needed a figure that couldn't be drawn. Try again."
         )
-    return kept
 
 
-async def solve_checked_problems(
-    question_dicts: list[dict[str, Any]],
+@dataclass
+class JobLimits:
+    """How many of a job's problems are in each LLM stage at once: the
+    caps each stage had when it ran over the whole set (5 apiece)."""
+
+    solve: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(5))
+    steps: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(5))
+    distractors: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(5))
+
+
+async def solve_checked_problem(
+    q: dict[str, Any],
     *,
     subject: str,
     user_id: str,
     job_id: str | None,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Solve each problem, then, per problem in parallel: drop a figure that
-    prints the answer (it was drawn before the problem was solved), and
-    check each step's figure (read, checked against the problem's figure
-    and facts, one redraw, else the step keeps no figure). A problem that
-    needs a figure and lost it is left out (the set comes back short, with
-    the job's note to the teacher). Returns the kept problems and their
-    solutions."""
-    solutions = await generate_solutions(
-        question_dicts, subject=subject, user_id=user_id, generation_job_id=job_id,
-    )
-    sem = asyncio.Semaphore(5)
-
-    async def check(q: dict[str, Any], s: dict[str, Any]) -> str | None:
-        """Why the problem must be left out, or None."""
-        if s.get("final_answer"):
-            s["final_answer"] = figures.real_newlines(s["final_answer"])
-        lost = None
-        wanted = figures._needs_figure(q)
-        if figures._is_construction(q.get("figure_spec")):
-            kept_spec, kept_svg, issues = figures._check_figure(
-                q["figure_spec"], q.get("text") or "", final_answer=s.get("final_answer") or "",
-                facts=q.get("figure_facts"),
-            )
-            if issues:
-                logger.warning("Job %s: figure dropped after solving: %s", job_id, "; ".join(issues))
-            q["figure_spec"], q["figure_svg"] = kept_spec, kept_svg
-            if not kept_svg:
-                q["figure_facts"] = None
-            if issues and wanted and not kept_svg:
-                lost = "; ".join(issues)
-        if lost is None and wanted is False and not q.get("figure_svg"):
-            unseen = figures.answer_names_unseen_angles(q.get("text") or "", s.get("final_answer") or "")
-            if unseen:
-                # Eval 1 job 35f87339 p1: "Name one pair of alternate interior
-                # angles" with no figure; the answer was "∠4 and ∠6".
-                lost = f"the answer names angles the problem doesn't show: {', '.join(unseen)}"
-        if lost is None and isinstance(s.get("steps"), list) and s["steps"]:
-            async with sem:
-                s["steps"], drops, _ = await figures._render_step_figures_with_retry(
-                    s["steps"], question_text=q.get("text") or "", question_spec=q.get("figure_spec"),
-                    mode=LLMMode.GENERATE_QUESTIONS, user_id=user_id, facts=q.get("figure_facts"),
-                    generation_job_id=job_id,
-                )
-            for i, why in drops.items():
-                logger.info("Job %s: step %d keeps no figure: %s", job_id, i, "; ".join(why))
-        return lost
-
-    lost = await asyncio.gather(*(check(q, s) for q, s in zip(question_dicts, solutions)))
-    if not any(lost):
-        return question_dicts, solutions
-    logger.warning(
-        "Job %s: left out %d problem(s) after solving: %s",
-        job_id, sum(map(bool, lost)), " | ".join(w for w in lost if w),
-    )
-    kept_qs = [q for q, w in zip(question_dicts, lost) if not w]
-    kept_sols = [s for s, w in zip(solutions, lost) if not w]
-    if not kept_qs:
-        raise TeacherFacingGenerationError(
-            "Every generated problem was left out after solving: its figure gave away the answer, "
-            "or it couldn't be answered as written. Try again."
+    limits: JobLimits,
+) -> tuple[dict[str, Any], str | None]:
+    """Solve the problem, then drop a figure that prints the answer (it was
+    drawn before the problem was solved), and check each step's figure
+    (read, checked against the problem's figure and facts, one redraw, else
+    the step keeps no figure). Returns the solution and why the problem must
+    be left out (it needs a figure and lost it, or names angles it doesn't
+    show), or None to keep it."""
+    async with limits.solve:
+        [s] = await generate_solutions([q], subject=subject, user_id=user_id, generation_job_id=job_id)
+    if s.get("final_answer"):
+        s["final_answer"] = figures.real_newlines(s["final_answer"])
+    lost = None
+    wanted = figures._needs_figure(q)
+    if figures._is_construction(q.get("figure_spec")):
+        kept_spec, kept_svg, issues = figures._check_figure(
+            q["figure_spec"], q.get("text") or "", final_answer=s.get("final_answer") or "",
+            facts=q.get("figure_facts"),
         )
-    return kept_qs, kept_sols
+        if issues:
+            logger.warning("Job %s: figure dropped after solving: %s", job_id, "; ".join(issues))
+        q["figure_spec"], q["figure_svg"] = kept_spec, kept_svg
+        if not kept_svg:
+            q["figure_facts"] = None
+        if issues and wanted and not kept_svg:
+            lost = "; ".join(issues)
+    if lost is None and wanted is False and not q.get("figure_svg"):
+        unseen = figures.answer_names_unseen_angles(q.get("text") or "", s.get("final_answer") or "")
+        if unseen:
+            # Eval 1 job 35f87339 p1: "Name one pair of alternate interior
+            # angles" with no figure; the answer was "∠4 and ∠6".
+            lost = f"the answer names angles the problem doesn't show: {', '.join(unseen)}"
+    if lost is None and isinstance(s.get("steps"), list) and s["steps"]:
+        async with limits.steps:
+            s["steps"], drops, _ = await figures._render_step_figures_with_retry(
+                s["steps"], question_text=q.get("text") or "", question_spec=q.get("figure_spec"),
+                mode=LLMMode.GENERATE_QUESTIONS, user_id=user_id, facts=q.get("figure_facts"),
+                generation_job_id=job_id,
+            )
+        for i, why in drops.items():
+            logger.info("Job %s: step %d keeps no figure: %s", job_id, i, "; ".join(why))
+    if lost:
+        logger.warning("Job %s: left out a problem after solving: %s", job_id, lost)
+    return s, lost
 
 
 async def _run_generation(db: AsyncSession, job: QuestionBankGenerationJob) -> None:
@@ -469,7 +496,11 @@ async def _run_generation(db: AsyncSession, job: QuestionBankGenerationJob) -> N
         select(Assignment.title, Assignment.type).where(Assignment.id == job.originating_assignment_id)
     )).one_or_none() or (None, None)
     is_practice = assignment_type == "practice"
+    saver = _ItemSaver(db, job, subject=course.subject, is_practice=is_practice)
 
+    # Each problem is saved the moment it's solved and checked, so the
+    # page's count climbs and the teacher can review the first ones while
+    # the rest are still being drawn and solved.
     # 1. Get question texts — either extract from uploaded images or
     # generate via AI, depending on job mode.
     if job.mode == "upload":
@@ -494,8 +525,14 @@ async def _run_generation(db: AsyncSession, job: QuestionBankGenerationJob) -> N
                 "No problems could be extracted from the uploaded pages. "
                 "Make sure the photos or PDF are clear and contain readable problems."
             )
-        # Set requested_count to actual extracted count (was 0 at creation)
+        # Set requested_count to actual extracted count (was 0 at creation),
+        # so the page's progress counts toward it while problems land.
         job.requested_count = len(question_dicts)
+        job.updated_at = datetime.now(UTC)
+        await db.commit()
+        async with asyncio.TaskGroup() as finishing:
+            for place, q in enumerate(question_dicts):
+                finishing.create_task(saver.finish(q, place))
     else:
         # Generate mode: AI invents new questions
         doc_ids = [uuid.UUID(d) for d in (job.source_doc_ids or [])]
@@ -572,133 +609,136 @@ async def _run_generation(db: AsyncSession, job: QuestionBankGenerationJob) -> N
             call_metadata=doc_metadata,
             job_id=str(job.id),
         )
-        question_dicts = await generate_checked_problems(
-            request, count=job.requested_count, docs_selected=len(doc_ids),
+        await generate_checked_problems(
+            request, count=job.requested_count, finish=saver.finish, docs_selected=len(doc_ids),
         )
 
-    # 2. Solve each question in parallel (capped concurrency inside), then
-    # check what the answer and the steps add to each figure.
-    question_dicts, solutions = await solve_checked_problems(
-        question_dicts, subject=course.subject, user_id=str(job.created_by_id), job_id=str(job.id),
-    )
+    if not saver.saved:
+        if saver.lost:
+            raise TeacherFacingGenerationError(
+                "Every generated problem was left out after solving: its figure gave away the answer, "
+                "or it couldn't be answered as written. Try again."
+            )
+        raise RuntimeError(f"no problem of job {job.id} could be saved")
+    job.status = "done"
+    job.produced_count = saver.saved
+    # A set that came back short says so (`job_notice`, read from the counts
+    # by the API): not an error, the job is done.
+    job.updated_at = datetime.now(UTC)
+    await db.commit()
+    logger.info("Generation job %s produced %d questions", job.id, saver.saved)
 
-    # 2b. Generate 3 MCQ distractors per question. Stored on the bank
-    # item so the school-student practice loop can serve MCQs with
-    # zero LLM calls per kid — the teacher pays for distractor
-    # generation once at publish time. Capped concurrency mirrors the
-    # solve step. On failure for any one item we keep an empty list
-    # rather than blocking the whole job; the consuming endpoint can
-    # decide how to render that case.
-    distractors_sem = asyncio.Semaphore(5)
 
-    async def make_distractors(idx: int, q: dict[str, Any], s: dict[str, Any]) -> list[str]:
+class _ItemSaver:
+    """Finishes a job's problems one at a time: solve, checks, MCQ
+    distractors, then saved as a pending bank item on the job's homework,
+    each save bumping the job's produced_count in its own commit (so the
+    page's polling sees it). The problems run at once; the saves share the
+    job's session, so they take turns."""
+
+    def __init__(self, db: AsyncSession, job: QuestionBankGenerationJob, *, subject: str, is_practice: bool) -> None:
+        self.db, self.job, self.subject, self.is_practice = db, job, subject, is_practice
+        self.limits = JobLimits()
+        self.saved = 0
+        # Problems left out after solving (a figure that gave the answer
+        # away, angles it doesn't show), for the message when none is kept.
+        self.lost = 0
+        self._lock = asyncio.Lock()
+        self._source_doc_ids = [str(d) for d in job.source_doc_ids] if job.source_doc_ids else None
+        # Provenance: upload → imported, generate-similar → practice, else generated
+        self._source = (
+            "imported" if job.mode == "upload" else "practice" if job.parent_question_id else "generated"
+        )
+        # Whether to mark each persisted item as MCQ. Only honors the
+        # teacher's request when the item also has 3 successful distractors
+        # — without them there's nothing to render as MCQ choices. The
+        # frontend detects the requested-vs-persisted mismatch
+        # (job.params.format='mcq' but item.format='frq') and surfaces a
+        # retry banner; no DB-side error path needed.
+        self._mcq = bool(job.params and job.params.get("format") == FORMAT_MCQ)
+        # created_at is the only record of a set's order: the review queue
+        # lists by it and approval files each problem by it. Problems are
+        # saved as they finish, in any order, so each is stamped by its place
+        # in the set, one millisecond apart (the finest a browser's Date
+        # compares): a worksheet's problem 6 never lands first.
+        self._made_at = datetime.now(UTC)
+
+    async def finish(self, q: dict[str, Any], place: int) -> None:
+        """Solve, check and save one problem. A problem that fails on its own
+        (its solve or checks hit an error) is logged and left out: the rest
+        of the set still ships."""
+        job_id = str(self.job.id)
+        try:
+            s, lost = await solve_checked_problem(
+                q, subject=self.subject, user_id=str(self.job.created_by_id), job_id=job_id, limits=self.limits,
+            )
+            if lost:
+                self.lost += 1
+                return
+            distractors = await self._distractors(q, s)
+        except Exception:
+            logger.exception("Job %s: a problem failed after writing; leaving it out: %.80s", job_id, q.get("text"))
+            return
+        await self._save(q, s, distractors, place)
+
+    async def _distractors(self, q: dict[str, Any], s: dict[str, Any]) -> list[str]:
+        """3 MCQ distractors, stored on the bank item so the school-student
+        practice loop can serve MCQs with zero LLM calls per kid — the teacher
+        pays for distractor generation once. On failure the item keeps none
+        rather than blocking the job; the consuming endpoint decides how to
+        render that case."""
         final = s.get("final_answer")
         if not final or final.startswith("(solution failed"):
             return []
         # A multi-part practice problem would be a give-away MCQ: its
         # wrong options answer one part, the right one answers all.
-        if is_practice and is_multi_part(q["text"], final):
+        if self.is_practice and is_multi_part(q["text"], final):
             return []
-        async with distractors_sem:
+        async with self.limits.distractors:
             try:
                 return await generate_distractors(
-                    q["text"],
-                    final,
-                    user_id=str(job.created_by_id),
-                    subject=course.subject,
-                    generation_job_id=str(job.id),
+                    q["text"], final, user_id=str(self.job.created_by_id), subject=self.subject,
+                    generation_job_id=str(self.job.id),
                 )
             except Exception:
-                logger.warning("Distractor generation failed for question %d in job %s", idx, job.id)
+                logger.warning("Distractor generation failed for a question in job %s", self.job.id)
                 return []
 
-    distractor_lists = await asyncio.gather(
-        *[make_distractors(i, q, s) for i, (q, s) in enumerate(zip(question_dicts, solutions))]
-    )
-
-    # 3. Persist as bank items (status = pending). Commit in batches of
-    # _PROGRESS_BATCH so the frontend's polling banner shows real progress
-    # without N+1 transactions on every single question.
-    source_doc_id_strs = (
-        [str(d) for d in job.source_doc_ids] if job.source_doc_ids else None
-    )
-    # Provenance: upload → imported, generate-similar → practice, else generated
-    if job.mode == "upload":
-        item_source = "imported"
-    elif job.parent_question_id:
-        item_source = "practice"
-    else:
-        item_source = "generated"
-
-    # Whether to mark each persisted item as MCQ. Only honors the
-    # teacher's request when the item also has 3 successful distractors
-    # — without them there's nothing to render as MCQ choices. The
-    # frontend detects the requested-vs-persisted mismatch
-    # (job.params.format='mcq' but item.format='frq') and surfaces a
-    # retry banner; no DB-side error path needed.
-    requested_mcq = bool(job.params and job.params.get("format") == FORMAT_MCQ)
-
-    # created_at is the only record of a set's order: the review queue lists
-    # by it and approval files each problem by it. The column default is the
-    # transaction's start time, so a whole batch would tie and come back in
-    # any order: a worksheet's problem 6 could land first. One millisecond
-    # apart (the finest a browser's Date compares) keeps the order the
-    # problems were read or written in.
-    made_at = datetime.now(UTC)
-
-    for idx, (q, s) in enumerate(zip(question_dicts, solutions), start=1):
-        item_distractors = distractor_lists[idx - 1] or None
-        item_format = (
-            FORMAT_MCQ
-            if requested_mcq and item_distractors and len(item_distractors) == 3
-            else FORMAT_FRQ
-        )
-        # Render the figure if the model produced a spec. Failures
-        # degrade gracefully — we drop the spec and keep the question
-        # rather than failing the whole batch over one bad figure.
-        # The teacher still sees the question in the workshop and
-        # can regenerate or accept-as-text-only.
-        # Generated figures were drawn above; an upload carries none.
-        figure_spec, figure_svg = q.get("figure_spec"), q.get("figure_svg")
-
-        item = QuestionBankItem(
-            course_id=job.course_id,
-            unit_id=job.unit_id,
-            # Stamp every produced item with the job's originating HW.
-            # This is how the HW detail banner filters pending items
-            # and how approved items know which HW to auto-attach to.
-            originating_assignment_id=job.originating_assignment_id,
-            title=q.get("title") or None,
-            question=q["text"],
-            # The generation/extraction call's own answer (it wrote or read
-            # the question — no extra call), OR'd with the regex.
-            requires_drawing=combine_requires_drawing(q["text"], q.get("requires_drawing")),
-            solution_steps=s.get("steps") or None,
-            final_answer=s.get("final_answer") or "",
-            distractors=item_distractors,
-            difficulty=q.get("difficulty") or "medium",
-            format=item_format,
-            status="pending",
-            source_doc_ids=source_doc_id_strs,
-            generation_prompt=job.constraint,
-            created_by_id=job.created_by_id,
-            parent_question_id=job.parent_question_id,
-            source=item_source,
-            figure_spec=figure_spec,
-            figure_svg=figure_svg,
-            figure_facts=q.get("figure_facts") if figure_svg else None,
-            created_at=made_at + timedelta(milliseconds=idx),
-        )
-        db.add(item)
-        if idx % _PROGRESS_BATCH == 0:
-            job.produced_count = idx
+    async def _save(self, q: dict[str, Any], s: dict[str, Any], distractors: list[str], place: int) -> None:
+        job = self.job
+        async with self._lock:
+            figure_svg = q.get("figure_svg")
+            self.db.add(QuestionBankItem(
+                course_id=job.course_id,
+                unit_id=job.unit_id,
+                # Stamp every produced item with the job's originating HW.
+                # This is how the HW detail banner filters pending items
+                # and how approved items know which HW to auto-attach to.
+                originating_assignment_id=job.originating_assignment_id,
+                title=q.get("title") or None,
+                question=q["text"],
+                # The generation/extraction call's own answer (it wrote or read
+                # the question — no extra call), OR'd with the regex.
+                requires_drawing=combine_requires_drawing(q["text"], q.get("requires_drawing")),
+                solution_steps=s.get("steps") or None,
+                final_answer=s.get("final_answer") or "",
+                distractors=distractors or None,
+                difficulty=q.get("difficulty") or "medium",
+                format=FORMAT_MCQ if self._mcq and len(distractors) == 3 else FORMAT_FRQ,
+                status="pending",
+                source_doc_ids=self._source_doc_ids,
+                generation_prompt=job.constraint,
+                created_by_id=job.created_by_id,
+                parent_question_id=job.parent_question_id,
+                source=self._source,
+                # Generated figures were drawn and checked above; an upload
+                # carries none.
+                figure_spec=q.get("figure_spec"),
+                figure_svg=figure_svg,
+                figure_facts=q.get("figure_facts") if figure_svg else None,
+                created_at=self._made_at + timedelta(milliseconds=place + 1),
+            ))
+            self.saved += 1
+            job.produced_count = self.saved
             job.updated_at = datetime.now(UTC)
-            await db.commit()
-
-    job.status = "done"
-    job.produced_count = len(question_dicts)
-    # A set that came back short says so (`job_notice`, read from the counts
-    # by the API): not an error, the job is done.
-    job.updated_at = datetime.now(UTC)
-    await db.commit()
-    logger.info("Generation job %s produced %d questions", job.id, len(question_dicts))
+            await self.db.commit()
