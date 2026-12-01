@@ -185,20 +185,23 @@ async def add_from_bank_on_homework_flow(
 ) -> FlowResult:
     """A draft homework holding one bank question -> Add from bank leaves
     that one out, offers the other approved one, and Add 1 problem puts it
-    after the first."""
+    after the first. The draft is its own: the seeded homework is published
+    and later flows (duplicate_homework) rely on it staying that way."""
     name, title = "add_from_bank_on_homework", "Teacher adds bank questions to a homework"
     issues: list[str] = []
     tickets_id, lines_id = await _seed_bank(seed, _PAGE_BANK_TITLES)
     async with get_session_factory()() as s:
-        hw = await s.get(Assignment, uuid.UUID(seed.assignment_id))
-        assert hw is not None
-        hw.status = "draft"
-        hw.content = {"problem_ids": [tickets_id]}
-        hw.problem_points = None
+        hw = Assignment(
+            course_id=uuid.UUID(seed.course_id), teacher_id=uuid.UUID(seed.teacher_id),
+            unit_ids=[uuid.UUID(seed.unit_id)], title="Page bank flow: homework",
+            type="homework", status="draft", content={"problem_ids": [tickets_id]},
+        )
+        s.add(hw)
         await s.commit()
+        hw_id = hw.id
     async with browser.authed_page(seed.teacher_token, seed.teacher_refresh) as page:
         await page.goto(
-            f"{web_base.rstrip('/')}/school/teacher/courses/{seed.course_id}/homework/{seed.assignment_id}",
+            f"{web_base.rstrip('/')}/school/teacher/courses/{seed.course_id}/homework/{hw_id}",
             wait_until="domcontentloaded", timeout=_TIMEOUT_MS,
         )
         dialog = page.get_by_role("dialog", name="Add from question bank")
@@ -218,7 +221,7 @@ async def add_from_bank_on_homework_flow(
             issues.append("Add 1 problem did not add it and close")
             return FlowResult(name, title, False, issues)
     async with get_session_factory()() as s:
-        after = await s.get(Assignment, uuid.UUID(seed.assignment_id))
+        after = await s.get(Assignment, hw_id)
         got = problem_ids_in_content(after.content if after else None)
     if got != [tickets_id, lines_id]:
         issues.append(f"the homework holds {len(got)} problems, not the old one then the added one")
