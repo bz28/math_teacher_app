@@ -32,6 +32,24 @@ CONSTRUCTION_FIGURE_RULES = load_prompt("construction_figure_rules")
 
 
 _REDRAW_THINKING = 6000
+_REDRAW_MAX_TOKENS = _REDRAW_THINKING + 4096
+# Room to think and answer: output streams at about 60-70 tokens/s, so
+# _REDRAW_MAX_TOKENS take up to about 170 s, and the default 90 s cut long
+# ones off. Prod (Dec 2026): every such call timed out, and the SDK's own
+# two retries inside each of our three attempts made one figure call ~13.5
+# minutes of identical timeouts, holding a 10-problem job for 26 minutes.
+# Now one attempt with one SDK retry (which still backs off on a 429/529 by
+# its retry-after): a call takes at most 2 x 240 s, and a figure that still
+# fails is dropped, as before.
+_REDRAW_TIMEOUT_S = 240.0
+_REDRAW_CALL: dict[str, Any] = {
+    "model": MODEL_REASON,
+    "thinking_budget": _REDRAW_THINKING,
+    "max_tokens": _REDRAW_MAX_TOKENS,
+    "timeout": _REDRAW_TIMEOUT_S,
+    "max_retries": 1,
+    "transport_retries": 1,
+}
 
 _REDRAW_SYSTEM = load_prompt("figure_redraw_intro") + CONSTRUCTION_FIGURE_RULES
 
@@ -83,14 +101,12 @@ async def redraw_figure(
             mode=mode,
             tool_schema=FIGURE_REDRAW_SCHEMA,
             user_id=user_id,
-            model=MODEL_REASON,
             # The retry gets room to work the coordinates out (the eval's
             # failures were estimated coordinates: C at (9, 5) where the
             # givens need 5.196); the first draw is part of a bigger reply.
-            thinking_budget=_REDRAW_THINKING,
-            max_tokens=_REDRAW_THINKING + 4096,
             generation_job_id=generation_job_id,
             prompt_ids=("figure_redraw_intro", "construction_figure_rules"),
+            **_REDRAW_CALL,
         )
     except Exception:
         logger.exception("figure redraw call failed")
@@ -121,9 +137,8 @@ async def draw_figure(
     try:
         result = await call_claude_json(
             _REDRAW_SYSTEM, message, mode=mode, tool_schema=FIGURE_REDRAW_SCHEMA, user_id=user_id,
-            model=MODEL_REASON, thinking_budget=_REDRAW_THINKING, max_tokens=_REDRAW_THINKING + 4096,
             generation_job_id=generation_job_id,
-            prompt_ids=("figure_redraw_intro", "construction_figure_rules"),
+            prompt_ids=("figure_redraw_intro", "construction_figure_rules"), **_REDRAW_CALL,
         )
     except Exception:
         logger.exception("fresh figure call failed")
