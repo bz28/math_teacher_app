@@ -59,11 +59,13 @@ router = APIRouter()
 
 # Generation jobs run as in-process tasks that a restart loses, leaving
 # the row queued or running for good. A job touches its row when it
-# starts, at each problem it saves, and when it finishes; between saves a
+# starts, at each problem it saves, and when it finishes. Between saves a
 # problem's figure (a redraw, then a fresh drawing, each up to 2 × 240 s)
-# and solve can leave it untouched for ~15 minutes. Past 30 it's treated
-# as failed — otherwise its problem would read "writing" forever and never
-# be offered again.
+# and solve can leave it untouched for ~15 minutes; when every first draw
+# fails, the first save waits on two of those plus the replacement call
+# and a solve (30+). Past 30 it's treated as failed — otherwise its problem would read
+# "writing" forever and never be offered again; a job that slow is rare and
+# no worse than before, when nothing was saved until the end.
 _WRITING_STALE_AFTER = timedelta(minutes=30)
 
 

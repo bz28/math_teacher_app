@@ -234,11 +234,12 @@ def test_a_figure_labeled_with_the_problems_names_is_kept() -> None:
 @pytest.mark.parametrize(("status", "mode", "asked", "kept", "noted"), [
     ("done", "generate", 8, 6, True),
     ("done", "generate", 8, 8, False),
-    ("done", "upload", 8, 6, False),  # an upload makes what the pages hold
+    ("done", "upload", 8, 6, True),  # a problem read from the pages that failed on our side
+    ("done", "upload", 8, 8, False),
     ("running", "generate", 8, 6, False),
     ("failed", "generate", 8, 0, False),
 ])
-def test_only_a_finished_short_generated_set_has_a_notice(
+def test_only_a_finished_short_set_has_a_notice(
         status: str, mode: str, asked: int, kept: int, noted: bool) -> None:
     from types import SimpleNamespace
 

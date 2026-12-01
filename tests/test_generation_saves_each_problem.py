@@ -264,3 +264,43 @@ async def test_problems_are_never_stamped_before_their_job() -> None:
             select(QuestionBankItem.created_at).where(QuestionBankItem.originating_assignment_id == hw_id)
         )).scalars().all()
     assert len(stamps) == 2 and all(t >= made for t in stamps)
+
+
+@pytest.mark.asyncio
+async def test_written_order_decides_what_the_replacement_call_is_told_and_which_replacement_is_kept() -> None:
+    """#1109 cold review: `kept` filled in the order figures finished, so the
+    replacement call's list (and its recorded answer) changed run to run, and
+    a slot went to whichever replacement drew first. Both follow the written
+    order again, as when the set was drawn whole."""
+    job_id, hw_id = await _job(3)
+    first = [_q("Solve x + 1 = 2."), _q(BROKEN), _q("Solve 2x = 4.")]
+    replacements = [_q("Solve 3x = 9."), _q("Solve 5x = 10.")]
+    real_draw = qbg._draw_figure
+
+    async def draw(q: dict[str, Any], **kw: Any) -> None:
+        # The first written problem and the first replacement draw last.
+        if q["text"] in ("Solve x + 1 = 2.", "Solve 3x = 9."):
+            await asyncio.sleep(0.2)
+        await real_draw(q, **kw)
+
+    gen = AsyncMock(side_effect=[first, replacements])
+    await asyncio.wait_for(await _run_job_held(job_id, gen, draw=draw), 5)
+
+    told = gen.await_args_list[1].kwargs["extra_instructions"]
+    assert told.index("- Solve x + 1 = 2.") < told.index("- Solve 2x = 4.")
+    job, items = await _state(job_id, hw_id)
+    assert items == ["Solve x + 1 = 2.", "Solve 2x = 4.", "Solve 3x = 9."]
+    assert job.status == "done" and job.produced_count == 3
+
+
+@pytest.mark.asyncio
+async def test_an_upload_that_comes_back_short_says_so() -> None:
+    """#1109 cold review: a problem whose solve fails is now left out rather
+    than failing the job, and an upload had no note, so the teacher got
+    "done" with fewer problems than her pages hold."""
+    from types import SimpleNamespace
+
+    job = SimpleNamespace(status="done", mode="upload", requested_count=8, produced_count=7)
+    assert qbj.job_notice(job) == qbj.upload_shortfall_note(8, 7)
+    assert "1 couldn't be processed" in qbj.upload_shortfall_note(8, 7)
+    assert qbj.job_notice(SimpleNamespace(status="done", mode="upload", requested_count=8, produced_count=8)) is None

@@ -247,14 +247,29 @@ def shortfall_note(asked: int, kept: int) -> str:
     )
 
 
+def upload_shortfall_note(read: int, kept: int) -> str:
+    """The note for an upload that came back short: a problem read from the
+    pages was left out after reading (its solve failed, or it failed a check,
+    such as an answer naming angles its copied text doesn't show). Uploading
+    again often fails the same way, so the note points to adding it by hand."""
+    left = read - kept
+    return (
+        f"{kept} of the {read} problems on your pages are ready. {left} couldn't be processed, so "
+        f"{'it was' if left == 1 else 'they were'} left out — add {'it' if left == 1 else 'them'} by hand."
+    )
+
+
 def job_notice(job: Any) -> str | None:
     """The note a finished job shows the teacher beside its problems, as its
-    own field (not an error: the job is done): a generated set that came
-    back short says how many were left out (`shortfall_note`)."""
-    if job.status != "done" or job.mode == "upload":
+    own field (not an error: the job is done): a set that came back short
+    says how many were left out (`shortfall_note`, or for an upload, whose
+    count is what the pages hold, `upload_shortfall_note`)."""
+    if job.status != "done":
         return None
     asked, kept = int(job.requested_count or 0), int(job.produced_count or 0)
-    return shortfall_note(asked, kept) if 0 < asked and kept < asked else None
+    if not 0 < asked or kept >= asked:
+        return None
+    return upload_shortfall_note(asked, kept) if job.mode == "upload" else shortfall_note(asked, kept)
 
 
 @dataclass(frozen=True)
@@ -370,21 +385,21 @@ async def generate_checked_problems(
 
     job_id, asked = request.job_id, len(written)
     written = _without_repeats(written, [])
-    kept: list[dict[str, Any]] = []
+    # Kept problems by their place in the set, so what's told to the
+    # replacement call and which replacement fills a slot never depend on
+    # which figure finished first.
+    kept: dict[int, dict[str, Any]] = {}
+
+    def in_order() -> list[dict[str, Any]]:
+        return [kept[place] for place in sorted(kept)]
 
     async with asyncio.TaskGroup() as finishing:
 
-        async def draw(q: dict[str, Any], place: int, slots: list[int] | None = None) -> None:
+        async def draw(q: dict[str, Any], place: int) -> None:
             await figures._draw_figure(q, user_id=request.user_id, generation_job_id=job_id)
-            if figures._lacks_figure(q):
-                return
-            if slots is not None:
-                # A replacement takes one of the slots left open, first come.
-                if slots[0] == 0:
-                    return
-                slots[0] -= 1
-            kept.append(q)
-            finishing.create_task(finish(q, place))
+            if not figures._lacks_figure(q):
+                kept[place] = q
+                finishing.create_task(finish(q, place))
 
         await asyncio.gather(*(draw(q, i) for i, q in enumerate(written)))
         missing = asked - len(kept)
@@ -394,10 +409,28 @@ async def generate_checked_problems(
                 job_id, missing,
             )
             replacements = _without_repeats(await _ask_for_problems(
-                request, missing, _REPLACEMENT_RULE, list(kept), failed="replacement call failed; keeping the rest",
-            ), kept)
+                request, missing, _REPLACEMENT_RULE, in_order(), failed="replacement call failed; keeping the rest",
+            ), in_order())
+            # The open slots go to the first replacements in written order
+            # that pass, as when the set was drawn whole: each replacement
+            # draws at once but takes a slot only after the ones before it
+            # have settled.
             slots = [missing]
-            await asyncio.gather(*(draw(q, asked + i, slots) for i, q in enumerate(replacements)))
+            settled = [asyncio.Event() for _ in replacements]
+
+            async def draw_replacement(i: int, q: dict[str, Any]) -> None:
+                try:
+                    await figures._draw_figure(q, user_id=request.user_id, generation_job_id=job_id)
+                    if i:
+                        await settled[i - 1].wait()
+                    if slots[0] and not figures._lacks_figure(q):
+                        slots[0] -= 1
+                        kept[asked + i] = q
+                        finishing.create_task(finish(q, asked + i))
+                finally:
+                    settled[i].set()
+
+            await asyncio.gather(*(draw_replacement(i, q) for i, q in enumerate(replacements)))
     if len(kept) < asked:
         logger.warning("Job %s: left out %d problem(s) with no figure that could be checked", job_id,
                        asked - len(kept))
