@@ -41,11 +41,10 @@ from api.core.question_bank_generation import (
     _is_construction,
     _render_step_figures,
     _resolve_figure,
-    job_notice,
     regenerate_one,
-    schedule_generation_job,
     snapshot_history,
 )
+from api.core.question_bank_jobs import job_notice, schedule_generation_job
 from api.database import get_db
 from api.middleware.auth import CurrentUser, get_current_user_full, require_teacher
 from api.middleware.rate_limit import limiter

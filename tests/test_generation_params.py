@@ -24,7 +24,7 @@ from api.core.assignment_generation import (
     _translate_params_to_instructions,
 )
 from api.core.auth import hash_password
-from api.core.question_bank_generation import _run_generation
+from api.core.question_bank_jobs import _run_generation
 from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course, CourseTeacher
@@ -272,12 +272,12 @@ async def _run_with_mocked_ai(
     ]
 
     with (
-        patch("api.core.question_bank_generation.generate_questions",
+        patch("api.core.question_bank_jobs.generate_questions",
               AsyncMock(return_value=questions)),
-        patch("api.core.question_bank_generation.generate_solutions",
+        patch("api.core.question_bank_jobs.generate_solutions",
               AsyncMock(return_value=solutions)),
         patch(
-            "api.core.question_bank_generation.generate_distractors",
+            "api.core.question_bank_jobs.generate_distractors",
             new=AsyncMock(side_effect=lambda *a, **k: distractor_lists.pop(0)),
         ),
     ):

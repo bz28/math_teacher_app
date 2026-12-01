@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import select
 
 import api.core.question_bank_generation as qbg
+import api.core.question_bank_jobs as qbj
 from api.core import assignment_generation
 from api.core.construction_figures import failure_sentence, figure_sentence
 from api.core.geometry.facts import Fact, FigureFacts, Part, Target
@@ -460,19 +461,19 @@ async def test_round1_problem_whose_figure_is_dropped_after_solving_is_left_out(
         return [FigureIssue("label", "the label '4' gives away the answer")] if final_answer else []
 
     with (
-        patch.object(qbg, "generate_questions", AsyncMock(return_value=[with_figure, plain])),
-        patch.object(qbg, "generate_solutions", AsyncMock(return_value=[
+        patch.object(qbj, "generate_questions", AsyncMock(return_value=[with_figure, plain])),
+        patch.object(qbj, "generate_solutions", AsyncMock(return_value=[
             {"question_text": "f", "steps": [], "final_answer": "4"},
             {"question_text": "p", "steps": [], "final_answer": "4"},
         ])),
-        patch.object(qbg, "generate_distractors", AsyncMock(return_value=[])),
+        patch.object(qbj, "generate_distractors", AsyncMock(return_value=[])),
         patch.object(qbg, "check_construction", check),
     ):
         async with get_session_factory()() as s:
             job = (await s.execute(
                 select(QuestionBankGenerationJob).where(QuestionBankGenerationJob.id == job_id)
             )).scalar_one()
-            await qbg._run_generation(s, job)
+            await qbj._run_generation(s, job)
     async with get_session_factory()() as s:
         query = select(QuestionBankItem).where(QuestionBankItem.course_id == course_id)
         items = (await s.execute(query)).scalars().all()

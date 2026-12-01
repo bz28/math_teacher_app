@@ -20,6 +20,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 import api.core.question_bank_generation as qbg
+import api.core.question_bank_jobs as qbj
 from api.core import assignment_generation, step_decomposition
 from api.core.geometry.facts import Fact, FigureFacts
 from api.core.geometry.figure_check import FigureIssue
@@ -131,12 +132,12 @@ def test_the_replacement_and_variation_wording() -> None:
     """Review round 5 (#998): the replacement asks for a figure by the
     when-to-draw rule (in its system prompt), not for every problem that
     names points."""
-    assert "Follow the when-to-draw rule" in qbg._REPLACEMENT_RULE
-    assert "names points" not in qbg._REPLACEMENT_RULE
+    assert "Follow the when-to-draw rule" in qbj._REPLACEMENT_RULE
+    assert "names points" not in qbj._REPLACEMENT_RULE
     assert assignment_generation.WHEN_TO_DRAW in assignment_generation._build_question_generation_prompt("math")
     import inspect
 
-    src = inspect.getsource(qbg._run_generation)
+    src = inspect.getsource(qbj._run_generation)
     assert "same layout and point names" in src and "SAME shape family" not in src
 
 
@@ -188,15 +189,15 @@ def _q(text: str, spec: dict[str, Any] | None = None) -> dict[str, Any]:
 async def _generate(batches: list[Any], read: Any) -> tuple[list[dict[str, Any]], AsyncMock]:
     gen = AsyncMock(side_effect=batches)
     with (
-        patch.object(qbg, "generate_questions", gen),
+        patch.object(qbj, "generate_questions", gen),
         patch.object(qbg, "read_figure_facts", AsyncMock(side_effect=read)),
         patch.object(qbg, "redraw_figure", AsyncMock(return_value=None)),
     ):
-        out = await qbg.generate_checked_problems(REQUEST, count=2)
+        out = await qbj.generate_checked_problems(REQUEST, count=2)
     return out, gen
 
 
-REQUEST = qbg.ProblemRequest(unit_name="Unit 4", course_name="Geometry", subject="math", user_id="u", job_id="j")
+REQUEST = qbj.ProblemRequest(unit_name="Unit 4", course_name="Geometry", subject="math", user_id="u", job_id="j")
 
 
 async def _untrusted(*_a: Any, **_k: Any) -> tuple[None, list[str]]:
@@ -215,11 +216,11 @@ async def test_a_figure_problem_without_a_card_is_replaced_then_left_out(caplog:
     gen = AsyncMock(side_effect=[[plain, _q(PROBLEM, TRIANGLE)], [_q(PROBLEM, TRIANGLE)]])
     with (
         caplog.at_level("WARNING"),
-        patch.object(qbg, "generate_questions", gen),
+        patch.object(qbj, "generate_questions", gen),
         patch.object(qbg, "read_figure_facts", read),
         patch.object(qbg, "redraw_figure", AsyncMock(return_value=None)),
     ):
-        out = await qbg.generate_checked_problems(REQUEST, count=2)
+        out = await qbj.generate_checked_problems(REQUEST, count=2)
     assert gen.await_count == 2 and gen.await_args_list[1].kwargs["count"] == 1
     assert "Follow the when-to-draw rule" in gen.await_args_list[1].kwargs["extra_instructions"]
     assert [q["text"] for q in out] == [plain["text"]]
@@ -280,11 +281,11 @@ async def test_a_named_point_problem_whose_figure_gives_away_the_answer_is_left_
               {"question_text": "b", "steps": [], "final_answer": "1"}]
     gen = AsyncMock()
     with (
-        patch.object(qbg, "generate_solutions", AsyncMock(return_value=solved)),
-        patch.object(qbg, "generate_questions", gen),
+        patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)),
+        patch.object(qbj, "generate_questions", gen),
         patch.object(qbg, "check_construction", check),
     ):
-        kept, sols = await qbg.solve_checked_problems([q, plain], subject="math", user_id="u", job_id="j")
+        kept, sols = await qbj.solve_checked_problems([q, plain], subject="math", user_id="u", job_id="j")
     assert [k["text"] for k in kept] == [plain["text"]] and [s["final_answer"] for s in sols] == ["1"]
     gen.assert_not_awaited()
 
@@ -407,11 +408,11 @@ async def test_generation_checks_step_figures_with_their_one_redraw() -> None:
     solved[0]["steps"][1]["figure_spec"] = moved
     redraw = AsyncMock(return_value=ALTITUDE)
     with (
-        patch.object(qbg, "generate_solutions", AsyncMock(return_value=solved)),
+        patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)),
         patch.object(qbg, "read_figure_facts", AsyncMock(side_effect=_read_step)),
         patch.object(qbg, "redraw_figure", redraw),
     ):
-        _kept, sols = await qbg.solve_checked_problems([q], subject="math", user_id="u", job_id="j")
+        _kept, sols = await qbj.solve_checked_problems([q], subject="math", user_id="u", job_id="j")
     redraw.assert_awaited_once()
     assert any("point B is not where the question's figure puts it" in m for m in redraw.await_args.args[2])
     step = sols[0]["steps"][1]
@@ -437,10 +438,10 @@ async def test_the_per_problem_checks_run_at_once() -> None:
     solved = [{"question_text": q["text"], "steps": [{"title": "a", "description": "b"}], "final_answer": "1"}
               for q in qs]
     with (
-        patch.object(qbg, "generate_solutions", AsyncMock(return_value=solved)),
+        patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)),
         patch.object(qbg, "_render_step_figures_with_retry", slow),
     ):
-        await qbg.solve_checked_problems(qs, subject="math", user_id="u", job_id="j")
+        await qbj.solve_checked_problems(qs, subject="math", user_id="u", job_id="j")
     assert peak == 4
 
 

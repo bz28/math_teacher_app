@@ -29,7 +29,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from api.core.auth import create_access_token, create_refresh_token, hash_password
-from api.core.question_bank_generation import _run_generation
+from api.core.question_bank_jobs import _run_generation
 from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course, CourseTeacher, Document

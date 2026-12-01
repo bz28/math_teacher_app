@@ -294,11 +294,12 @@ async def run_set(name: str, only: list[int] | None = None) -> list[dict[str, An
     """One set through the real generation path. `only` (1-based problem
     numbers) limits which generated problems go on to be solved."""
     import api.core.question_bank_generation as qbg
+    import api.core.question_bank_jobs as qbj
     from api.core import step_decomposition
 
     s = SETS[name]
     step_decomposition._cache.clear()  # replay must not depend on what ran before
-    request = qbg.ProblemRequest(
+    request = qbj.ProblemRequest(
         unit_name=s["unit_name"], course_name=s.get("course_name", "Geometry"), subject="math",
         user_id="00000000-0000-0000-0000-000000000000", constraint_text=s["brief"] or None,
         assignment_title=s["assignment_title"], images=s.get("images"),
@@ -312,7 +313,7 @@ async def run_set(name: str, only: list[int] | None = None) -> list[dict[str, An
         return await real_read(text, **kw)
 
     with patch.object(qbg, "read_figure_facts", read):
-        questions = await qbg.generate_checked_problems(request, count=count_of(name))
+        questions = await qbj.generate_checked_problems(request, count=count_of(name))
     left_out = count_of(name) - len(questions)
     if only:
         questions = [q for i, q in enumerate(questions, start=1) if i in only]
@@ -320,7 +321,7 @@ async def run_set(name: str, only: list[int] | None = None) -> list[dict[str, An
     # dropped), and why each step figure was dropped.
     emitted: dict[str, list[bool]] = {}
     dropped: dict[str, dict[int, list[str]]] = {}
-    real_solve, real_steps = qbg.generate_solutions, qbg._render_step_figures_with_retry
+    real_solve, real_steps = qbj.generate_solutions, qbg._render_step_figures_with_retry
 
     async def solve(qs: list[dict[str, Any]], **kw: Any) -> list[dict[str, Any]]:
         sols = await real_solve(qs, **kw)
@@ -336,10 +337,10 @@ async def run_set(name: str, only: list[int] | None = None) -> list[dict[str, An
         return out, drops, reading
 
     with (
-        patch.object(qbg, "generate_solutions", solve), patch.object(qbg, "_render_step_figures_with_retry", render),
+        patch.object(qbj, "generate_solutions", solve), patch.object(qbg, "_render_step_figures_with_retry", render),
         patch.object(qbg, "read_figure_facts", read),
     ):
-        solved, solutions = await qbg.solve_checked_problems(
+        solved, solutions = await qbj.solve_checked_problems(
             questions, subject="math", user_id="00000000-0000-0000-0000-000000000000", job_id=None,
         )
     left_out += len(questions) - len(solved)

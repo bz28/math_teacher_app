@@ -37,7 +37,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.question_bank_generation import job_notice
+from api.core.question_bank_jobs import job_notice
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.course import Course, Document

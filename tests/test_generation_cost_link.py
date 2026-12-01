@@ -31,7 +31,7 @@ from api.core.auth import hash_password
 from api.core.llm_client import LLMMode, call_claude_json
 from api.core.llm_logging import persist_llm_call
 from api.core.llm_schemas import DECOMPOSITION_SCHEMA
-from api.core.question_bank_generation import _run_generation
+from api.core.question_bank_jobs import _run_generation
 from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course, CourseTeacher

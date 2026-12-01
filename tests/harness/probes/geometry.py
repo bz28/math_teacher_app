@@ -59,6 +59,7 @@ class GeometryProbe(Probe):
         return [
             "api/core/geometry/",
             "api/core/question_bank_generation.py",
+            "api/core/question_bank_jobs.py",
             "api/core/step_decomposition.py",
             "api/core/assignment_generation.py",
             "web/src/components/shared/figure-display.tsx",

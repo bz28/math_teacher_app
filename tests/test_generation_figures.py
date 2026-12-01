@@ -17,13 +17,8 @@ from sqlalchemy import select
 
 from api.core.assignment_generation import generate_solutions
 from api.core.auth import hash_password
-from api.core.question_bank_generation import (
-    _lacks_figure,
-    _named_points,
-    _resolve_figure,
-    _run_generation,
-    job_notice,
-)
+from api.core.question_bank_generation import _lacks_figure, _named_points, _resolve_figure
+from api.core.question_bank_jobs import _run_generation, job_notice
 from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course
@@ -122,9 +117,9 @@ async def _run(batches: list[Any]) -> tuple[list[QuestionBankItem], AsyncMock, Q
         return [{"question_text": q["text"], "steps": [], "final_answer": "1"} for q in qs]
 
     with (
-        patch("api.core.question_bank_generation.generate_questions", gen),
-        patch("api.core.question_bank_generation.generate_solutions", solve),
-        patch("api.core.question_bank_generation.generate_distractors", AsyncMock(return_value=[])),
+        patch("api.core.question_bank_jobs.generate_questions", gen),
+        patch("api.core.question_bank_jobs.generate_solutions", solve),
+        patch("api.core.question_bank_jobs.generate_distractors", AsyncMock(return_value=[])),
     ):
         async with get_session_factory()() as s:
             job = (await s.execute(

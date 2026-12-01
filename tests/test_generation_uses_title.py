@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from api.core.assignment_generation import generate_questions
 from api.core.auth import hash_password
-from api.core.question_bank_generation import _run_generation
+from api.core.question_bank_jobs import _run_generation
 from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course
@@ -85,10 +85,10 @@ async def _run_job(*, variation: bool) -> dict[str, Any]:
 
     gen = AsyncMock(return_value=[{"title": "t", "text": "q", "difficulty": "easy"}])
     with (
-        patch("api.core.question_bank_generation.generate_questions", gen),
-        patch("api.core.question_bank_generation.generate_solutions",
+        patch("api.core.question_bank_jobs.generate_questions", gen),
+        patch("api.core.question_bank_jobs.generate_solutions",
               AsyncMock(return_value=[{"question_text": "q", "steps": [], "final_answer": "1"}])),
-        patch("api.core.question_bank_generation.generate_distractors", AsyncMock(return_value=[])),
+        patch("api.core.question_bank_jobs.generate_distractors", AsyncMock(return_value=[])),
     ):
         async with get_session_factory()() as s:
             job = (await s.execute(
