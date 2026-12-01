@@ -42,6 +42,7 @@ export default function DemoPage() {
             CAL_LINK ? <DemoBooking link={CAL_LINK} /> : sent ? <DemoSent lead={sent} /> : (
               <DemoForm
                 submitLabel="Book a demo"
+                nextStep="email"
                 onSent={setSent}
                 footnote={
                   <>

@@ -18,6 +18,10 @@ export function roleLabel(role: Role): string {
   return ROLES.find((r) => r.value === role)?.label ?? role;
 }
 
+function sameDetails(a: DemoLead, b: DemoLead): boolean {
+  return a.contact_name === b.contact_name && a.contact_email === b.contact_email
+    && a.school_name === b.school_name && a.role === b.role && (a.topic ?? null) === (b.topic ?? null);
+}
 
 /** A mailto that carries what they typed, so a failed send costs them
  *  nothing: their mail app opens with the request already written. */
@@ -47,11 +51,14 @@ export function DemoForm({
   submitLabel,
   footnote,
   onSent,
+  nextStep,
   steps,
   initial,
   autoFocus = false,
 }: {
   submitLabel: string;
+  /** What they see after sending, so the team's email says what to expect. */
+  nextStep: DemoLead["next_step"];
   footnote: ReactNode;
   onSent: (lead: DemoLead) => void;
   /** The step indicator above the title, when booking has a second step. */
@@ -74,6 +81,9 @@ export function DemoForm({
   });
   const [role, setRole] = useState<Role | null>(initial?.role ?? null);
   const [submitting, setSubmitting] = useState(false);
+  // A second click or Enter before React re-renders the disabled button
+  // must not send a second lead.
+  const inFlight = useRef(false);
   // `invalid`: the API refused the details (422), so the same send can't
   // succeed and "try again" would be a false promise.
   const [failed, setFailed] = useState<{ lead: DemoLead; invalid: boolean } | null>(null);
@@ -83,14 +93,23 @@ export function DemoForm({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!role) return; // the radios are required; the browser stops this first
+    if (!role || inFlight.current) return; // the radios are required; the browser stops this first
     const lead: DemoLead = {
       contact_name: form.contact_name.trim(),
       contact_email: form.contact_email.trim(),
       school_name: form.school_name.trim(),
       role,
       topic: form.topic.trim() || null,
+      next_step: nextStep,
+      edited: Boolean(initial),
     };
+    // Back from the calendar with nothing changed: the team already has
+    // these details, so don't email them again.
+    if (initial && sameDetails(initial, lead)) {
+      onSent(initial);
+      return;
+    }
+    inFlight.current = true;
     setSubmitting(true);
     setFailed(null);
     try {
@@ -99,6 +118,7 @@ export function DemoForm({
     } catch (err) {
       setFailed({ lead, invalid: err instanceof ApiError && err.status === 422 });
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -191,8 +211,8 @@ export function DemoSent({ lead, keepScroll = false }: { lead: DemoLead; keepScr
         Got it, {lead.contact_name.split(/\s+/)[0]}.
       </h2>
       <p className="m-0 mt-3 text-lg leading-relaxed text-ink-soft">
-        We&rsquo;ll email <b className="text-ink">{lead.contact_email}</b> within one school day to set a
-        time for your {DEMO_MINUTES}-minute demo.
+        Within one school day, we&rsquo;ll email <b className="text-ink">{lead.contact_email}</b> a few
+        times for your {DEMO_MINUTES}-minute demo. Reply with the one that suits you.
       </p>
       <p className="m-0 mt-4 text-sm leading-normal text-ink-soft">
         Wrong address, or something to add? Write to{" "}
