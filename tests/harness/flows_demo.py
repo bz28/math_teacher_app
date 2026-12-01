@@ -160,8 +160,9 @@ async def demo_request_flow(
             href = await alert.get_by_role("link").get_attribute("href") or ""
             if "mailto:" not in href or "dokafor%40example.org" not in href:
                 issues.append(f"the error's email fallback does not carry their details: {href!r}")
-        if await page.get_by_role("status").count():
-            issues.append("a failed send still showed the sent card")
+        if await page.get_by_role("status").filter(has_text="Got it").count() \
+                or await page.get_by_role("heading", name="Pick a time").count():
+            issues.append("a failed send still moved on as if it went")
         if await page.input_value("#your-name") != _LEAD["name"]:
             issues.append("a failed send lost what they typed")
 
@@ -275,6 +276,9 @@ async def demo_embed_blocked_flow(
             issues += _times_mail_issues(mail, "calendar didn't load")
             if "support@veradicai.com" not in text or not await card.get_by_role("button", name="Copy address").count():
                 issues.append("the calendar-failed card has no address to copy")
+            news = await page.locator("p.sr-only[role=status]").inner_text()
+            if "calendar didn’t load" not in news or _LEAD["email"] not in news:
+                issues.append(f"the calendar failing wasn't announced to a screen reader: {news!r}")
             if await page.evaluate("() => document.activeElement && document.activeElement.textContent") \
                     != "Read the Trust page →":
                 issues.append("the calendar-failed swap took focus from where they'd moved on to")
@@ -340,9 +344,15 @@ def _times_mail_issues(href: str, where: str) -> list[str]:
     """The email to us is written for them: our address, the subject, who
     they are, and a blank line for their times."""
     body = unquote(href)
-    want = ("mailto:support@veradicai.com", "Veradic demo: times that work for me", _LEAD["name"],
-            _LEAD["school"], "Times that work for me (with time zone):")
+    want = (
+        "mailto:support@veradicai.com",
+        f"subject=Scheduling a Veradic demo, {_LEAD['school']}&",
+        "Hi Veradic team,\n\nI'd like to set up a demo. These days and times work for me:\n\n- \n\n"
+        f"{_LEAD['name']}, {_LEAD['school']}",
+    )
     missing = [w for w in want if w not in body]
+    if "times that work for me" in body.lower():
+        missing.append("(no 'Times that work for me' label)")
     return [f"{where}: the email to us is missing {missing}: {href!r}"] if missing else []
 
 

@@ -62,6 +62,19 @@ function report(lead: ContactLead, outcome: LeadOutcome["outcome"], booked?: Boo
  * and reschedule links.
  */
 export function DemoBooking({ link }: { link: CalLink }) {
+  // Lives across every step, so a swap they didn't cause (the calendar
+  // failing) is announced even when focus stays where they moved on to: a
+  // live region that appears already filled often goes unread.
+  const [news, setNews] = useState("");
+  return (
+    <>
+      <BookingSteps link={link} onNews={setNews} />
+      <p role="status" className="sr-only">{news}</p>
+    </>
+  );
+}
+
+function BookingSteps({ link, onNews }: { link: CalLink; onNews: (news: string) => void }) {
   const [step, setStep] = useState<Step>({ at: "details" });
   // Restored from a reload: show it as it was, without moving focus or scroll.
   const [restored, setRestored] = useState(false);
@@ -145,6 +158,7 @@ export function DemoBooking({ link }: { link: CalLink }) {
       }}
       onEmailInstead={(auto) => {
         report(lead, auto ? "calendar_failed" : "wants_other_times");
+        if (auto) onNews(`The calendar didn’t load. Email us times that work for you, and we’ll reply to ${lead.contact_email}.`);
         go(auto ? { at: "calendar_failed", lead } : { at: "other_times", lead, opened: true });
       }}
       onEdit={edit}
@@ -273,7 +287,7 @@ function PickATime({
         Times shown are the next two weeks. None of these work, or need a later date?{" "}
         {/* Opens their mail app with the email to us written; the card
             then shows the address to copy, in case no mail app opened. */}
-        <a href={timesMailto(lead, false)} onClick={() => onEmailInstead(false)} className={MAIL_LINK}>
+        <a href={timesMailto(lead)} onClick={() => onEmailInstead(false)} className={MAIL_LINK}>
           Email us times that work
         </a>
         . Your request already reached us.
@@ -335,22 +349,19 @@ function DemoBooked({ lead, booked, focus, onStartOver }: {
   );
 }
 
-/** An email to us, written for them: who they are, and a blank line for
- *  the times that work. Whatever date they need, two weeks out or more. */
-export function timesMailto(lead: ContactLead, calendarFailed: boolean): string {
-  const subject = "Veradic demo: times that work for me";
+/** An email to us, written for them: who they are, and a blank bullet for
+ *  the days and times that work, whatever date they need. */
+export function timesMailto(lead: ContactLead): string {
+  const school = lead.school_name.trim();
+  const subject = school ? `Scheduling a Veradic demo, ${school}` : "Scheduling a Veradic demo";
   const body = [
     "Hi Veradic team,",
     "",
-    calendarFailed
-      ? `I'd like to book a ${DEMO_MINUTES}-minute demo, but the calendar didn't load for me.`
-      : `I'd like to book a ${DEMO_MINUTES}-minute demo, but none of the calendar's times work for me.`,
+    "I'd like to set up a demo. These days and times work for me:",
     "",
-    `Name: ${lead.contact_name}`,
-    `School or district: ${lead.school_name}`,
-    `Email: ${lead.contact_email}`,
+    "- ",
     "",
-    "Times that work for me (with time zone): ",
+    [lead.contact_name, school].filter(Boolean).join(", "),
   ].join("\n");
   return `mailto:${DEMO_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
@@ -382,7 +393,7 @@ function SendUsTimes({
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const first = lead.contact_name.split(/\s+/)[0];
   const link = `${MAIL_LINK} bg-transparent p-0`;
-  const mailto = timesMailto(lead, calendarFailed);
+  const mailto = timesMailto(lead);
 
   async function copy() {
     try {
@@ -396,7 +407,8 @@ function SendUsTimes({
   return (
     <div data-testid="demo-card" className={CARD}>
       {/* The live region is just the news, not the card's buttons and links. */}
-      <div role="status">
+      {/* The calendar failing is announced by DemoBooking's own region. */}
+      <div role={calendarFailed ? undefined : "status"}>
         <h2 ref={heading} tabIndex={-1} className="m-0 text-[28px] font-black leading-[1.1] tracking-[-0.02em] outline-none">
           {calendarFailed ? "The calendar didn’t load." : `Send us times that work, ${first}.`}
         </h2>
