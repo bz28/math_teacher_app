@@ -50,7 +50,7 @@ async def _seed() -> dict[str, Any]:
 
 @pytest.mark.asyncio
 async def test_a_generated_set_is_stored_in_the_order_it_was_written() -> None:
-    # Seven problems spans two persist batches (_PROGRESS_BATCH = 5).
+    # Seven problems, each saved on its own as it finishes.
     w = await _seed()
     async with get_session_factory()() as s:
         job = QuestionBankGenerationJob(

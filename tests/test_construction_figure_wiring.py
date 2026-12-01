@@ -20,6 +20,7 @@ from api.core.question_bank_chat import _chat_system_prompt, _construction_reply
 from api.database import get_session_factory
 from api.models.course import Course
 from api.models.question_bank import QuestionBankItem
+from tests.generation_helpers import solver_for
 
 PROBLEM = (
     r"Given $\overline{AB} \parallel \overline{CD}$ and $\overline{AB} \cong \overline{CD}$. "
@@ -462,7 +463,7 @@ async def test_round1_problem_whose_figure_is_dropped_after_solving_is_left_out(
 
     with (
         patch.object(qbj, "generate_questions", AsyncMock(return_value=[with_figure, plain])),
-        patch.object(qbj, "generate_solutions", AsyncMock(return_value=[
+        patch.object(qbj, "generate_solutions", solver_for([with_figure, plain], [
             {"question_text": "f", "steps": [], "final_answer": "4"},
             {"question_text": "p", "steps": [], "final_answer": "4"},
         ])),

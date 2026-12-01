@@ -37,6 +37,7 @@ from api.models.question_bank import (
 from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
 from api.models.unit import Unit
 from api.models.user import User
+from tests.generation_helpers import solver_for
 
 _ROOT = Path(__file__).resolve().parent.parent
 
@@ -274,8 +275,7 @@ async def _run_with_mocked_ai(
     with (
         patch("api.core.question_bank_jobs.generate_questions",
               AsyncMock(return_value=questions)),
-        patch("api.core.question_bank_jobs.generate_solutions",
-              AsyncMock(return_value=solutions)),
+        patch("api.core.question_bank_jobs.generate_solutions", solver_for(questions, solutions)),
         patch(
             "api.core.question_bank_jobs.generate_distractors",
             new=AsyncMock(side_effect=lambda *a, **k: distractor_lists.pop(0)),

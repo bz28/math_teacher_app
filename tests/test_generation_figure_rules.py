@@ -29,6 +29,7 @@ from api.core.llm_schemas import (
     DECOMPOSITION_NO_FIGURES_SCHEMA,
     DECOMPOSITION_SCHEMA,
 )
+from tests.generation_helpers import solve_set, written_set
 
 # Ben's when-to-draw rule (2026-11-14), its five cases word for word.
 WHEN_TO_DRAW = (
@@ -193,7 +194,7 @@ async def _generate(batches: list[Any], read: Any) -> tuple[list[dict[str, Any]]
         patch.object(qbg, "read_figure_facts", AsyncMock(side_effect=read)),
         patch.object(qbg, "redraw_figure", AsyncMock(return_value=None)),
     ):
-        out = await qbj.generate_checked_problems(REQUEST, count=2)
+        out = await written_set(REQUEST, count=2)
     return out, gen
 
 
@@ -220,7 +221,7 @@ async def test_a_figure_problem_without_a_card_is_replaced_then_left_out(caplog:
         patch.object(qbg, "read_figure_facts", read),
         patch.object(qbg, "redraw_figure", AsyncMock(return_value=None)),
     ):
-        out = await qbj.generate_checked_problems(REQUEST, count=2)
+        out = await written_set(REQUEST, count=2)
     assert gen.await_count == 2 and gen.await_args_list[1].kwargs["count"] == 1
     assert "Follow the when-to-draw rule" in gen.await_args_list[1].kwargs["extra_instructions"]
     assert [q["text"] for q in out] == [plain["text"]]
@@ -281,11 +282,10 @@ async def test_a_named_point_problem_whose_figure_gives_away_the_answer_is_left_
               {"question_text": "b", "steps": [], "final_answer": "1"}]
     gen = AsyncMock()
     with (
-        patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)),
         patch.object(qbj, "generate_questions", gen),
         patch.object(qbg, "check_construction", check),
     ):
-        kept, sols = await qbj.solve_checked_problems([q, plain], subject="math", user_id="u", job_id="j")
+        kept, sols, _ = await solve_set([q, plain], solved)
     assert [k["text"] for k in kept] == [plain["text"]] and [s["final_answer"] for s in sols] == ["1"]
     gen.assert_not_awaited()
 
@@ -408,11 +408,10 @@ async def test_generation_checks_step_figures_with_their_one_redraw() -> None:
     solved[0]["steps"][1]["figure_spec"] = moved
     redraw = AsyncMock(return_value=ALTITUDE)
     with (
-        patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)),
         patch.object(qbg, "read_figure_facts", AsyncMock(side_effect=_read_step)),
         patch.object(qbg, "redraw_figure", redraw),
     ):
-        _kept, sols = await qbj.solve_checked_problems([q], subject="math", user_id="u", job_id="j")
+        _kept, sols, _ = await solve_set([q], solved)
     redraw.assert_awaited_once()
     assert any("point B is not where the question's figure puts it" in m for m in redraw.await_args.args[2])
     step = sols[0]["steps"][1]
@@ -437,11 +436,8 @@ async def test_the_per_problem_checks_run_at_once() -> None:
     qs = [_q(f"Solve x + {i} = 0.") for i in range(4)]
     solved = [{"question_text": q["text"], "steps": [{"title": "a", "description": "b"}], "final_answer": "1"}
               for q in qs]
-    with (
-        patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)),
-        patch.object(qbg, "_render_step_figures_with_retry", slow),
-    ):
-        await qbj.solve_checked_problems(qs, subject="math", user_id="u", job_id="j")
+    with patch.object(qbg, "_render_step_figures_with_retry", slow):
+        await solve_set(qs, solved)
     assert peak == 4
 
 

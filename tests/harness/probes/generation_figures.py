@@ -5,7 +5,7 @@ through the REAL generation path without a database:
 `generate_checked_problems` (generate: the AI writes each figure problem as
 a fact card, code writes its words; draw each figure, check it against the
 card, one redraw, one fresh drawing from the card, one replacement round,
-else the slot is left out) and `solve_checked_problems` (solve, drop a
+else the slot is left out) and `solve_checked_problem` (solve, drop a
 figure that prints the answer, read and check each step figure against the
 problem's figure, one redraw). Recorded once against the real model;
 replays at $0 from its own cassette dir (tests/test_generation_figure_eval.py
@@ -296,6 +296,7 @@ async def run_set(name: str, only: list[int] | None = None) -> list[dict[str, An
     import api.core.question_bank_generation as qbg
     import api.core.question_bank_jobs as qbj
     from api.core import step_decomposition
+    from tests.generation_helpers import solve_set, written_set
 
     s = SETS[name]
     step_decomposition._cache.clear()  # replay must not depend on what ran before
@@ -313,7 +314,7 @@ async def run_set(name: str, only: list[int] | None = None) -> list[dict[str, An
         return await real_read(text, **kw)
 
     with patch.object(qbg, "read_figure_facts", read):
-        questions = await qbj.generate_checked_problems(request, count=count_of(name))
+        questions = await written_set(request, count=count_of(name))
     left_out = count_of(name) - len(questions)
     if only:
         questions = [q for i, q in enumerate(questions, start=1) if i in only]
@@ -340,8 +341,8 @@ async def run_set(name: str, only: list[int] | None = None) -> list[dict[str, An
         patch.object(qbj, "generate_solutions", solve), patch.object(qbg, "_render_step_figures_with_retry", render),
         patch.object(qbg, "read_figure_facts", read),
     ):
-        solved, solutions = await qbj.solve_checked_problems(
-            questions, subject="math", user_id="00000000-0000-0000-0000-000000000000", job_id=None,
+        solved, solutions, _ = await solve_set(
+            questions, user_id="00000000-0000-0000-0000-000000000000", job_id=None,
         )
     left_out += len(questions) - len(solved)
     questions = solved
