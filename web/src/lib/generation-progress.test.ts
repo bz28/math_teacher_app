@@ -7,6 +7,7 @@ import {
   generationProgress,
   finishedJobIds,
   expiredJobIds,
+  landedSomething,
   oldestFirst,
   startJobUpdate,
   withRestoredJobs,
@@ -97,4 +98,13 @@ test("each job's poll ceiling runs from when it was first seen", () => {
   assert.deepEqual(expiredJobIds(["old", "new"], seen, 300_001, 300_000), ["old"]);
   assert.deepEqual(expiredJobIds(["old", "new"], seen, 540_001, 300_000), ["old", "new"]);
   assert.deepEqual(expiredJobIds(["unseen"], seen, 999_999, 300_000), []);
+});
+
+test("pending reloads when a problem lands mid-job, and when the job ends either way", () => {
+  // Prod, 2026-12-01: problems are saved one by one, so the page must look
+  // again each time the count climbs, and when a job fails after saving some.
+  assert.equal(landedSomething(1, job("running", "generate", 10, 2)), true);
+  assert.equal(landedSomething(2, job("running", "generate", 10, 2)), false);
+  assert.equal(landedSomething(2, job("done", "generate", 10, 2)), true);
+  assert.equal(landedSomething(3, job("failed", "generate", 10, 3)), true);
 });
