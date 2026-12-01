@@ -10,9 +10,7 @@ import {
   Hanken_Grotesk,
   Architects_Daughter,
 } from "next/font/google";
-import Script from "next/script";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { MarketingAnalytics } from "@/components/marketing-analytics";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import ServiceStatusBanner from "@/components/service-status-banner";
 import { MotionConfig } from "framer-motion";
@@ -248,19 +246,10 @@ export default function RootLayout({
             <AuthProvider>{children}</AuthProvider>
           </ToastProvider>
         </MotionConfig>
-        {process.env.VERCEL && <Analytics />}
-        {process.env.VERCEL && <SpeedInsights />}
-        {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}`}
-              strategy="afterInteractive"
-            />
-            <Script id="gtag-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}');`}
-            </Script>
-          </>
-        )}
+        <MarketingAnalytics
+          vercel={Boolean(process.env.VERCEL)}
+          gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}
+        />
       </body>
     </html>
   );

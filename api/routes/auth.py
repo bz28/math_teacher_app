@@ -286,12 +286,19 @@ async def register(
             "Section invite" if body.section_invite_token else
             "Join code"
         )
-        safe_name = html.escape(body.name)
-        safe_email = html.escape(body.email)
-        grade_line = (
-            f"<li><strong>Grade:</strong> {body.grade_level}</li>"
-            if body.grade_level else ""
-        )
+        # A student's name, email and grade stay out of the email: inboxes
+        # are a copy of student data that no deletion request can reach,
+        # and our privacy policy promises student data goes nowhere but
+        # the product. Teachers are adult customers, so their details stay.
+        if role == "student":
+            safe_name = "A student"
+            identity_lines = ""
+        else:
+            safe_name = html.escape(body.name)
+            identity_lines = (
+                f"<li><strong>Name:</strong> {safe_name}</li>"
+                f"<li><strong>Email:</strong> {html.escape(body.email)}</li>"
+            )
         # Straight to the new user's own page: since signup went
         # invite-only, new users mostly belong to a school, so the
         # "independent" lists would not show them.
@@ -305,10 +312,8 @@ async def register(
             html=(
                 f"<h2>New {role} signup</h2>"
                 f"<ul>"
-                f"<li><strong>Name:</strong> {safe_name}</li>"
-                f"<li><strong>Email:</strong> {safe_email}</li>"
+                f"{identity_lines}"
                 f"<li><strong>Role:</strong> {role}</li>"
-                f"{grade_line}"
                 f"<li><strong>Signup path:</strong> {signup_path}</li>"
                 f"</ul>"
                 f'<p><a href="https://admin.veradicai.com/{dashboard_path}">View in dashboard</a></p>'
