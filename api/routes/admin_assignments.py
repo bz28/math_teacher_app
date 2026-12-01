@@ -69,7 +69,7 @@ def _provenance(item: QuestionBankItem | None, edited: bool) -> str | None:
     """
     if item is None:
         return None
-    # The three values `question_bank_generation.py:454` actually writes.
+    # The three values `question_bank_jobs` actually writes.
     # `manual` is declared on the model and reserved for a future entry
     # point; nothing writes it, so there is no "hand-written" case to
     # label. Anything unrecognized falls through as itself rather than
@@ -267,7 +267,7 @@ async def get_assignment(
     #
     # `parent_question_id IS NULL` is the whole rule. Filtering on
     # `source == "generated"` as well looked equivalent and is not:
-    # `question_bank_generation.py:454` stamps upload-mode items
+    # `question_bank_jobs` stamps upload-mode items
     # `imported`, and a worksheet upload is one of the two ways a teacher
     # builds a homework. Those items are exactly what the job produced —
     # excluding them reported `candidates 0 → kept 5` on a real

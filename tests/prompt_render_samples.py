@@ -55,9 +55,9 @@ CONSTANTS: list[tuple[str, str]] = [
     ("practice", "_GENERATE_QUESTIONS_TEMPLATE"),
     ("question_bank_chat", "_CHAT_CONSTRUCTION_FIGURES"),
     ("question_bank_chat", "_CHAT_SYSTEM_TEMPLATE"),
-    ("question_bank_generation", "_EXTRACT_WORKSHEET_TEMPLATE"),
     ("question_bank_generation", "_REGENERATE_SYSTEM_TEMPLATE"),
-    ("question_bank_generation", "_REPLACEMENT_RULE"),
+    ("question_bank_jobs", "_EXTRACT_WORKSHEET_TEMPLATE"),
+    ("question_bank_jobs", "_REPLACEMENT_RULE"),
     ("reteach_reasons", "_SYSTEM"),
     ("step_decomposition", "_CONSTRUCTION_STEP_FIGURES"),
     ("step_decomposition", "_SHAPE_STEP_FIGURES"),
@@ -94,6 +94,7 @@ def render_samples() -> dict[str, str]:
         practice,
         question_bank_chat,
         question_bank_generation,
+        question_bank_jobs,
         step_decomposition,
         tutor,
         work_diagnosis,
@@ -141,7 +142,7 @@ def render_samples() -> dict[str, str]:
                 professor_role=c["professor_role"], domain=c["domain"],
             ),
             f"render:bank_extract_worksheet:{s}": lambda r=role: (
-                question_bank_generation._EXTRACT_WORKSHEET_TEMPLATE.format(professor_role=r)
+                question_bank_jobs._EXTRACT_WORKSHEET_TEMPLATE.format(professor_role=r)
             ),
             f"render:bank_regenerate_system:{s}": lambda r=role: (
                 question_bank_generation._REGENERATE_SYSTEM_TEMPLATE.format(professor_role=r)
