@@ -153,3 +153,66 @@ async def test_topic_is_optional(client: AsyncClient, sent: list[dict[str, Any]]
     r = await client.post(URL, json=form)
     assert r.status_code == 200, r.text
     assert "Teaching next" not in sent[0]["html"]
+
+
+async def test_lead_says_what_the_visitor_does_next(client: AsyncClient, sent: list[dict[str, Any]]) -> None:
+    """The team learns whether to wait for the calendar or send times now."""
+    await client.post(URL, json={**FORM, "next_step": "calendar"})
+    assert "A second email follows if they book" in sent[0]["html"]
+    assert "check Cal.com" in sent[0]["html"]  # the outcome is best effort
+    await client.post(URL, json=FORM)  # a page without the calendar
+    assert "email times within one school day" in sent[1]["html"]
+    await client.post(URL, json={**FORM, "next_step": "send_times", "edited": True})
+    assert "email support@ with times" in sent[2]["html"]
+
+
+async def test_edited_lead_says_it_replaces_the_last(client: AsyncClient, sent: list[dict[str, Any]]) -> None:
+    await client.post(URL, json={**FORM, "edited": True})
+    assert sent[0]["subject"] == "Updated details: Lincoln <b>High</b>"
+
+
+OUTCOME_URL = "/v1/contact/lead/outcome"
+WHO = {k: FORM[k] for k in ("school_name", "contact_name", "contact_email")}
+
+
+@pytest.mark.parametrize("outcome,subject,line", [
+    ("booked", "Demo booked", "They booked a demo for Tuesday, December 1, 3:45 PM ET."),
+    ("wants_other_times", "Wants other times", "they clicked the link to email support@"),
+    ("calendar_failed", "Calendar didn't load", "The calendar didn't load for them."),
+])
+async def test_outcome_tells_the_team_what_to_do(
+    client: AsyncClient, sent: list[dict[str, Any]], outcome: str, subject: str, line: str,
+) -> None:
+    body = {**WHO, "outcome": outcome}
+    if outcome == "booked":
+        body["start_time"] = "2026-12-01T20:45:00Z"
+    r = await client.post(OUTCOME_URL, json=body)
+    assert r.status_code == 200, r.text
+    m = sent[0]
+    assert m["subject"] == f"{subject}: Lincoln <b>High</b>"
+    assert line.replace("'", "&#x27;") in m["html"]
+    assert "Lincoln &lt;b&gt;High&lt;/b&gt;" in m["html"] and "<b>High" not in m["html"]
+    assert "pat@example.com" in m["html"].lower()
+
+
+async def test_booked_without_a_time_still_says_booked(client: AsyncClient, sent: list[dict[str, Any]]) -> None:
+    await client.post(OUTCOME_URL, json={**WHO, "outcome": "booked"})
+    assert "Cal.com has the time" in sent[0]["html"]
+
+
+async def test_undelivered_outcome_is_kept_in_the_error_log(
+    client: AsyncClient, sent: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr(mod.settings, "admin_alert_emails", [])
+    r = await client.post(OUTCOME_URL, json={**WHO, "outcome": "wants_other_times"})
+    assert r.status_code == 200
+    errors = [r.getMessage() for r in caplog.records if r.levelno >= logging.ERROR]
+    assert len(errors) == 1 and "wants_other_times" in errors[0] and "Pat Doe" in errors[0]
+
+
+@pytest.mark.parametrize("patch", [{"outcome": "maybe"}, {"contact_email": "x"}, {"start_time": "soon"}])
+async def test_outcome_validates(client: AsyncClient, sent: list[dict[str, Any]], patch: dict[str, Any]) -> None:
+    r = await client.post(OUTCOME_URL, json={**WHO, "outcome": "booked", **patch})
+    assert r.status_code == 422
+    assert sent == []

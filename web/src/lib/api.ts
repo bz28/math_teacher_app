@@ -3767,11 +3767,22 @@ export interface TeacherIntegrityDetail {
 // ── Contact endpoints ──
 
 export type ContactLead = Schemas["ContactFormRequest"];
+export type LeadOutcome = Schemas["LeadOutcomeRequest"];
 
 export const contact = {
   submitLead(data: ContactLead) {
     return apiFetch<{ status: string; message: string }>("/contact/lead", {
       method: "POST",
+      body: JSON.stringify(data),
+    });
+  },
+  /** How the calendar ended for a lead already sent: booked, wants
+   *  other times, or it didn't load. */
+  reportOutcome(data: LeadOutcome) {
+    return apiFetch<{ status: string }>("/contact/lead/outcome", {
+      method: "POST",
+      // A booking is often the last thing they do before closing the tab.
+      keepalive: true,
       body: JSON.stringify(data),
     });
   },
