@@ -35,8 +35,14 @@ export const SUBJECT_CONFIG: Record<string, SubjectConfig> = {
 
 /** How often the course page polls an in-flight bank generation job. */
 export const BANK_JOB_POLL_INTERVAL_MS = 3000;
-/** Hard timeout for a single generation job — abandons the job as failed. */
-export const BANK_JOB_POLL_LIMIT_MS = 5 * 60 * 1000;
+/** Hard timeout for a single generation job — abandons the job as failed.
+ *  The server never fails a job for taking long, so this only catches one
+ *  that died with its process. It must outlast a slow but healthy job: a
+ *  set with figures can take 5+ minutes (a figure's redraw and fresh draw
+ *  may take up to 8 each), and at 5 minutes the page called a job that went
+ *  on to finish "stalled — nothing came through". 30 minutes is when the
+ *  server itself stops counting a job as writing (teacher_insights). */
+export const BANK_JOB_POLL_LIMIT_MS = 30 * 60 * 1000;
 /** How long a finished bulk-generation toast stays visible before auto-clear. */
 export const BANK_JOB_TOAST_AUTO_CLEAR_MS = 4000;
 /** Workshop modal undo grace period after an edit lands. */

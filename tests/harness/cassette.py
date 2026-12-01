@@ -82,9 +82,10 @@ _IDENTITY_EXCLUDE = {
     "call_metadata",
     "max_retries",
     "prompt_ids",
-    # Operational, not response-determining: changing a call's timeout must
-    # not invalidate its recordings.
+    # Operational, not response-determining: changing a call's timeout or
+    # its SDK retries must not invalidate its recordings.
     "timeout",
+    "transport_retries",
     # How the caller receives the reply (streamed text callback), not what
     # the reply is — and a fresh closure per call would never hash stably.
     "on_text",

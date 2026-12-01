@@ -593,6 +593,7 @@ async def call_claude_json(
     call_metadata: dict[str, Any] | None = None,
     prompt_ids: Sequence[str] = (),
     timeout: float = 90.0,
+    transport_retries: int | None = None,
 ) -> dict[str, object]:
     """Call Claude and return a structured JSON dict via tool use.
 
@@ -624,6 +625,10 @@ async def call_claude_json(
             with temperature != 1.0 raises ValueError.
         timeout: Per-request timeout in seconds. Raise it alongside a large
             max_tokens — output streams at roughly 70 tokens/s.
+        transport_retries: The SDK's own retries inside each attempt (its
+            default is 2). The SDK retries a timeout too, unlogged, so one
+            logged attempt can last three timeouts: a long call lowers it
+            to bound its time at attempts x (1 + transport_retries) x timeout.
 
     A model that always thinks (`_ALWAYS_THINKS`) can't be forced to call a
     tool, so it is asked for the same JSON through structured outputs: the
@@ -646,6 +651,8 @@ async def call_claude_json(
 
     use_model = model or MODEL_CLASSIFY
     client = get_client()
+    if transport_retries is not None:
+        client = client.with_options(max_retries=transport_retries)
     last_error: Exception | None = None
     tools, tool_choice_default = _to_tool_params(tool_schema)
     structured = use_model in _ALWAYS_THINKS
