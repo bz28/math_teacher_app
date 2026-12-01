@@ -1437,6 +1437,20 @@
             "title": "Contact Name",
             "type": "string"
           },
+          "edited": {
+            "default": false,
+            "title": "Edited",
+            "type": "boolean"
+          },
+          "next_step": {
+            "default": "email",
+            "enum": [
+              "calendar",
+              "email"
+            ],
+            "title": "Next Step",
+            "type": "string"
+          },
           "role": {
             "enum": [
               "teacher",
@@ -3695,6 +3709,56 @@
           "waived"
         ],
         "title": "LatePenaltyRequest",
+        "type": "object"
+      },
+      "LeadOutcomeRequest": {
+        "properties": {
+          "contact_email": {
+            "format": "email",
+            "title": "Contact Email",
+            "type": "string"
+          },
+          "contact_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Contact Name",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "booked",
+              "wants_other_times",
+              "calendar_failed"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "school_name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "School Name",
+            "type": "string"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          }
+        },
+        "required": [
+          "school_name",
+          "contact_name",
+          "contact_email",
+          "outcome"
+        ],
+        "title": "LeadOutcomeRequest",
         "type": "object"
       },
       "LearnThisRequest": {
@@ -13156,6 +13220,52 @@
           }
         },
         "summary": "Submit Contact Form",
+        "tags": [
+          "contact"
+        ]
+      }
+    },
+    "/v1/contact/lead/outcome": {
+      "post": {
+        "description": "What happened on the calendar after a lead: booked, wants other\ntimes, or the calendar failed. Best effort from the page's side; the\nlead email already told the team to follow up if nothing came after.",
+        "operationId": "submit_lead_outcome_v1_contact_lead_outcome_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadOutcomeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Submit Lead Outcome V1 Contact Lead Outcome Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Lead Outcome",
         "tags": [
           "contact"
         ]

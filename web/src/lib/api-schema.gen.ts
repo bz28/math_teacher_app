@@ -1392,6 +1392,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/contact/lead/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Lead Outcome
+         * @description What happened on the calendar after a lead: booked, wants other
+         *     times, or the calendar failed. Best effort from the page's side; the
+         *     lead email already told the team to follow up if nothing came after.
+         */
+        post: operations["submit_lead_outcome_v1_contact_lead_outcome_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/health": {
         parameters: {
             query?: never;
@@ -4815,6 +4837,17 @@ export interface components {
             /** Contact Name */
             contact_name: string;
             /**
+             * Edited
+             * @default false
+             */
+            edited: boolean;
+            /**
+             * Next Step
+             * @default email
+             * @enum {string}
+             */
+            next_step: "calendar" | "email";
+            /**
              * Role
              * @enum {string}
              */
@@ -5694,6 +5727,25 @@ export interface components {
         LatePenaltyRequest: {
             /** Waived */
             waived: boolean;
+        };
+        /** LeadOutcomeRequest */
+        LeadOutcomeRequest: {
+            /**
+             * Contact Email
+             * Format: email
+             */
+            contact_email: string;
+            /** Contact Name */
+            contact_name: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "booked" | "wants_other_times" | "calendar_failed";
+            /** School Name */
+            school_name: string;
+            /** Start Time */
+            start_time?: string | null;
         };
         /** LearnThisRequest */
         LearnThisRequest: {
@@ -9725,6 +9777,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ContactFormRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_lead_outcome_v1_contact_lead_outcome_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadOutcomeRequest"];
             };
         };
         responses: {
