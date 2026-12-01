@@ -158,7 +158,7 @@ async def test_practice_assignment_resolves_its_problems(
 async def test_provenance_labels_the_sources_that_actually_exist(
     client: AsyncClient,
 ) -> None:
-    """`question_bank_generation.py:454` writes exactly three sources:
+    """`question_bank_jobs` writes exactly three sources:
     `generated`, `imported` (a worksheet upload) and `practice` (a
     generate-similar variation). `manual` is declared on the model and
     reserved for a future entry point — nothing writes it, so there is no
@@ -442,7 +442,7 @@ async def test_an_uploaded_worksheet_still_counts_its_candidates(
     client: AsyncClient,
 ) -> None:
     """Uploading a worksheet is one of the two ways a teacher builds a
-    homework, and `question_bank_generation.py:454` stamps every problem
+    homework, and `question_bank_jobs` stamps every problem
     such a job extracts as `imported` rather than `generated`.
 
     Those items ARE what the job produced. An earlier attempt at the

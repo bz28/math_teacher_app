@@ -48,7 +48,7 @@ def test_generation_and_regeneration_schemas_carry_the_flag() -> None:
 
 
 async def test_uploaded_worksheet_keeps_the_extractors_flag() -> None:
-    from api.core.question_bank_generation import _extract_from_files
+    from api.core.question_bank_jobs import _extract_from_files
 
     async def fake_vision(*_: Any, **__: Any) -> dict[str, Any]:
         return {"questions": [
@@ -58,7 +58,7 @@ async def test_uploaded_worksheet_keeps_the_extractors_flag() -> None:
             {"title": "c", "text": "Graph y = x.", "difficulty": "easy"},  # missing → no key
         ]}
 
-    with patch("api.core.question_bank_generation.call_claude_vision",
+    with patch("api.core.question_bank_jobs.call_claude_vision",
                new=AsyncMock(side_effect=fake_vision)):
         out = await _extract_from_files(
             [{"data": TINY_PNG, "media_type": "image/png"}], subject="math", user_id="u1",

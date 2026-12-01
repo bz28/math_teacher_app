@@ -9,7 +9,7 @@ helper plumbing changes live.
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
-from api.core.question_bank_generation import _extract_from_files
+from api.core.question_bank_jobs import _extract_from_files
 
 
 async def test_extract_from_files_builds_mixed_content_list() -> None:
@@ -28,7 +28,7 @@ async def test_extract_from_files_builds_mixed_content_list() -> None:
     ]
 
     with patch(
-        "api.core.question_bank_generation.call_claude_vision",
+        "api.core.question_bank_jobs.call_claude_vision",
         new=AsyncMock(side_effect=fake_vision),
     ):
         result = await _extract_from_files(files, subject="math", user_id="u1")
@@ -64,7 +64,7 @@ async def test_extract_from_files_empty_input_yields_only_text_prompt() -> None:
         return {"questions": []}
 
     with patch(
-        "api.core.question_bank_generation.call_claude_vision",
+        "api.core.question_bank_jobs.call_claude_vision",
         new=AsyncMock(side_effect=fake_vision),
     ):
         await _extract_from_files([], subject="math", user_id="u1")
@@ -91,7 +91,7 @@ async def test_extract_from_files_returns_normalized_questions() -> None:
     files = [{"data": "AAAA", "media_type": "image/png"}]
 
     with patch(
-        "api.core.question_bank_generation.call_claude_vision",
+        "api.core.question_bank_jobs.call_claude_vision",
         new=AsyncMock(side_effect=fake_vision),
     ):
         result = await _extract_from_files(files, subject="math", user_id="u1")

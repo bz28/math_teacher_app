@@ -366,22 +366,22 @@ def test_only_a_shortfall_with_no_note_is_a_never(monkeypatch: pytest.MonkeyPatc
     """#1002 review round 1: the note is the app's own (job_notice), so the
     bar fails when the note goes missing (the old sum of the probe's
     left_out could never be nonzero)."""
-    import api.core.question_bank_generation as qbg
+    import api.core.question_bank_jobs as qbj
 
     assert sc.short_unexplained(12, 10) == 0  # Eval 1 set2: short, with the note
     assert sc.short_unexplained(12, 12) == 0
-    monkeypatch.setattr(qbg, "job_notice", lambda job: None)
+    monkeypatch.setattr(qbj, "job_notice", lambda job: None)
     assert sc.short_unexplained(12, 10) == 2
 
 
 @pytest.mark.asyncio
 async def test_the_sets_row_counts_a_short_set_whose_note_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    import api.core.question_bank_generation as qbg
+    import api.core.question_bank_jobs as qbj
 
     monkeypatch.setenv("HARNESS_LLM_MODE", "replay")
     rows = {r.probe: r for r in await sc._generation_figures(sc.Env(has_recorded_font=False))}
     assert rows["generation-figures (sets)"].never_parts.get("short_unexplained", 0) == 0
-    monkeypatch.setattr(qbg, "job_notice", lambda job: None)
+    monkeypatch.setattr(qbj, "job_notice", lambda job: None)
     rows = {r.probe: r for r in await sc._generation_figures(sc.Env(has_recorded_font=False))}
     assert rows["generation-figures (sets)"].never_parts["short_unexplained"] == 2  # set2: 12 asked, 10 kept
 

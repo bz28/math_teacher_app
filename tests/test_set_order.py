@@ -18,7 +18,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 
 from api.core.auth import create_access_token, hash_password
-from api.core.question_bank_generation import _run_generation
+from api.core.question_bank_jobs import _run_generation
 from api.database import get_session_factory
 from api.models.assignment import Assignment, Submission
 from api.models.course import Course, CourseTeacher
@@ -67,9 +67,9 @@ async def test_a_generated_set_is_stored_in_the_order_it_was_written() -> None:
         {"question_text": q, "steps": [], "final_answer": "2"} for q in qs
     ])
     with (
-        patch("api.core.question_bank_generation.generate_questions", gen),
-        patch("api.core.question_bank_generation.generate_solutions", solve),
-        patch("api.core.question_bank_generation.generate_distractors", AsyncMock(return_value=[])),
+        patch("api.core.question_bank_jobs.generate_questions", gen),
+        patch("api.core.question_bank_jobs.generate_solutions", solve),
+        patch("api.core.question_bank_jobs.generate_distractors", AsyncMock(return_value=[])),
     ):
         async with get_session_factory()() as s:
             job = (await s.execute(

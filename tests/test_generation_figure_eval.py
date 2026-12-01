@@ -103,7 +103,7 @@ async def test_a_real_jobs_brief_runs_as_a_set(tmp_path: Any) -> None:
     import json
     from unittest.mock import AsyncMock, patch
 
-    import api.core.question_bank_generation as qbg
+    import api.core.question_bank_jobs as qbj
 
     (tmp_path / "ws.png").write_bytes(b"\x89PNG fake")
     brief = tmp_path / "job.json"
@@ -115,8 +115,8 @@ async def test_a_real_jobs_brief_runs_as_a_set(tmp_path: Any) -> None:
     name = gf.load_brief(brief)
     try:
         gen = AsyncMock(return_value=[])
-        with (patch.object(qbg, "generate_checked_problems", gen),
-              patch.object(qbg, "solve_checked_problems", AsyncMock(return_value=([], [])))):
+        with (patch.object(qbj, "generate_checked_problems", gen),
+              patch.object(qbj, "solve_checked_problems", AsyncMock(return_value=([], [])))):
             out = await gf.run_set(name)
         request = gen.await_args.args[0]
         assert (request.course_name, request.unit_name, request.assignment_title) == (

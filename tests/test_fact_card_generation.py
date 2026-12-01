@@ -18,6 +18,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 import api.core.question_bank_generation as qbg
+import api.core.question_bank_jobs as qbj
 from api.core import assignment_generation
 from api.core.geometry.fact_card import card_text, read_card
 from api.core.geometry.facts import FigureFacts
@@ -27,7 +28,7 @@ def F(kind: str, items: list[str], **kw: Any) -> dict[str, Any]:  # noqa: N802 -
     return {"kind": kind, "items": items, **kw}
 
 
-REQUEST = qbg.ProblemRequest(unit_name="Unit 4", course_name="Geometry", subject="math", user_id="u", job_id="j")
+REQUEST = qbj.ProblemRequest(unit_name="Unit 4", course_name="Geometry", subject="math", user_id="u", job_id="j")
 
 # "In △ABC, AB = AC. Draw the median AD. Prove ∠B ≅ ∠C." as a card: the
 # median is a segment the figure shows (the old KNOWN_DROPPED_AUX_PROOFS).
@@ -75,7 +76,7 @@ async def _generate(
         patch.object(qbg, "redraw_figure", mocks["redraw"]),
         patch.object(qbg, "draw_figure", mocks["fresh"]),
     ):
-        out = await qbg.generate_checked_problems(REQUEST, count=len(batches[0]))
+        out = await qbj.generate_checked_problems(REQUEST, count=len(batches[0]))
     return out, mocks
 
 
@@ -194,8 +195,8 @@ async def test_after_solving_the_card_still_checks_the_figure() -> None:
     """The stored card (a dict) is what the answer check runs against."""
     out, _ = await _generate([[_written(MEDIAN, MEDIAN_FIGURE), PLAIN]])
     solved = [{"question_text": q["text"], "steps": [], "final_answer": "1"} for q in out]
-    with patch.object(qbg, "generate_solutions", AsyncMock(return_value=solved)):
-        kept, _ = await qbg.solve_checked_problems(out, subject="math", user_id="u", job_id="j")
+    with patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)):
+        kept, _ = await qbj.solve_checked_problems(out, subject="math", user_id="u", job_id="j")
     assert kept[0]["figure_svg"] and kept[0]["figure_facts"]["source"] == "author"
 
 
@@ -226,7 +227,7 @@ async def _regenerate(reply: dict[str, Any], *, teacher: bool | None = None, fre
         patch("api.core.question_bank_generation.call_claude_json", call),
         patch.object(qbg, "read_figure_facts", AsyncMock(return_value=(None, ["no reading"]))) as read,
         patch.object(qbg, "draw_figure", draw),
-        patch.object(qbg, "generate_distractors", AsyncMock(return_value=[])),
+        patch.object(qbj, "generate_distractors", AsyncMock(return_value=[])),
     ):
         async with get_session_factory()() as s:
             item = (await s.execute(select(QuestionBankItem).where(QuestionBankItem.id == item_id))).scalar_one()
@@ -532,8 +533,8 @@ async def test_a_problem_with_no_figure_whose_answer_names_unseen_angles_is_left
     naming = {**NAMING, "figure_spec": None, "figure_svg": None}
     solved = [{"question_text": plain["text"], "steps": [], "final_answer": "1"},
               {"question_text": naming["text"], "steps": [], "final_answer": r"$\angle 4$ and $\angle 6$"}]
-    with patch.object(qbg, "generate_solutions", AsyncMock(return_value=solved)):
-        kept, _ = await qbg.solve_checked_problems([plain, naming], subject="math", user_id="u", job_id="j")
+    with patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)):
+        kept, _ = await qbj.solve_checked_problems([plain, naming], subject="math", user_id="u", job_id="j")
     assert [q["text"] for q in kept] == [plain["text"]]
 
 
@@ -542,9 +543,9 @@ async def test_a_set_left_out_for_unseen_angles_says_so_to_the_teacher() -> None
     """#1003 review round 1: the message said every figure gave away its answer."""
     naming = {**NAMING, "figure_spec": None, "figure_svg": None}
     solved = [{"question_text": naming["text"], "steps": [], "final_answer": r"$\angle 4$ and $\angle 6$"}]
-    with patch.object(qbg, "generate_solutions", AsyncMock(return_value=solved)), \
-            pytest.raises(qbg.TeacherFacingGenerationError) as err:
-        await qbg.solve_checked_problems([naming], subject="math", user_id="u", job_id="j")
+    with patch.object(qbj, "generate_solutions", AsyncMock(return_value=solved)), \
+            pytest.raises(qbj.TeacherFacingGenerationError) as err:
+        await qbj.solve_checked_problems([naming], subject="math", user_id="u", job_id="j")
     assert "couldn't be answered as written" in str(err.value)
     assert "each figure gave away" not in str(err.value)
 

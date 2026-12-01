@@ -153,7 +153,7 @@ async def test_extract_from_files_includes_constraint_in_prompt() -> None:
     null/empty. This is the contract the upload flow leans on."""
     from unittest.mock import AsyncMock
 
-    from api.core.question_bank_generation import _extract_from_files
+    from api.core.question_bank_jobs import _extract_from_files
 
     captured: dict[str, Any] = {}
 
@@ -165,7 +165,7 @@ async def test_extract_from_files_includes_constraint_in_prompt() -> None:
 
     # With constraint — clause appears in the trailing text block.
     with patch(
-        "api.core.question_bank_generation.call_claude_vision",
+        "api.core.question_bank_jobs.call_claude_vision",
         new=AsyncMock(side_effect=fake_vision),
     ):
         await _extract_from_files(
@@ -177,7 +177,7 @@ async def test_extract_from_files_includes_constraint_in_prompt() -> None:
     # Without constraint — clause is absent.
     captured.clear()
     with patch(
-        "api.core.question_bank_generation.call_claude_vision",
+        "api.core.question_bank_jobs.call_claude_vision",
         new=AsyncMock(side_effect=fake_vision),
     ):
         await _extract_from_files(
@@ -189,7 +189,7 @@ async def test_extract_from_files_includes_constraint_in_prompt() -> None:
     # Whitespace-only is treated as no constraint.
     captured.clear()
     with patch(
-        "api.core.question_bank_generation.call_claude_vision",
+        "api.core.question_bank_jobs.call_claude_vision",
         new=AsyncMock(side_effect=fake_vision),
     ):
         await _extract_from_files(

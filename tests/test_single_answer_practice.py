@@ -25,7 +25,8 @@ from sqlalchemy import select
 
 from api.core.auth import hash_password
 from api.core.part_labels import PRACTICE_SINGLE_ANSWER_RULE, has_part_labels, is_multi_part
-from api.core.question_bank_generation import _run_generation, real_newlines, regenerate_one
+from api.core.question_bank_generation import real_newlines, regenerate_one
+from api.core.question_bank_jobs import _run_generation
 from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course
@@ -240,10 +241,10 @@ async def _generate(kind: str) -> tuple[dict[str, Any], AsyncMock, list[Question
     gen = AsyncMock(return_value=[dict(q) for q in _QUESTIONS])
     distractors = AsyncMock(return_value=["$m = 3$", "$m = -2$", "$m = 1$"])
     with (
-        patch("api.core.question_bank_generation.generate_questions", gen),
-        patch("api.core.question_bank_generation.generate_solutions",
+        patch("api.core.question_bank_jobs.generate_questions", gen),
+        patch("api.core.question_bank_jobs.generate_solutions",
               AsyncMock(return_value=[dict(x) for x in _SOLUTIONS])),
-        patch("api.core.question_bank_generation.generate_distractors", distractors),
+        patch("api.core.question_bank_jobs.generate_distractors", distractors),
     ):
         async with get_session_factory()() as s:
             job = (await s.execute(

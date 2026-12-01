@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.audit_log import record_activity
 from api.core.entitlements import Entitlement, check_entitlement
-from api.core.question_bank_generation import schedule_generation_job
+from api.core.question_bank_jobs import schedule_generation_job
 from api.database import get_db
 from api.middleware.auth import CurrentUser, get_current_user_full, require_teacher
 from api.middleware.rate_limit import limiter

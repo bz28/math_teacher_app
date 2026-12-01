@@ -18,10 +18,7 @@ import pytest
 
 from api.core import assignment_generation
 from api.core.document_vision import MAX_TOTAL_SOURCE_B64_BYTES, MAX_VISION_IMAGES
-from api.core.question_bank_generation import (
-    TeacherFacingGenerationError,
-    _empty_result_message,
-)
+from api.core.question_bank_jobs import TeacherFacingGenerationError, _empty_result_message
 
 
 def test_message_names_skipped_files_as_a_likely_cause() -> None:
@@ -99,7 +96,7 @@ def test_every_teacher_worded_raise_is_marked_teacher_facing() -> None:
     import re
     from pathlib import Path
 
-    source = Path("api/core/question_bank_generation.py").read_text()
+    source = Path("api/core/question_bank_jobs.py").read_text()
     # Only inspect the async worker path, whose raises land in
     # error_message via _run_job.
     worker = source[source.index("async def _run_generation("):source.index("async def _revise")] \

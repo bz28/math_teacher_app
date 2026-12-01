@@ -115,6 +115,7 @@ class GenerationProbe(Probe):
     def relevant_paths(self) -> list[str]:
         return [
             "api/core/question_bank_generation.py",
+            "api/core/question_bank_jobs.py",
             "api/core/assignment_generation.py",
             "api/core/step_decomposition.py",
             "api/core/practice.py",

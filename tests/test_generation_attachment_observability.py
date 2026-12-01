@@ -31,7 +31,7 @@ from api.core.document_vision import (
     build_vision_content,
     fetch_source_documents,
 )
-from api.core.question_bank_generation import _run_generation
+from api.core.question_bank_jobs import _run_generation
 from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course, CourseTeacher, Document
@@ -205,9 +205,9 @@ async def test_run_generation_records_truncated_attachment_metadata() -> None:
 
     with (
         patch("api.core.assignment_generation.call_claude_vision", side_effect=fake_vision),
-        patch("api.core.question_bank_generation.generate_solutions",
+        patch("api.core.question_bank_jobs.generate_solutions",
               AsyncMock(return_value=[{"question_text": "1+1?", "steps": [], "final_answer": "2"}])),
-        patch("api.core.question_bank_generation.generate_distractors",
+        patch("api.core.question_bank_jobs.generate_distractors",
               AsyncMock(return_value=[])),
     ):
         async with get_session_factory()() as s:

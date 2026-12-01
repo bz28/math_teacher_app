@@ -569,7 +569,7 @@ def short_unexplained(asked: int, produced: int) -> int:
     homework how-good share; they show as lost cases."""
     from types import SimpleNamespace
 
-    from api.core.question_bank_generation import job_notice
+    from api.core.question_bank_jobs import job_notice
 
     if produced >= asked:
         return 0
