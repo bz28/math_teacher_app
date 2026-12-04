@@ -9,6 +9,7 @@ import StatTile from "../components/StatTile";
 import StatusPill, { type PillTone } from "../components/StatusPill";
 import DataTable, { type Column } from "../components/DataTable";
 import ErrorState from "../components/ErrorState";
+import MoveTrialModal from "../components/MoveTrialModal";
 
 // Teachers who signed up on the website with no school contract, on the
 // free trial (api/core/teacher_trial.py). The Schools list hides their
@@ -32,6 +33,12 @@ function pill(t: TrialRow): { tone: PillTone; label: string } {
     : { tone: "info", label: `${daysLeft(t)}D LEFT` };
 }
 
+/** The class and student limits a row is held to: the Teacher plan's
+ *  for a paying teacher, the trial's otherwise. */
+function rowLimits(t: TrialRow, l: TrialLimits): { sections: number; students: number } {
+  return t.state === "paying" && l.teacher_plan ? l.teacher_plan : l;
+}
+
 function shortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
@@ -45,6 +52,7 @@ export default function Trials() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [extending, setExtending] = useState<string | null>(null);
+  const [moving, setMoving] = useState<TrialRow | null>(null);
 
   const reload = () => {
     setLoading(true);
@@ -93,6 +101,11 @@ export default function Trials() {
             {t.teacher_email}
             {t.teaches_at && <> · {t.teaches_at}</>}
           </div>
+          {t.personal_email && (
+            <div style={{ marginTop: 4 }}>
+              <StatusPill tone="warn" label="PERSONAL EMAIL" title="Signed up with a personal address (Gmail etc.), not a school one. Allowed; worth a look before outreach." />
+            </div>
+          )}
         </div>
       ),
     },
@@ -111,20 +124,22 @@ export default function Trials() {
     {
       key: "classes", header: "Classes", numeric: true, width: "8%",
       sortValue: (t) => t.sections,
-      render: (t) => <span style={{ color: t.sections ? "var(--ink)" : "var(--muted-2)" }}>{t.sections}{limits && <span style={{ color: "var(--muted-2)" }}>/{limits.sections}</span>}</span>,
+      render: (t) => <span style={{ color: t.sections ? "var(--ink)" : "var(--muted-2)" }}>{t.sections}{limits && <span style={{ color: "var(--muted-2)" }}>/{rowLimits(t, limits).sections}</span>}</span>,
     },
     {
       key: "students", header: "Students", numeric: true, width: "8%",
       sortValue: (t) => t.students,
-      render: (t) => <span style={{ color: t.students ? "var(--ink)" : "var(--muted-2)" }}>{t.students}</span>,
+      render: (t) => <span style={{ color: t.students ? "var(--ink)" : "var(--muted-2)" }}>{t.students}{limits && <span style={{ color: "var(--muted-2)" }}>/{rowLimits(t, limits).students}</span>}</span>,
     },
     {
       key: "subs", header: "Turned in", numeric: true, width: "10%",
       sortValue: (t) => t.submissions,
       render: (t) => {
-        const atCap = !!limits && t.submissions >= limits.submissions;
+        // A paying row's cap is per month and this count is all-time, so
+        // only a trial row can be shown as at its cap.
+        const atCap = !!limits && t.state !== "paying" && t.submissions >= limits.submissions;
         return (
-          <span title={limits ? `Cap: ${limits.submissions} per trial` : undefined} style={{ color: atCap ? "var(--danger)" : t.submissions ? "var(--ink)" : "var(--muted-2)", fontWeight: atCap ? 600 : 400 }}>
+          <span title={limits ? (t.state === "paying" && limits.teacher_plan ? `Teacher plan: ${limits.teacher_plan.submissions_per_month} a month` : `Cap: ${limits.submissions} per trial`) : undefined} style={{ color: atCap ? "var(--danger)" : t.submissions ? "var(--ink)" : "var(--muted-2)", fontWeight: atCap ? 600 : 400 }}>
             {t.submissions}
           </span>
         );
@@ -143,22 +158,34 @@ export default function Trials() {
         : <span style={{ fontSize: 12, color: "var(--muted-2)" }}>none yet</span>,
     },
     {
-      key: "extend", header: "", width: "12%",
-      render: (t) => t.state === "paying" ? null : (
-        <button
-          onClick={(e) => { e.stopPropagation(); void extend(t, 14); }}
-          disabled={extending === t.school_id}
-          style={{ ...btnGhost, padding: "4px 10px", fontSize: 11, opacity: extending === t.school_id ? 0.6 : 1 }}
-          title="Push the trial's end out 14 days (from today if it already ended)"
-        >
-          +14 days
-        </button>
+      key: "actions", header: "", width: "14%",
+      render: (t) => (
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-end" }}>
+          {t.state !== "paying" && (
+            <button
+              onClick={(e) => { e.stopPropagation(); void extend(t, 14); }}
+              disabled={extending === t.school_id}
+              style={{ ...btnGhost, padding: "4px 10px", fontSize: 11, opacity: extending === t.school_id ? 0.6 : 1 }}
+              title="Push the trial's end out 14 days (from today if it already ended)"
+            >
+              +14 days
+            </button>
+          )}
+          <button
+            onClick={(e) => { e.stopPropagation(); setMoving(t); }}
+            style={{ ...btnGhost, padding: "4px 10px", fontSize: 11 }}
+            title="Their school signed: move the teacher, classes, students and data into it"
+          >
+            Move to school…
+          </button>
+        </div>
       ),
     },
   ];
 
   if (error && trials.length === 0) return <ErrorState message={error} onRetry={reload} />;
 
+  const personal = trials.filter((t) => t.personal_email).length;
   const tabs: [Filter, string][] = [
     ["all", `All (${trials.length})`],
     ["active", `Active (${active.length})`],
@@ -173,14 +200,15 @@ export default function Trials() {
         <h1>Trials</h1>
         <p>
           Teachers who signed up on the website, free for {limits?.days ?? 42} days with up to{" "}
-          {limits?.sections ?? 3} classes and {limits?.submissions ?? 500} graded turn-ins. Each one is a lead for their school.
+          {limits?.sections ?? 4} classes, {limits?.students ?? 200} students and {limits?.submissions ?? 500} graded
+          turn-ins. Each one is a lead for their school: when it signs, move them in.
         </p>
       </div>
 
       <div className="tile-grid" style={{ marginBottom: 20 }}>
         <StatTile label="Active trials" value={active.length} onClick={() => setFilter("active")} active={filter === "active"} />
         <StatTile label="Ending in 7 days" value={ending.length} sub="time to reach out" onClick={() => setFilter("ending")} active={filter === "ending"} />
-        <StatTile label="Turned in" value={totalSubs} sub="across all trials" />
+        <StatTile label="Turned in" value={totalSubs} sub={`across all trials · ${personal} on personal email`} />
         <StatTile label="AI cost" value={fmtCost(totalCost)} sub="all trials, all time" />
       </div>
 
@@ -226,6 +254,13 @@ export default function Trials() {
           }
         />
       </div>
+      {moving && (
+        <MoveTrialModal
+          trial={moving}
+          onClose={() => setMoving(null)}
+          onMoved={() => { setMoving(null); reload(); }}
+        />
+      )}
     </div>
   );
 }
