@@ -18,6 +18,7 @@ import { LogoMark } from "@/components/shared/logo-mark";
 import { SkipToMainLink } from "@/components/shared/skip-to-main-link";
 import { SchoolStudentLayout } from "@/components/school/student/school-student-layout";
 import { TeacherUsagePill } from "@/components/shared/teacher-usage-pill";
+import { TrialBanner } from "@/components/school/teacher/trial/trial-banner";
 import { useToast } from "@/components/ui";
 import { useTour } from "@/components/tour";
 import {
@@ -371,6 +372,8 @@ function TeacherLayout({ children }: { children: React.ReactNode }) {
 
         {/* pb-24 on a phone: room for the fixed bottom nav (h-16), as the student layout leaves. */}
         <main id="main-content" className="flex-1 px-6 py-8 pb-24 md:pb-8">
+          {/* Self-serve free-trial status; renders nothing for school teachers. */}
+          <TrialBanner />
           {children}
         </main>
 
