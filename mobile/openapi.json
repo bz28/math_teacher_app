@@ -3912,6 +3912,20 @@
         "title": "MovePreviewSeatRequest",
         "type": "object"
       },
+      "MoveTrialRequest": {
+        "properties": {
+          "school_id": {
+            "format": "uuid",
+            "title": "School Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "school_id"
+        ],
+        "title": "MoveTrialRequest",
+        "type": "object"
+      },
       "NextVariationEmpty": {
         "properties": {
           "status": {
@@ -6788,6 +6802,35 @@
         "title": "TeacherIntegrityProblemRow",
         "type": "object"
       },
+      "TeacherPlanTerms": {
+        "description": "The paid self-serve Teacher plan, whatever plan this teacher is on:\nwhat the pricing page and the trial banner offer.",
+        "properties": {
+          "price_usd_month": {
+            "title": "Price Usd Month",
+            "type": "integer"
+          },
+          "sections": {
+            "title": "Sections",
+            "type": "integer"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "submissions_per_month": {
+            "title": "Submissions Per Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "price_usd_month",
+          "sections",
+          "students",
+          "submissions_per_month"
+        ],
+        "title": "TeacherPlanTerms",
+        "type": "object"
+      },
       "TeacherSignupRequest": {
         "properties": {
           "email": {
@@ -7571,6 +7614,11 @@
       },
       "TrialStatusResponse": {
         "properties": {
+          "checkout_available": {
+            "default": false,
+            "title": "Checkout Available",
+            "type": "boolean"
+          },
           "days_left": {
             "anyOf": [
               {
@@ -7591,6 +7639,26 @@
             "title": "Is Trial",
             "type": "boolean"
           },
+          "plan": {
+            "anyOf": [
+              {
+                "enum": [
+                  "trial",
+                  "teacher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "plan_price_usd_month": {
+            "default": 0,
+            "title": "Plan Price Usd Month",
+            "type": "integer"
+          },
           "sections_limit": {
             "anyOf": [
               {
@@ -7607,6 +7675,22 @@
             "title": "Sections Used",
             "type": "integer"
           },
+          "students_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Students Limit"
+          },
+          "students_used": {
+            "default": 0,
+            "title": "Students Used",
+            "type": "integer"
+          },
           "submissions_limit": {
             "anyOf": [
               {
@@ -7618,10 +7702,18 @@
             ],
             "title": "Submissions Limit"
           },
+          "submissions_monthly": {
+            "default": false,
+            "title": "Submissions Monthly",
+            "type": "boolean"
+          },
           "submissions_used": {
             "default": 0,
             "title": "Submissions Used",
             "type": "integer"
+          },
+          "teacher_plan": {
+            "$ref": "#/components/schemas/TeacherPlanTerms"
           },
           "trial_ends_at": {
             "anyOf": [
@@ -7642,7 +7734,8 @@
           }
         },
         "required": [
-          "is_trial"
+          "is_trial",
+          "teacher_plan"
         ],
         "title": "TrialStatusResponse",
         "type": "object"
@@ -11729,6 +11822,67 @@
           }
         ],
         "summary": "Extend Trial",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/trials/{school_id}/move": {
+      "post": {
+        "description": "Move a trial teacher, their classes, students and data into a\npaying school, in one transaction. See api/services/trial_move.py.",
+        "operationId": "move_trial_v1_admin_trials__school_id__move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Move Trial V1 Admin Trials  School Id  Move Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Move Trial",
         "tags": [
           "admin"
         ]

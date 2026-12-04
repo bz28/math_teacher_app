@@ -627,6 +627,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/trials/{school_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Trial
+         * @description Move a trial teacher, their classes, students and data into a
+         *     paying school, in one transaction. See api/services/trial_move.py.
+         */
+        post: operations["move_trial_v1_admin_trials__school_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/unit-economics": {
         parameters: {
             query?: never;
@@ -5939,6 +5960,14 @@ export interface components {
              */
             section_id: string;
         };
+        /** MoveTrialRequest */
+        MoveTrialRequest: {
+            /**
+             * School Id
+             * Format: uuid
+             */
+            school_id: string;
+        };
         /** NextVariationEmpty */
         NextVariationEmpty: {
             /**
@@ -6985,6 +7014,21 @@ export interface components {
             /** Teacher Dismissed */
             teacher_dismissed: boolean;
         };
+        /**
+         * TeacherPlanTerms
+         * @description The paid self-serve Teacher plan, whatever plan this teacher is on:
+         *     what the pricing page and the trial banner offer.
+         */
+        TeacherPlanTerms: {
+            /** Price Usd Month */
+            price_usd_month: number;
+            /** Sections */
+            sections: number;
+            /** Students */
+            students: number;
+            /** Submissions Per Month */
+            submissions_per_month: number;
+        };
         /** TeacherSignupRequest */
         TeacherSignupRequest: {
             /**
@@ -7330,6 +7374,11 @@ export interface components {
         };
         /** TrialStatusResponse */
         TrialStatusResponse: {
+            /**
+             * Checkout Available
+             * @default false
+             */
+            checkout_available: boolean;
             /** Days Left */
             days_left?: number | null;
             /**
@@ -7339,6 +7388,13 @@ export interface components {
             expired: boolean;
             /** Is Trial */
             is_trial: boolean;
+            /** Plan */
+            plan?: ("trial" | "teacher") | null;
+            /**
+             * Plan Price Usd Month
+             * @default 0
+             */
+            plan_price_usd_month: number;
             /** Sections Limit */
             sections_limit?: number | null;
             /**
@@ -7346,13 +7402,26 @@ export interface components {
              * @default 0
              */
             sections_used: number;
+            /** Students Limit */
+            students_limit?: number | null;
+            /**
+             * Students Used
+             * @default 0
+             */
+            students_used: number;
             /** Submissions Limit */
             submissions_limit?: number | null;
+            /**
+             * Submissions Monthly
+             * @default false
+             */
+            submissions_monthly: boolean;
             /**
              * Submissions Used
              * @default 0
              */
             submissions_used: number;
+            teacher_plan: components["schemas"]["TeacherPlanTerms"];
             /** Trial Ends At */
             trial_ends_at?: string | null;
             /**
@@ -8945,6 +9014,43 @@ export interface operations {
                 content: {
                     "application/json": {
                         [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_trial_v1_admin_trials__school_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
                     };
                 };
             };
