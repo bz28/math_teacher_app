@@ -50,6 +50,7 @@ from api.core.mfa import (
     send_mfa_code_email,
     verify_code,
 )
+from api.core.teacher_trial import ensure_student_capacity
 from api.database import get_db
 from api.middleware.auth import get_current_user_full
 from api.middleware.rate_limit import limiter
@@ -196,6 +197,8 @@ async def register(
         role = "student"
         if section_course and section_course.school_id is not None:
             school_id = section_course.school_id
+        if section_course is not None:
+            await ensure_student_capacity(db, section_course.id, None, for_teacher=False)
 
     # Join code (student): validate up-front so we don't create a user if
     # the code is bad. Mutually exclusive with invite flows (the invite
@@ -239,6 +242,7 @@ async def register(
         # with a leaked join code to escalate into a teacher attached
         # to that school. Mirrors the section_invite override above.
         role = "student"
+        await ensure_student_capacity(db, join_section_obj.course_id, None, for_teacher=False)
 
     user = User(
         email=body.email,
@@ -361,6 +365,7 @@ async def claim_section_invite(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"You're already enrolled in {other_section} for this class.",
             )
+        await ensure_student_capacity(db, course.id, user.id, for_teacher=False)
         db.add(SectionEnrollment(
             section_id=invite.section_id,
             course_id=course.id,

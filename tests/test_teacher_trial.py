@@ -154,7 +154,9 @@ async def test_the_class_cap(client: AsyncClient, monkeypatch: pytest.MonkeyPatc
     # The cap counts classes across all their courses.
     over = await _add_section(client, token, first)
     assert over.status_code == 403
-    assert "up to 2 classes" in over.json()["detail"]
+    body = over.json()
+    assert "limit of 2 classes" in body["detail"]
+    assert (body["error"], body["plan"], body["limit"], body["maximum"]) == ("plan_limit", "trial", "sections", 2)
     status = (await client.get("/v1/teacher/trial", headers=auth_headers(token))).json()
     assert status["sections_used"] == 2
 

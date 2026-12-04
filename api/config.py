@@ -86,11 +86,22 @@ class Settings(BaseSettings):
     # signs up on the website, with no school contract, gets a free
     # account on a personal (kind='individual') school for this many days,
     # capped so one free account can't run up an open-ended AI bill:
-    # a graded homework costs about $0.37, so the submission cap bounds a
+    # a graded homework costs about $0.37, so the turn-in cap bounds a
     # trial's grading spend at roughly cap x $0.37.
     teacher_trial_days: int = 42
-    teacher_trial_max_sections: int = 3
+    teacher_trial_max_sections: int = 4
+    teacher_trial_max_students: int = 200
     teacher_trial_max_submissions: int = 500
+    # The paid self-serve Teacher plan (Stripe, the Teacher Pro checkout in
+    # api/routes/billing.py) a teacher can move to when the trial ends.
+    # The price shown in the app; what Stripe charges is the Price behind
+    # TEACHER_PRO_STRIPE_PRICE_ID, which must be set to match. Its limits
+    # apply to self-serve teachers only; turn-ins reset each calendar month
+    # (UTC).
+    teacher_plan_price_usd_month: int = 29
+    teacher_plan_max_sections: int = 1
+    teacher_plan_max_students: int = 50
+    teacher_plan_max_submissions_per_month: int = 300
     # How long the "confirm your email" link in a signup email works.
     teacher_signup_link_hours: int = 48
 

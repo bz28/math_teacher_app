@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.config import settings
 from api.core import photo_store
 from api.core.email import send_email
-from api.core.teacher_trial import ensure_section_capacity
+from api.core.teacher_trial import ensure_section_capacity, ensure_student_capacity
 from api.database import get_db
 from api.middleware.auth import CurrentUser, get_current_user, require_teacher
 from api.middleware.rate_limit import limiter
@@ -233,6 +233,11 @@ async def invite_student(
     email = body.email.lower()
 
     existing_user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    # A self-serve plan's student limit: refused here, when the teacher
+    # adds the student, rather than later when the invite is claimed.
+    await ensure_student_capacity(
+        db, course_id, existing_user.id if existing_user else None, for_teacher=True,
+    )
     if existing_user is not None:
         already_enrolled = (await db.execute(
             select(SectionEnrollment.id).where(
@@ -500,6 +505,7 @@ async def join_section(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"You're already enrolled in {other_section_name} for this class.",
         )
+    await ensure_student_capacity(db, section.course_id, current_user.user_id, for_teacher=False)
     db.add(SectionEnrollment(
         section_id=section.id,
         course_id=section.course_id,
