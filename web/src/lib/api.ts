@@ -590,13 +590,14 @@ const CREDENTIAL_PATHS = [
   "/auth/check-email",
   "/auth/forgot-password",
   "/auth/set-password",
+  "/auth/teacher-signup",
 ] as const;
 
 export function isCredentialPath(path: string): boolean {
   return CREDENTIAL_PATHS.some((p) => path.startsWith(p));
 }
 
-async function apiFetch<T>(
+export async function apiFetch<T>(
   path: string,
   options: RequestInit & {
     timeout?: number;

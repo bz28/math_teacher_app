@@ -39,7 +39,8 @@ function RegisterPageContent() {
   const [joinCode, setJoinCode] = useState("");
   // Which door the visitor says they came for. Only shown without an
   // invite link: an invite already settles the question. Picking
-  // "teacher" here leads to the book-a-demo page, not a form.
+  // "teacher" here leads to the free teacher signup (/teacher-signup),
+  // not this form, which only makes students.
   const [audience, setAudience] = useState<"student" | "teacher">("student");
   const [emailError, setEmailError] = useState("");
   const [checkingEmail, setCheckingEmail] = useState(false);
@@ -52,10 +53,10 @@ function RegisterPageContent() {
   const inviteToken = searchParams.get("invite");
   const sectionInviteToken = searchParams.get("section_invite");
 
-  // The form itself only ever creates students. Veradic is sold to
-  // schools, so a teacher belongs on the demo path (or their school's
-  // invite link), not here — the picker below routes them there rather
-  // than letting them sign up into the wrong kind of account.
+  // The form itself only ever creates students (or a teacher on their
+  // school's invite link). A teacher without one belongs on the free
+  // teacher signup — the picker below routes them there rather than
+  // letting them sign up into the wrong kind of account.
   const [invite, setInvite] = useState<InviteData | null>(null);
   const [sectionInvite, setSectionInvite] = useState<SectionInviteData | null>(null);
   const [inviteLoading, setInviteLoading] = useState(!!inviteToken || !!sectionInviteToken);
@@ -296,19 +297,23 @@ function RegisterPageContent() {
           </>
         ) : (
           <h1 className={AUTH_H1}>
-            {audience === "teacher" ? "Teacher accounts come from your school." : "Join your class"}
+            {audience === "teacher" ? "Try Veradic free with your classes." : "Join your class"}
           </h1>
         )}
 
         {!showJoinForm ? (
           <div>
             <p className="m-0 mt-3 text-base leading-[1.55] text-ink-soft">
-              Use the link in your invite email. New to Veradic? We&apos;ll set
-              up your school on a 30-minute call.
+              Open a free teacher account: up to three classes for six weeks,
+              no school contract. Did your school invite you? Use the link in
+              your invite email instead.
             </p>
-            <ButtonLink href="/demo" variant="ink" className="mt-5">
-              Book a demo
-            </ButtonLink>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <ButtonLink href="/teacher-signup">Start free</ButtonLink>
+              <ButtonLink href="/demo" variant="underline">
+                Book a demo for your school
+              </ButtonLink>
+            </div>
           </div>
         ) : (
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
