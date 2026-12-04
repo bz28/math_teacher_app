@@ -11,6 +11,7 @@ import Users from "./pages/Users";
 import ReportDetail from "./pages/ReportDetail";
 import Reports from "./pages/Reports";
 import Schools from "./pages/Schools";
+import Trials from "./pages/Trials";
 import SchoolDetail from "./pages/SchoolDetail";
 import StudentDetail from "./pages/StudentDetail";
 import TeacherDetail from "./pages/TeacherDetail";
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="/reports/:reportId" element={<ReportDetail />} />
           <Route path="/schools" element={<Schools />} />
           <Route path="/schools/:schoolId" element={<SchoolDetail />} />
+          <Route path="/trials" element={<Trials />} />
           <Route path="/students/:studentId" element={<StudentDetail />} />
           <Route path="/teachers/:teacherId" element={<TeacherDetail />} />
           {/* Admins consolidated into the role-filtered Users tab.
