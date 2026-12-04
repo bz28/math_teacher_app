@@ -4,7 +4,10 @@ Every teacher who signed up on the website has a personal `individual`
 school with a `trial_ends_at` (api/core/teacher_trial.py). These are the
 leads: who's trying Veradic, how much they're using it, what it's
 costing us, and when the trial runs out. An admin can extend a trial
-(a teacher mid-unit, a school deal in progress).
+(a teacher mid-unit, a school deal in progress), or move the teacher and
+everything of theirs into a paying school once it signs
+(api/services/trial_move.py). Personal email addresses (Gmail and the
+like) are allowed at signup and flagged here.
 
 The Schools list hides individual schools, so this is the one place
 they show.
@@ -32,12 +35,33 @@ from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
+from api.services.trial_move import move_trial_to_school
 
 router = APIRouter()
 
 
 class ExtendTrialRequest(BaseModel):
     days: int = Field(ge=1, le=365)
+
+
+class MoveTrialRequest(BaseModel):
+    school_id: uuid.UUID
+
+
+# Consumer mailbox providers. A teacher signing up with one isn't refused
+# (plenty of teachers use a personal address), only flagged, since it
+# says nothing about which school they're at.
+PERSONAL_EMAIL_DOMAINS = frozenset({
+    "gmail.com", "googlemail.com", "yahoo.com", "ymail.com", "outlook.com",
+    "hotmail.com", "live.com", "msn.com", "icloud.com", "me.com", "mac.com",
+    "aol.com", "proton.me", "protonmail.com", "gmx.com", "gmx.net",
+    "mail.com", "zoho.com", "yandex.com", "comcast.net", "verizon.net",
+    "att.net", "sbcglobal.net", "fastmail.com", "hey.com",
+})
+
+
+def is_personal_email(email: str) -> bool:
+    return email.rsplit("@", 1)[-1].strip().lower() in PERSONAL_EMAIL_DOMAINS
 
 
 @router.get("/trials")
@@ -107,6 +131,7 @@ async def list_trials(
             "teacher_name": teacher.name,
             "teacher_email": teacher.email,
             "teaches_at": teacher.signup_school_name,
+            "personal_email": is_personal_email(teacher.email),
             "is_active": teacher.is_active,
             "started_at": school.created_at.isoformat(),
             "trial_ends_at": ends_at.isoformat(),
@@ -122,7 +147,14 @@ async def list_trials(
         "limits": {
             "days": settings.teacher_trial_days,
             "sections": settings.teacher_trial_max_sections,
+            "students": settings.teacher_trial_max_students,
             "submissions": settings.teacher_trial_max_submissions,
+            # A paying ("teacher" plan) row's limits; its turn-ins are per month.
+            "teacher_plan": {
+                "sections": settings.teacher_plan_max_sections,
+                "students": settings.teacher_plan_max_students,
+                "submissions_per_month": settings.teacher_plan_max_submissions_per_month,
+            },
         },
     }
 
@@ -140,7 +172,7 @@ async def extend_trial(
     school = (await db.execute(
         select(School).where(School.id == school_id).with_for_update()
     )).scalar_one_or_none()
-    if school is None or school.trial_ends_at is None:
+    if school is None or school.trial_ends_at is None or not school.is_active:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trial not found")
     before = school.trial_ends_at
     school.trial_ends_at = max(before, datetime.now(UTC)) + timedelta(days=body.days)
@@ -153,3 +185,36 @@ async def extend_trial(
     )
     await db.commit()
     return {"trial_ends_at": school.trial_ends_at.isoformat()}
+
+
+@router.post("/trials/{school_id}/move")
+async def move_trial(
+    school_id: uuid.UUID,
+    body: MoveTrialRequest,
+    request: Request,
+    admin: CurrentUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Move a trial teacher, their classes, students and data into a
+    paying school, in one transaction. See api/services/trial_move.py."""
+    result = await move_trial_to_school(db, school_id, body.school_id)
+    await record_activity(
+        db, admin, "user.trial_move", "school", school_id,
+        metadata={
+            "to_school_id": str(result.target_school_id),
+            "to_school": result.target_school_name,
+            "teachers": result.teachers,
+            "students": result.students,
+            "courses": result.courses,
+        },
+        request=request, school_id=result.target_school_id,
+    )
+    await db.commit()
+    return {
+        "school_id": str(result.target_school_id),
+        "school_name": result.target_school_name,
+        "teachers": result.teachers,
+        "students": result.students,
+        "courses": result.courses,
+        "teacher_plan_still_billing": result.teacher_plan_still_billing,
+    }

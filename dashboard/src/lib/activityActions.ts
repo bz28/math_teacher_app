@@ -342,6 +342,16 @@ export const ACTIVITY_ACTIONS: Record<ActivityFamily, ActivityAction[]> = {
       detail: (m) => join("Deleted", str(m, "email"), str(m, "role")),
     },
     {
+      action: "user.trial_move",
+      label: "Moved trial to school",
+      detail: (m) =>
+        join(
+          `Moved free-trial teacher to ${str(m, "to_school") || "a school"}`,
+          num(m, "courses") !== undefined && `${num(m, "courses")} courses`,
+          num(m, "students") !== undefined && `${num(m, "students")} students`,
+        ),
+    },
+    {
       action: "user.trial_extend",
       label: "Extended trial",
       detail: (m) =>
