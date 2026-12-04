@@ -62,6 +62,7 @@ from api.models.section_enrollment import SectionEnrollment
 from api.models.section_invite import SectionInvite
 from api.models.session import Session
 from api.models.teacher_invite import TeacherInvite
+from api.models.teacher_signup import TeacherSignup
 from api.models.user import RefreshToken, User
 from api.models.work_submission import WorkSubmission
 from api.schemas.auth import (
@@ -435,6 +436,18 @@ async def login(
     user = result.scalar_one_or_none()
 
     if user is None:
+        # A self-serve teacher who hasn't clicked their confirmation link
+        # yet has no account, only a pending signup. With the right
+        # password, say what's missing rather than "invalid credentials".
+        pending = (await db.execute(
+            select(TeacherSignup).where(func.lower(TeacherSignup.email) == body.email.lower())
+        )).scalar_one_or_none()
+        if pending is not None and verify_password(body.password, pending.password_hash):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Confirm your email to finish setting up your account: we sent "
+                       f"a link to {pending.email}. No email? Send a new one from the sign-up page.",
+            )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
     if not user.is_active:

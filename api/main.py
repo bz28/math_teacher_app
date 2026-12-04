@@ -30,6 +30,7 @@ from api.routes.practice import router as practice_router
 from api.routes.school_student_practice import router as school_student_router
 from api.routes.session import router as session_router
 from api.routes.teacher import router as teacher_router
+from api.routes.teacher_signup import router as teacher_signup_router
 from api.routes.weak_spots import router as weak_spots_router
 from api.routes.webhook import router as webhook_router
 from api.routes.work import router as work_router
@@ -152,6 +153,7 @@ async def entitlement_error_handler(request: Request, exc: EntitlementError) -> 
 app.include_router(health_router, prefix="/v1")
 app.include_router(dev_photos_router, prefix="/v1")
 app.include_router(auth_router, prefix="/v1")
+app.include_router(teacher_signup_router, prefix="/v1")
 app.include_router(session_router, prefix="/v1")
 app.include_router(practice_router, prefix="/v1")
 app.include_router(image_router, prefix="/v1")
