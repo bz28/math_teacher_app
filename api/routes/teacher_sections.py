@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.config import settings
 from api.core import photo_store
 from api.core.email import send_email
+from api.core.teacher_trial import ensure_section_capacity
 from api.database import get_db
 from api.middleware.auth import CurrentUser, get_current_user, require_teacher
 from api.middleware.rate_limit import limiter
@@ -90,6 +91,7 @@ async def create_section(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     await get_teacher_course(db, course_id, current_user.user_id)
+    await ensure_section_capacity(db, current_user.user_id)
     section = Section(
         course_id=course_id,
         name=body.name,

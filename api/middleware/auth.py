@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import TYPE_CHECKING
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -84,10 +84,26 @@ async def require_admin(
     return current_user
 
 
+# Methods that only read. A teacher whose free trial has ended keeps
+# these (see api/core/teacher_trial.py); every other method is a change.
+_READ_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
 async def require_teacher(
+    request: Request,
     current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> CurrentUser:
-    """Dependency that enforces teacher (or admin) role."""
+    """Dependency that enforces teacher (or admin) role.
+
+    Also where an ended self-serve trial turns the teacher API read-only:
+    every teacher route passes through here, so a change of any kind is
+    refused with a 402 once the trial is over, and no route can forget.
+    """
     if current_user.role not in ("teacher", "admin"):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Teacher access required")
+    if current_user.role == "teacher" and request.method not in _READ_METHODS:
+        from api.core.teacher_trial import ensure_teacher_can_write
+
+        await ensure_teacher_can_write(db, current_user.user_id)
     return current_user
