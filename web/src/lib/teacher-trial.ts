@@ -7,14 +7,29 @@ import { apiFetch, type TokenPair } from "./api";
 
 export interface TrialStatus {
   is_trial: boolean;
+  /** "trial" or "teacher" (the paid Teacher plan); null for a school teacher. */
+  plan: "trial" | "teacher" | null;
   trial_ends_at: string | null;
   days_left: number | null;
   expired: boolean;
   sections_used: number;
   sections_limit: number | null;
+  students_used: number;
+  students_limit: number | null;
   submissions_used: number;
   submissions_limit: number | null;
+  /** submissions_* are this calendar month's (Teacher plan). */
+  submissions_monthly: boolean;
+  plan_price_usd_month: number;
+  checkout_available: boolean;
   upgrade_url: string;
+  /** The paid Teacher plan's terms, whatever plan this teacher is on. */
+  teacher_plan: {
+    price_usd_month: number;
+    sections: number;
+    students: number;
+    submissions_per_month: number;
+  };
 }
 
 export const teacherSignup = {

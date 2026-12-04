@@ -289,6 +289,10 @@ export function apiErrorMessage(status: number, body: ApiErrorBody): string {
   return `API error ${status}`;
 }
 
+/** Window event fired when the API refuses a change at a plan limit
+ *  (body `error: "plan_limit"`, api/core/teacher_trial.py). */
+export const PLAN_LIMIT_EVENT = "veradic:plan-limit";
+
 export class ApiError extends Error {
   // Written as fields + assignment rather than constructor parameter
   // properties: those are the one TypeScript feature Node's
@@ -677,6 +681,13 @@ export async function apiFetch<T>(
       const body = await res.json().catch(() => ({}));
       if (res.status === 403 && body.error === "entitlement_required") {
         throw new EntitlementError(res.status, body);
+      }
+      if (res.status === 403 && body.error === "plan_limit" && typeof window !== "undefined") {
+        // A self-serve plan's class or student limit. The teacher portal's
+        // PlanLimitDialog listens for this, so every surface that can add
+        // a class or a student gets the same dialog without wiring it in;
+        // the caller still gets the error to show or ignore as it likes.
+        window.dispatchEvent(new CustomEvent(PLAN_LIMIT_EVENT, { detail: body }));
       }
       throw new ApiError(res.status, body);
     }

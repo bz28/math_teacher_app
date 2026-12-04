@@ -8,15 +8,22 @@ import { useEntitlementStore } from "@/stores/entitlements";
 import { ApiError, billing } from "@/lib/api";
 import { purchasePlan, getManagementUrl, type PlanType } from "@/services/revenuecat";
 import { CheckIcon } from "@/components/ui/icons";
+import { trialStatus } from "@/lib/teacher-trial";
 
 type PlanView = "student" | "teacher";
 
-const TEACHER_PRO_FEATURES = [
-  "Unlimited generated practice problems",
-  "Unlimited AI grading drafts",
-  "Save and reuse problem banks",
-  "Cancel anytime — no commitment",
-];
+// Teacher plan defaults (settings.teacher_plan_*), shown until
+// GET /teacher/trial answers with the live price and limits.
+const TEACHER_PLAN_DEFAULTS = { price: 29, sections: 1, students: 50, submissions: 300 };
+
+function teacherPlanFeatures(l: { sections: number; students: number; submissions: number }): string[] {
+  return [
+    `${l.sections} ${l.sections === 1 ? "class" : "classes"} and up to ${l.students} students`,
+    `${l.submissions} AI-graded homework a month, every grade yours to approve`,
+    "Unlimited generated practice problems",
+    "Cancel anytime: no commitment",
+  ];
+}
 
 const plans: {
   id: PlanType;
@@ -331,13 +338,29 @@ function ActiveSubscription() {
   );
 }
 
-// Teacher Pro card — single SKU, $19/mo, Stripe Checkout. Visually
-// mirrors the recommended student plan card so the page reads as
-// "one product, two audiences" rather than two unrelated layouts.
+// Teacher plan card — the self-serve Teacher plan (the Teacher Pro
+// Stripe SKU), its price and limits from the API. Visually mirrors the
+// recommended student plan card so the page reads as "one product, two
+// audiences" rather than two unrelated layouts.
 function TeacherProCard() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [plan, setPlan] = useState(TEACHER_PLAN_DEFAULTS);
+
+  useEffect(() => {
+    let cancelled = false;
+    // The live price and limits (settings.teacher_plan_*).
+    trialStatus()
+      .then(({ teacher_plan: t }) => {
+        if (!cancelled)
+          setPlan({ price: t.price_usd_month, sections: t.sections, students: t.students, submissions: t.submissions_per_month });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const loadingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -390,16 +413,16 @@ function TeacherProCard() {
           For solo teachers
         </span>
 
-        <h3 className="text-base font-bold text-text-secondary">Teacher Pro</h3>
-        <p className="mt-1 text-sm text-text-muted">Unlimited AI problem generation</p>
+        <h3 className="text-base font-bold text-text-secondary">Teacher plan</h3>
+        <p className="mt-1 text-sm text-text-muted">Veradic for one teacher, no school contract</p>
 
         <div className="mt-3 flex items-baseline gap-1">
-          <span className="text-5xl font-extrabold tracking-tight text-text-primary">$19</span>
+          <span className="text-5xl font-extrabold tracking-tight text-text-primary">${plan.price}</span>
           <span className="text-base text-text-muted">/month</span>
         </div>
 
         <ul className="mt-5 space-y-2.5">
-          {TEACHER_PRO_FEATURES.map((f) => (
+          {teacherPlanFeatures(plan).map((f) => (
             <li key={f} className="flex items-start gap-2 text-sm text-text-primary">
               <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-success" />
               <span>{f}</span>
@@ -412,13 +435,13 @@ function TeacherProCard() {
           disabled={loading}
           className="mt-6 w-full rounded-[--radius-pill] bg-primary py-3.5 text-sm font-bold text-white shadow-md shadow-primary/25 transition-all hover:bg-primary-dark hover:shadow-lg hover:shadow-primary/30 disabled:opacity-50"
         >
-          {loading ? "Loading..." : "Upgrade to Pro"}
+          {loading ? "Loading..." : "Start the Teacher plan"}
         </button>
 
         <p className="mt-4 text-center text-xs text-text-muted">
-          School-wide pricing?{" "}
+          More classes, or the whole school?{" "}
           <Link href="/demo" className="font-semibold text-primary hover:text-primary-dark">
-            Book a demo →
+            Talk to us about school licensing →
           </Link>
         </p>
       </div>

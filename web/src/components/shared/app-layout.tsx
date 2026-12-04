@@ -19,6 +19,7 @@ import { SkipToMainLink } from "@/components/shared/skip-to-main-link";
 import { SchoolStudentLayout } from "@/components/school/student/school-student-layout";
 import { TeacherUsagePill } from "@/components/shared/teacher-usage-pill";
 import { TrialBanner } from "@/components/school/teacher/trial/trial-banner";
+import { PlanLimitDialog } from "@/components/school/teacher/trial/plan-limit-dialog";
 import { useToast } from "@/components/ui";
 import { useTour } from "@/components/tour";
 import {
@@ -372,8 +373,10 @@ function TeacherLayout({ children }: { children: React.ReactNode }) {
 
         {/* pb-24 on a phone: room for the fixed bottom nav (h-16), as the student layout leaves. */}
         <main id="main-content" className="flex-1 px-6 py-8 pb-24 md:pb-8">
-          {/* Self-serve free-trial status; renders nothing for school teachers. */}
+          {/* Self-serve plan status, and the dialog a class or student limit
+              opens; both render nothing for school teachers. */}
           <TrialBanner />
+          <PlanLimitDialog />
           {children}
         </main>
 
