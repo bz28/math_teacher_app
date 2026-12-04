@@ -23,6 +23,9 @@ const DEBUG: NavItem[] = [
   // Prefix match on purpose: a school's own page (/schools/:id) is the
   // first step of the drill and should still light up Schools.
   { to: "/schools", label: "Schools" },
+  // Self-serve free-trial teachers, whose personal schools the Schools
+  // list hides.
+  { to: "/trials", label: "Trials" },
   { to: "/reports", label: "Teacher reports" },
   { to: "/accuracy", label: "Accuracy" },
 ];

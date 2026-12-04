@@ -589,6 +589,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/trials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Trials */
+        get: operations["list_trials_v1_admin_trials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/trials/{school_id}/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extend Trial
+         * @description Push a trial's end out by `days`, counted from now if it has
+         *     already ended (so an extension always gives that many days of use).
+         */
+        post: operations["extend_trial_v1_admin_trials__school_id__extend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/trials/{school_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Trial
+         * @description Move a trial teacher, their classes, students and data into a
+         *     paying school, in one transaction. See api/services/trial_move.py.
+         */
+        post: operations["move_trial_v1_admin_trials__school_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/unit-economics": {
         parameters: {
             query?: never;
@@ -1298,6 +1357,68 @@ export interface paths {
          * @description Set a new password using a reset token (from invite or forgot-password).
          */
         post: operations["set_password_v1_auth_set_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/teacher-signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Teacher Signup
+         * @description Save a pending teacher signup and email its confirmation link.
+         */
+        post: operations["start_teacher_signup_v1_auth_teacher_signup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/teacher-signup/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend Teacher Signup
+         * @description Email a fresh link for a pending signup. Answers the same whether
+         *     or not one exists.
+         */
+        post: operations["resend_teacher_signup_v1_auth_teacher_signup_resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/teacher-signup/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Teacher Signup
+         * @description Confirm the email: create the teacher, their personal school and
+         *     trial, and sign them in.
+         */
+        post: operations["verify_teacher_signup_v1_auth_teacher_signup_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4234,6 +4355,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teacher/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Trial Status */
+        get: operations["get_trial_status_v1_teacher_trial_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/weak-spots": {
         parameters: {
             query?: never;
@@ -5217,6 +5355,11 @@ export interface components {
             /** Subscription Tier */
             subscription_tier: string;
         };
+        /** ExtendTrialRequest */
+        ExtendTrialRequest: {
+            /** Days */
+            days: number;
+        };
         /**
          * ExtractionFinalAnswerOut
          * @description One per-problem final answer Vision read off the page.
@@ -5817,6 +5960,14 @@ export interface components {
              */
             section_id: string;
         };
+        /** MoveTrialRequest */
+        MoveTrialRequest: {
+            /**
+             * School Id
+             * Format: uuid
+             */
+            school_id: string;
+        };
         /** NextVariationEmpty */
         NextVariationEmpty: {
             /**
@@ -6193,6 +6344,14 @@ export interface components {
             percent?: number | null;
             /** Score Status */
             score_status?: string | null;
+        };
+        /** ResendTeacherSignupRequest */
+        ResendTeacherSignupRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
         };
         /**
          * ResolveRequest
@@ -6856,6 +7015,42 @@ export interface components {
             teacher_dismissed: boolean;
         };
         /**
+         * TeacherPlanTerms
+         * @description The paid self-serve Teacher plan, whatever plan this teacher is on:
+         *     what the pricing page and the trial banner offer.
+         */
+        TeacherPlanTerms: {
+            /** Price Usd Month */
+            price_usd_month: number;
+            /** Sections */
+            sections: number;
+            /** Students */
+            students: number;
+            /** Submissions Per Month */
+            submissions_per_month: number;
+        };
+        /** TeacherSignupRequest */
+        TeacherSignupRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Name */
+            name: string;
+            /** Password */
+            password: string;
+            /** School Name */
+            school_name?: string | null;
+        };
+        /** TeacherSignupResponse */
+        TeacherSignupResponse: {
+            /** Email */
+            email: string;
+            /** Link Expires In Hours */
+            link_expires_in_hours: number;
+        };
+        /**
          * TeacherSubmissionAttempt
          * @description An earlier turn-in of this submission, which a newer one replaced
          *     (`SubmissionAttempt`): a retake of flagged photos ("retake"), or a
@@ -7176,6 +7371,64 @@ export interface components {
              * @default bearer
              */
             token_type: string;
+        };
+        /** TrialStatusResponse */
+        TrialStatusResponse: {
+            /**
+             * Checkout Available
+             * @default false
+             */
+            checkout_available: boolean;
+            /** Days Left */
+            days_left?: number | null;
+            /**
+             * Expired
+             * @default false
+             */
+            expired: boolean;
+            /** Is Trial */
+            is_trial: boolean;
+            /** Plan */
+            plan?: ("trial" | "teacher") | null;
+            /**
+             * Plan Price Usd Month
+             * @default 0
+             */
+            plan_price_usd_month: number;
+            /** Sections Limit */
+            sections_limit?: number | null;
+            /**
+             * Sections Used
+             * @default 0
+             */
+            sections_used: number;
+            /** Students Limit */
+            students_limit?: number | null;
+            /**
+             * Students Used
+             * @default 0
+             */
+            students_used: number;
+            /** Submissions Limit */
+            submissions_limit?: number | null;
+            /**
+             * Submissions Monthly
+             * @default false
+             */
+            submissions_monthly: boolean;
+            /**
+             * Submissions Used
+             * @default 0
+             */
+            submissions_used: number;
+            teacher_plan: components["schemas"]["TeacherPlanTerms"];
+            /** Trial Ends At */
+            trial_ends_at?: string | null;
+            /**
+             * Upgrade Url
+             * @default https://veradicai.com/demo
+             */
+            upgrade_url: string;
         };
         /**
          * TurnOut
@@ -7560,6 +7813,11 @@ export interface components {
             question: string;
             /** Solution Steps */
             solution_steps: unknown[] | null;
+        };
+        /** VerifyTeacherSignupRequest */
+        VerifyTeacherSignupRequest: {
+            /** Token */
+            token: string;
         };
         /** WeakSpotItem */
         WeakSpotItem: {
@@ -8711,6 +8969,102 @@ export interface operations {
             };
         };
     };
+    list_trials_v1_admin_trials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    extend_trial_v1_admin_trials__school_id__extend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtendTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_trial_v1_admin_trials__school_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                school_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     unit_economics_v1_admin_unit_economics_get: {
         parameters: {
             query?: {
@@ -9694,6 +10048,107 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_teacher_signup_v1_auth_teacher_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeacherSignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherSignupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resend_teacher_signup_v1_auth_teacher_signup_resend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendTeacherSignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_teacher_signup_v1_auth_teacher_signup_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyTeacherSignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenResponse"];
                 };
             };
             /** @description Validation Error */
@@ -14473,6 +14928,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trial_status_v1_teacher_trial_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialStatusResponse"];
                 };
             };
         };

@@ -2591,6 +2591,21 @@
         "title": "EntitlementsResponse",
         "type": "object"
       },
+      "ExtendTrialRequest": {
+        "properties": {
+          "days": {
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "ExtendTrialRequest",
+        "type": "object"
+      },
       "ExtractionFinalAnswerOut": {
         "additionalProperties": true,
         "description": "One per-problem final answer Vision read off the page.",
@@ -3897,6 +3912,20 @@
         "title": "MovePreviewSeatRequest",
         "type": "object"
       },
+      "MoveTrialRequest": {
+        "properties": {
+          "school_id": {
+            "format": "uuid",
+            "title": "School Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "school_id"
+        ],
+        "title": "MoveTrialRequest",
+        "type": "object"
+      },
       "NextVariationEmpty": {
         "properties": {
           "status": {
@@ -4799,6 +4828,20 @@
           }
         },
         "title": "ReportedTeacherGrade",
+        "type": "object"
+      },
+      "ResendTeacherSignupRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "ResendTeacherSignupRequest",
         "type": "object"
       },
       "ResolveRequest": {
@@ -6759,6 +6802,91 @@
         "title": "TeacherIntegrityProblemRow",
         "type": "object"
       },
+      "TeacherPlanTerms": {
+        "description": "The paid self-serve Teacher plan, whatever plan this teacher is on:\nwhat the pricing page and the trial banner offer.",
+        "properties": {
+          "price_usd_month": {
+            "title": "Price Usd Month",
+            "type": "integer"
+          },
+          "sections": {
+            "title": "Sections",
+            "type": "integer"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "submissions_per_month": {
+            "title": "Submissions Per Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "price_usd_month",
+          "sections",
+          "students",
+          "submissions_per_month"
+        ],
+        "title": "TeacherPlanTerms",
+        "type": "object"
+      },
+      "TeacherSignupRequest": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          },
+          "school_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Name"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "title": "TeacherSignupRequest",
+        "type": "object"
+      },
+      "TeacherSignupResponse": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "link_expires_in_hours": {
+            "title": "Link Expires In Hours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "email",
+          "link_expires_in_hours"
+        ],
+        "title": "TeacherSignupResponse",
+        "type": "object"
+      },
       "TeacherSubmissionAttempt": {
         "description": "An earlier turn-in of this submission, which a newer one replaced\n(`SubmissionAttempt`): a retake of flagged photos (\"retake\"), or a\nturn-in after the teacher reopened the homework (\"reopen\"). What the\nteacher needs to see what changed: how many pages, when they came in,\nwhat the student said was wrong with that reading, and \u2014 for a reopen\n\u2014 the grade it had. The photos are fetched only when she opens them\n(`GET /submissions/{id}/attempts/{number}/files`), so a detail load\ndoesn't carry every set of pages. The reading, the whole grade row\nand the understanding check are kept on the attempt for audit.",
         "properties": {
@@ -7482,6 +7610,134 @@
           "refresh_token"
         ],
         "title": "TokenResponse",
+        "type": "object"
+      },
+      "TrialStatusResponse": {
+        "properties": {
+          "checkout_available": {
+            "default": false,
+            "title": "Checkout Available",
+            "type": "boolean"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "expired": {
+            "default": false,
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "is_trial": {
+            "title": "Is Trial",
+            "type": "boolean"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "enum": [
+                  "trial",
+                  "teacher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "plan_price_usd_month": {
+            "default": 0,
+            "title": "Plan Price Usd Month",
+            "type": "integer"
+          },
+          "sections_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sections Limit"
+          },
+          "sections_used": {
+            "default": 0,
+            "title": "Sections Used",
+            "type": "integer"
+          },
+          "students_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Students Limit"
+          },
+          "students_used": {
+            "default": 0,
+            "title": "Students Used",
+            "type": "integer"
+          },
+          "submissions_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submissions Limit"
+          },
+          "submissions_monthly": {
+            "default": false,
+            "title": "Submissions Monthly",
+            "type": "boolean"
+          },
+          "submissions_used": {
+            "default": 0,
+            "title": "Submissions Used",
+            "type": "integer"
+          },
+          "teacher_plan": {
+            "$ref": "#/components/schemas/TeacherPlanTerms"
+          },
+          "trial_ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Ends At"
+          },
+          "upgrade_url": {
+            "default": "https://veradicai.com/demo",
+            "title": "Upgrade Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "is_trial",
+          "teacher_plan"
+        ],
+        "title": "TrialStatusResponse",
         "type": "object"
       },
       "TurnOut": {
@@ -8535,6 +8791,21 @@
           "difficulty"
         ],
         "title": "VariationPayload",
+        "type": "object"
+      },
+      "VerifyTeacherSignupRequest": {
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "VerifyTeacherSignupRequest",
         "type": "object"
       },
       "WeakSpotItem": {
@@ -11465,6 +11736,158 @@
         ]
       }
     },
+    "/v1/admin/trials": {
+      "get": {
+        "operationId": "list_trials_v1_admin_trials_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Trials V1 Admin Trials Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Trials",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/trials/{school_id}/extend": {
+      "post": {
+        "description": "Push a trial's end out by `days`, counted from now if it has\nalready ended (so an extension always gives that many days of use).",
+        "operationId": "extend_trial_v1_admin_trials__school_id__extend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtendTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Extend Trial V1 Admin Trials  School Id  Extend Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Extend Trial",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/trials/{school_id}/move": {
+      "post": {
+        "description": "Move a trial teacher, their classes, students and data into a\npaying school, in one transaction. See api/services/trial_move.py.",
+        "operationId": "move_trial_v1_admin_trials__school_id__move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "school_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "School Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveTrialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Move Trial V1 Admin Trials  School Id  Move Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Move Trial",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/unit-economics": {
       "get": {
         "operationId": "unit_economics_v1_admin_unit_economics_get",
@@ -13095,6 +13518,136 @@
           }
         },
         "summary": "Set Password",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/teacher-signup": {
+      "post": {
+        "description": "Save a pending teacher signup and email its confirmation link.",
+        "operationId": "start_teacher_signup_v1_auth_teacher_signup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherSignupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherSignupResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Teacher Signup",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/teacher-signup/resend": {
+      "post": {
+        "description": "Email a fresh link for a pending signup. Answers the same whether\nor not one exists.",
+        "operationId": "resend_teacher_signup_v1_auth_teacher_signup_resend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendTeacherSignupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Resend Teacher Signup V1 Auth Teacher Signup Resend Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resend Teacher Signup",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/v1/auth/teacher-signup/verify": {
+      "post": {
+        "description": "Confirm the email: create the teacher, their personal school and\ntrial, and sign them in.",
+        "operationId": "verify_teacher_signup_v1_auth_teacher_signup_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyTeacherSignupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Teacher Signup",
         "tags": [
           "auth"
         ]
@@ -21054,6 +21607,32 @@
           }
         ],
         "summary": "Unmark Submission Reviewed",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/v1/teacher/trial": {
+      "get": {
+        "operationId": "get_trial_status_v1_teacher_trial_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Trial Status",
         "tags": [
           "teacher"
         ]

@@ -69,6 +69,7 @@ from api.core.part_labels import is_multi_part
 from api.core.submission_attempts import archive_attempt, clear_grading
 from api.core.submission_rejections import record_submission_rejection
 from api.core.submission_uploads import UploadRejected, validated_upload_files
+from api.core.teacher_trial import ensure_course_accepts_homework
 from api.core.tutor import completed_chat, step_chat
 from api.database import get_db, get_session_factory
 from api.middleware.auth import get_current_user_full
@@ -2447,6 +2448,9 @@ async def _submit_gate(
     # submitted", not "closed"; before the preview's rehearsal is cleared.
     if not user.is_preview and is_closed(assignment.late_policy, due_at, now):
         raise HTTPException(status_code=403, detail=HOMEWORK_CLOSED_DETAIL)
+    # A self-serve trial class out of trial takes no new work (its grading
+    # is the cost the trial caps). Last, so the refusals above still win.
+    await ensure_course_accepts_homework(db, assignment.course_id)
     return _SubmitGate(assignment, due_at, existing, reopened)
 
 
@@ -2932,6 +2936,9 @@ async def _retake_gate(
     block = await _retake_block(db, sub)
     if block is not None:
         raise HTTPException(status_code=409, detail=block)
+    # A retake is graded again, so a trial class out of trial refuses it
+    # like a new turn-in.
+    await ensure_course_accepts_homework(db, assignment.course_id)
     return sub, assignment
 
 

@@ -32,16 +32,29 @@ Three customer segments share one platform. The role model in code is
 vs `individual` (an indie teacher's own "school"), so the code supports both
 institution-backed and solo usage.
 
-**Sign-up is invite-only (private beta, since 2026-11-11).** Teachers join through a teacher
-invite from their school (after a demo); students join through a class invite or their
-teacher's join code. `/auth/register` refuses anything else
+**How people sign up.** Teachers join through a teacher invite from their school (after a
+demo), or open a **free self-serve trial account** at `/teacher-signup` with no school
+contract (`api/routes/teacher_signup.py`; personal addresses like Gmail are allowed and
+flagged on the admin Trials page). They confirm their email first, then get a personal
+`individual` school with a trial clock (`schools.trial_ends_at`, 6 weeks by default) and
+limits of 4 classes, 200 students and 500 graded turn-ins (`settings.teacher_trial_*`,
+enforced in `api/core/teacher_trial.py`). When the trial ends the account goes read-only
+(every teacher GET still works, every change is refused, students can't turn in new
+homework; nothing is deleted) and the portal offers two ways on: the paid self-serve
+**Teacher plan** ($29/month through the Teacher Pro Stripe checkout; 1 class, 50 students,
+300 graded turn-ins a month, all `settings.teacher_plan_*`) or bringing Veradic to their
+school or district. Hitting a class or student limit opens a dialog pointing at school and
+district licensing. Admins see trials on the dashboard's Trials page, extend them, and move a
+trial teacher with all their classes, students and data into a paying school in one action
+(`api/services/trial_move.py`). Students still join only through a class invite or their
+teacher's join code: `/auth/register` refuses anything else
 (`RegisterRequest.enforce_invite_only_signup`). Independent students and indie teachers who
-signed up before then keep their accounts.
+signed up before 2026-11-11 keep their accounts (their schools have no trial clock).
 
 | Segment | Who | Job-to-be-done |
 |---|---|---|
 | **Students — school** | Enrolled in a teacher's section via invite/join-class | Do assigned homework by photographing work, see grades + feedback, practice weak spots. |
-| **Teachers** | Run courses/sections; institutional, or indie (pre-beta only) | Turn worksheets into trusted assignments, let AI grade + understanding-check the class, walk in knowing who is struggling and what to reteach — with far less grading time. |
+| **Teachers** | Run courses/sections; institutional, or indie (a self-serve free trial, or pre-beta) | Turn worksheets into trusted assignments, let AI grade + understanding-check the class, walk in knowing who is struggling and what to reteach — with far less grading time. |
 | **Schools / districts** | The institutions teachers belong to; the buyer for `/for-districts` | Roll Veradic out across teachers/classes with trust, privacy, and visibility into learning. |
 
 **Positioning (owner-confirmed):** **Build for teachers, sell to districts.** The teacher
@@ -123,13 +136,13 @@ Concrete inventory of **what exists today**, derived from
   section **visibility** controls, practice-activity analytics.
 
 ### Admin — `dashboard/`
-- **Ops**: Schools + school detail,
-  Independent students, Independent teachers + teacher detail, Admins (invite), Audit logs.
+- **Ops**: Schools + school detail, Trials (self-serve teachers: extend a trial, move one into a paying school),
+  teacher/student detail, Users, Admins (invite), Audit logs.
 - **AI quality/diagnostics**: LLM calls, Teacher reports, Accuracy (extraction quality),
   Grading quality, per-submission trace.
 
 ### Public / marketing — web
-- Landing, `/for-districts`, `/demo` (request-a-demo → emails the admins),
+- Landing, `/for-districts`, `/demo` (request-a-demo → emails the admins), `/teacher-signup` (free teacher trial) + `/verify-email`,
   `/subjects/{math,physics,chemistry}`, legal (`privacy` / `terms` / `support` / `trust`).
 
 ### Sales demo — `demo/` (standalone, no auth/API)

@@ -227,9 +227,9 @@ async def test_join_code_from_deactivated_school_is_refused(client: AsyncClient)
 
 @pytest.mark.asyncio
 async def test_teacher_signup_without_invite_is_refused(client: AsyncClient) -> None:
-    """Teachers come in through a school invite after a demo. A bare
-    role=teacher signup used to mint a personal 'individual' school; now
-    it gets a 400 pointing at the demo page, and creates nothing."""
+    """/auth/register stays invite-only for teachers: a bare role=teacher
+    signup gets a 400 pointing at the self-serve signup (which confirms
+    the email first, tests/test_teacher_signup.py), and creates nothing."""
     from sqlalchemy import func, select
 
     from api.database import get_session_factory
@@ -243,7 +243,7 @@ async def test_teacher_signup_without_invite_is_refused(client: AsyncClient) -> 
         "name": "Solo Teacher", "grade_level": 12, "role": "teacher",
     })
     assert resp.status_code == 400, resp.text
-    assert "demo" in resp.json()["detail"]
+    assert "teacher-signup" in resp.json()["detail"]
     assert not await _user_exists("solo_teacher@test.com")
 
     async with get_session_factory()() as session:
