@@ -82,6 +82,18 @@ class Settings(BaseSettings):
         "support@veradicai.com",
     ]
 
+    # Self-serve teacher trial (api/core/teacher_trial.py). A teacher who
+    # signs up on the website, with no school contract, gets a free
+    # account on a personal (kind='individual') school for this many days,
+    # capped so one free account can't run up an open-ended AI bill:
+    # a graded homework costs about $0.37, so the submission cap bounds a
+    # trial's grading spend at roughly cap x $0.37.
+    teacher_trial_days: int = 42
+    teacher_trial_max_sections: int = 3
+    teacher_trial_max_submissions: int = 500
+    # How long the "confirm your email" link in a signup email works.
+    teacher_signup_link_hours: int = 48
+
     # Subscriptions
     revenuecat_webhook_secret: str = ""
     bypass_subscription: bool = False
