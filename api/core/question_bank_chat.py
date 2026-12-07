@@ -21,6 +21,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.answer_agreement import compare
 from api.core.bank_chat_proposal import ChatOutcome, build_outcome
 from api.core.construction_figures import (
     CONSTRUCTION_FIGURE_RULES,
@@ -356,44 +357,13 @@ def _retry_improves(first: ChatOutcome, retry: ChatOutcome) -> bool:
     drop a verified one, and one with the same numbers can claim the answer
     it was just told and so hide the miss (review of PR #1112)."""
     def numbers(outcome: ChatOutcome) -> list[str]:
-        return sorted(re.findall(r"\d+(?:\.\d+)?", str((outcome.proposal or {}).get("question") or "")))
+        # In order and signed: 3x + 5 → 5x + 3 or 3x - 5 is a new rewrite.
+        return re.findall(r"-?\s*\d+(?:\.\d+)?", str((outcome.proposal or {}).get("question") or ""))
 
     def drew(outcome: ChatOutcome) -> bool:
         return bool((outcome.proposal or {}).get("figure_svg"))
 
     return retry.resolved and numbers(retry) != numbers(first) and (drew(retry) or not drew(first))
-
-
-# LaTeX commands the chat bubble (plain text) shows as a symbol.
-_SYMBOLS = {
-    "quad": ", ", "qquad": ", ", "approx": "≈", "cdot": "·", "times": "×", "div": "÷", "pm": "±",
-    "le": "≤", "leq": "≤", "ge": "≥", "geq": "≥", "neq": "≠", "ne": "≠", "angle": "∠", "triangle": "△",
-    "degree": "°", "circ": "°",
-}
-
-
-def _plain(answer: str) -> str:
-    r"""An answer as plain text for the chat bubble, which doesn't render
-    LaTeX: $x = \dfrac{89}{6}, \quad m\angle AEB = 107^\circ$ → x = 89/6, m∠AEB = 107°."""
-    text = re.sub(r"\\(?:left|right)\b\s*", "", answer)
-    # Escaped literals (\$, \%, \{) are kept, past the clean-up of $ and braces below.
-    text = re.sub(r"\\([%$&#{}])", lambda m: f"\x00{'%$&#{}'.index(m.group(1))}", text)
-    text = re.sub(r"\{,\}", ",", text)
-    text = re.sub(r"\\[,;:! ]", " ", text)
-    text = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", "°", text)
-    previous = None
-    while previous != text:  # innermost first, so nested ones unwrap too
-        previous = text
-        text = re.sub(r"(\d)\s*\\[dt]?frac", r"\1 \\frac", text)  # a mixed number: 3 1/2
-        text = re.sub(r"\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"\1/\2", text)
-        text = re.sub(r"\\[dt]?frac\s*(\d)(\d)", r"\1/\2", text)
-        text = re.sub(r"\\(?:text\w*|math\w*|boxed|overline|operatorname)\s*\{([^{}]*)\}", r"\1", text)
-    text = re.sub(r"\\([a-zA-Z]+)", lambda m: f" {_SYMBOLS[m.group(1)]} " if m.group(1) in _SYMBOLS else "", text)
-    text = re.sub(r"[{}$]", "", text)
-    text = re.sub(r"\x00(\d)", lambda m: "%$&#{}"[int(m.group(1))], text)
-    text = re.sub(r"\s+([°,)])|([(∠△])\s+|(?<=\bm)\s+(?=∠)", r"\1\2", text)
-    text = re.sub(r"\s*,\s*(?:,\s*)+", ", ", text)
-    return re.sub(r"\s+", " ", text).strip(" ,")
 
 
 def _missed_answer_feedback(outcome: ChatOutcome) -> str:
@@ -414,10 +384,16 @@ def _missed_answer_feedback(outcome: ChatOutcome) -> str:
 def _missed_answer_note(outcome: ChatOutcome) -> str:
     """Told to the teacher when even the retry's numbers don't give the
     answer the chat meant: the proposal is still correct (its answer is the
-    solver's), it just isn't what was aimed for."""
+    solver's), it just isn't what was aimed for. Plain text, from the parts
+    that disagree: the chat bubble doesn't render LaTeX."""
+    misses = compare(outcome.claimed_answer, outcome.solved_answer).misses
+
+    def said(which: int) -> str:
+        return " and ".join(f"{m[0]} = {m[which]}" if m[0] else m[which] for m in misses)
+
     return (
-        f"Heads up: I aimed for {_plain(outcome.claimed_answer)}, but this version works out to "
-        f"{_plain(outcome.solved_answer)} (shown below). Ask me again, or edit the numbers yourself."
+        f"Heads up: I aimed for {said(1)}, but this version works out to {said(2)} (shown below). "
+        "Ask me again, or edit the numbers yourself."
     )
 
 

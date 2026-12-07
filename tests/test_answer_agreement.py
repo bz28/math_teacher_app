@@ -1,91 +1,147 @@
-"""answers_agree: does a claimed answer agree with the solver's?"""
+r"""answers_agree / compare: does a claimed answer agree with the solver's?
+
+A miss costs a paid retry and a note to the teacher, so False must be sure;
+anything unusual is None. Cases come from the prod report (2026-12-06) and
+three cold review rounds of PR #1112.
+"""
 
 import pytest
 
-from api.core.answer_agreement import answers_agree
+from api.core.answer_agreement import answers_agree, compare, numbers
 
-
-@pytest.mark.parametrize(("claimed", "solved", "want"), [
-    # The prod report (2026-12-06): claimed whole numbers, real fractions.
+MISS = [
+    # The prod report: whole numbers claimed, fractions real.
     (r"$x = 15, \quad m\angle AEB = 107°, \quad m\angle CED = 107°$",
-     r"$x = \dfrac{89}{6}, \quad m\angle AEB \approx 103.6°$", False),
-    (r"$x = 13, \quad m\angle AEB = 124°$", r"$x = \frac{170}{13} \approx 13.08$", False),
-    (r"$166°$", r"$178°$", False),
-    (r"$x = -3$", r"$x = 3$", False),
-    # A decimal stands for what rounds to it; a rounded integer doesn't.
-    (r"x \approx 14.83", r"x = 89/6", True),
-    (r"x = 15", r"x = 89/6", False),
-    (r"x = 1185/11", r"x \approx 107.7", True),
-    # Degrees, thousands, angle names, and a solver that says more.
-    (r"$x = 15$, $m\angle AEB = 107^\circ$", r"$x = 15,\ m\angle AEB = 107^{\circ},\ m\angle CED = 107^\circ$", True),
-    (r"$m\angle 1 = 40°$", r"$\angle 1 = 40^\circ$", True),
-    (r"$1,200$ square units", r"$1200$", True),
-    # Can't tell: radicals, pi, exponents, or no number at all.
-    (r"$\sqrt{130}$", r"$\sqrt{130}$", None),
-    (r"$x = 3\sqrt{2}$", r"$x \approx 4.24$", None),
-    (r"$\frac{3\pi}{2}$", r"$4.71$", None),
-    (r"$y = x^2 + 1$", r"$y = x^2 + 1$", None),
-    ("No solution", r"$x = 4$", None),
-    ("", r"$x = 4$", None),
-])
-def test_answers_agree(claimed: str, solved: str, want: bool | None) -> None:
-    assert answers_agree(claimed, solved) is want
+     r"$x = \dfrac{89}{6}, \quad m\angle AEB = \dfrac{1243}{12}° \approx 103.6°$"),
+    (r"$x = 13, \quad m\angle AEB = 124°$", r"$x = \frac{170}{13} \approx 13.08$"),
+    (r"$x = 11$", r"$x = \frac{151}{11}$"),
+    (r"$x = 15, \quad m\angle AEB = 107°$", r"$x = \dfrac{89}{6} \approx 14.83, \quad m\angle AEB = 107°$"),
+    # The June bug: two bare numbers.
+    (r"$166°$", r"$178°$"),
+    (r"$166°$", r"$m\angle TB = 178°$"),
+    # Signs, decimals, named angles, markup on a name, money.
+    (r"$x = -3$", r"$x = 3$"),
+    (r"$x = -\frac{1}{2}$", r"$x = \frac{1}{2}$"),
+    ("x = 15", "x = 89/6"),
+    (r"x = 14, m\angle ABC = 47°", r"x = 5"),
+    (r"m\angle 1 = 40°, m\angle 2 = 50°", r"m\angle 1 = 50°, m\angle 2 = 40°"),
+    (r"\overline{AB} = 12, x = 3", "AB = 13, x = 3"),
+    (r"\text{Cost} = \$12, x = 3", r"\text{Cost} = \$15, x = 3"),
+    (r"$\theta = 30^\circ$", r"$\theta = 45^\circ$"),
+    (r"$\boxed{x = 2,\ y = 3}$", "$x = 2, y = 4$"),
+]
+
+AGREE = [
+    (r"$x = 15$, $m\angle AEB = 107^\circ$", r"$x = 15,\ m\angle AEB = 107^{\circ},\ m\angle CED = 107^\circ$"),
+    (r"$m\angle 1 = 40°$", r"$\angle 1 = 40^\circ$"),
+    (r"$x = -\frac{7}{2}$", r"$x = -3.5$"),
+    (r"$-\tfrac{3}{4}$", r"$-0.75$"),
+    (r"$\frac{-7}{2}$", r"$-\frac{7}{2}$"),
+    (r"$x = 14\frac{5}{6}$", r"$x = \frac{89}{6}$"),
+    (r"$14 5/6$", r"$89/6$"),
+    (r"x = 3\frac12", "x = 3.5"),
+    ("x = - 3", "x = -3"),
+    (r"x = -\,3", "x = -3"),
+    ("x = ‐3", "x = -3"),
+    (r"$30{,}000$", r"$30000$"),
+    (r"$30\,000$", r"$30000$"),
+    ("x = 1,250, y = 3", "x = 1250, y = 3"),
+    (r"$1,200$ square units", r"$1200$ square units"),
+    (r"x \approx 14.83", r"x = 89/6"),
+    (r"x = 1185/11", r"x \approx 107.7"),
+    (r"$x = 14.83$", r"$x \approx 14.8$"),
+    (r"$107.73$", r"$\approx 107.7$"),
+    ("x = 0.4", "x = 0.35"),
+    ("x = 2.68", "x = 2.675"),
+    (r"x \approx 15", r"x = \frac{89}{6}"),  # the claim itself says "about"
+    # Working inside a part; a claim naming more than the solver.
+    (r"x = 15, m\angle AEB = 7(15) - 3 = 102^\circ", r"x = 15, \quad m\angle AEB = 102^\circ"),
+    (r"x = \frac{180 - 46}{2} = 67", "x = 67"),
+    ("x = 2(3) + 1 = 7", "x = 7"),
+    (r"$3x + 4 = 19, x = 5$", r"$x = 5$"),
+    (r"$x = 5, m\angle ABC = 47°$", r"$x = 5$"),
+    # Wrappers and connectives (round 3).
+    ("$x = 2, y = 3$", r"$\boxed{x = 2, y = 3}$"),
+    ("$x = 2, y = 3$", r"$\text{x = 2, y = 3}$"),
+    ("$x = 2, y = 3$", r"$\left\{ x = 2, y = 3 \right\}$"),
+    ("$x = 2, y = 3$", r"$x = 2 \implies y = 3$"),
+    ("$x = 12, AB = 20$", r"$x = 12 \Rightarrow AB = 20$"),
+    ("$x = 12$", r"$x = 12 \text{ so } AB = 20$"),
+    (r"\$12.50", "12.5"),  # units differ ($ vs none): not compared ...
+]
+AGREE.pop()  # ... so that one is can't-tell, below
+
+CANT_TELL = [
+    # Expressions, equations, sequences: not plain numbers (round 3, F1).
+    (r"$y = \frac{x}{2} + 3$", r"$y = \frac{1}{2}x + 3$"),
+    (r"$y = 2x + 1$", r"$y - 3 = 2(x - 1)$"),
+    (r"$y = -\frac{2}{3}x + 2$", r"$2x + 3y = 6$"),
+    (r"$2(x + 3)$", r"$2x + 6$"),
+    (r"$a_1 = 3, d = 4$", r"$a_n = 4n - 1$"),
+    # Lists, points, several roots, inequalities, sets.
+    ("A = (1, 2), B = (3, 4)", "A = (1, 2), B = (3, 5)"),
+    ("P = (3, 4)", "P = (3, 5)"),
+    ("$(3, 4)$", "$(4, 3)$"),
+    ("x = 2, 3", "x = 2, 4"),
+    ("$x = 3$", "$x = 3, x = -7$"),
+    ("$x > 3$", "$x < 3$"),
+    (r"$(1,250)$", r"$(1, 250)$"),
+    (r"$40,100,40$", r"$40°, 100°, 40°$"),
+    ("$x = 3$", "$y = 3$"),
+    # A part with a reason after it.
+    ("$x = 4$", r"$x = 4 \text{ (since } 2x = 8)$"),
+    # Radicals, pi, exponents, percents, ratios, repeating decimals, e-notation.
+    (r"$\sqrt{130}$", r"$\sqrt{130}$"),
+    (r"$x = 3\sqrt{2}$", r"$x \approx 4.24$"),
+    (r"$\frac{3\pi}{2}$", r"$4.71$"),
+    (r"$y = x^2 + 1$", r"$y = x^2 + 1$"),
+    (r"$50\%$", r"$0.5$"),
+    (r"25\%", "25"),
+    ("$x = 0.25$", "25 percent"),
+    ("$3/2$", "$3:2$"),
+    (r"$x = \frac{1}{3}$", r"$x = 0.\overline{3}$"),
+    (r"$x = \frac{2}{3}$", r"$x = 0.\bar{6}$"),
+    ("x = 1e5", "x = 100000"),
+    # Units that differ are not compared (round 3, F6).
+    (r"$x = 6 \text{ ft}$", r"$x = 72 \text{ in}$"),
+    ("$120$ cm", "$1.2$ m"),
+    (r"\$12.50", "12.5"),
+    # Nothing to compare.
+    ("No solution", r"$x = 4$"),
+    ("", r"$x = 4$"),
+    ("x = " + "9" * 400, "x = " + "9" * 400),
+]
 
 
-@pytest.mark.parametrize(("claimed", "solved", "want"), [
-    # Review round 1 (PR #1112): signs outside a fraction.
-    (r"$x = -\frac{7}{2}$", r"$x = -3.5$", True),
-    (r"$-\tfrac{3}{4}$", r"$-0.75$", True),
-    (r"$\frac{-7}{2}$", r"$-\frac{7}{2}$", True),
-    (r"$-\frac{1}{2}$", r"$\frac{1}{2}$", False),
-    # Mixed numbers and thousands separators.
-    (r"$x = 14\frac{5}{6}$", r"$x = \frac{89}{6}$", True),
-    (r"$14 5/6$", r"$89/6$", True),
-    (r"$30{,}000$", r"$30000$", True),
-    (r"$30\,000$", r"$30000$", True),
-    (r"$(1,250)$", r"$(1, 250)$", True),
-    (r"$40,100,40$", r"$40°, 100°, 40°$", True),
-    # Two decimals compare at the coarser precision, either way round.
-    (r"$x = 14.83$", r"$x \approx 14.8$", True),
-    (r"$107.73$", r"$\approx 107.7$", True),
-    (r"$107.7$", r"$107.73$", True),
-    # A claim saying more than the solver: named parts, working, percents.
-    (r"$x = 5, m\angle ABC = 47°$", r"$x = 5$", True),
-    (r"$x = 14, m\angle ABC = 47°$", r"$x = 5$", False),
-    (r"$3x + 4 = 19, x = 5$", r"$x = 5$", True),
-    (r"$50\%$", r"$0.5$", None),  # percents: can't tell (round 2)
-    (r"$x = 15, \quad m\angle AEB = 107°$", r"$x = \frac{89}{6}, \quad m\angle AEB = \frac{1243}{12}°$", False),
-])
-def test_review_round_1(claimed: str, solved: str, want: bool | None) -> None:
-    assert answers_agree(claimed, solved) is want
+@pytest.mark.parametrize(("claimed", "solved"), MISS)
+def test_a_sure_miss(claimed: str, solved: str) -> None:
+    assert answers_agree(claimed, solved) is False
 
 
-@pytest.mark.parametrize(("claimed", "solved", "want"), [
-    # Review round 2 (PR #1112). Working inside a named part.
-    (r"x = 15, m\angle AEB = 7(15) - 3 = 102^\circ", r"x = 15, \quad m\angle AEB = 102^\circ", True),
-    (r"x = \frac{180 - 46}{2} = 67", "x = 67", True),
-    ("x = 2(3) + 1 = 7", "x = 7", True),
-    # Coordinates and several values in one part.
-    ("A = (1, 2), B = (3, 4)", "A = (1, 2), B = (3, 5)", False),
-    ("P = (3, 4)", "P = (3, 5)", False),
-    ("x = 2, 3", "x = 2, 4", False),
-    (r"x = 2 \text{ and } 3", r"x = 2 \text{ and } 4", False),
-    # Thousands before a separator; money.
-    ("x = 1,250, y = 3", "x = 1250, y = 3", True),
-    (r"\text{Cost} = \$12, x = 3", r"\text{Cost} = \$15, x = 3", False),
-    # Rounding ties.
-    ("x = 0.2", r"\frac{3}{20}", True),
-    ("x = 0.4", "x = 0.35", True),
-    ("x = 2.68", "x = 2.675", True),
-    # Percents can't be told; braceless mixed numbers and spaced signs can.
-    (r"25\%", "25", None),
-    (r"x = 3\frac12", "x = 3.5", True),
-    ("x = - 3", "x = -3", True),
-    # Numbered angles keep their numbers; markup doesn't change a name.
-    (r"m\angle 1 = 40°, m\angle 2 = 50°", r"m\angle 1 = 50°, m\angle 2 = 40°", False),
-    (r"\overline{AB} = 12, x = 3", "AB = 13, x = 3", False),
-    # The prod miss still reads as a miss.
-    (r"$x = 15, \quad m\angle AEB = 107°$", r"$x = \dfrac{89}{6} \approx 14.83, \quad m\angle AEB = 107°$", False),
-])
-def test_review_round_2(claimed: str, solved: str, want: bool | None) -> None:
-    assert answers_agree(claimed, solved) is want
+@pytest.mark.parametrize(("claimed", "solved"), AGREE)
+def test_agreement(claimed: str, solved: str) -> None:
+    assert answers_agree(claimed, solved) is True
+
+
+@pytest.mark.parametrize(("claimed", "solved"), CANT_TELL)
+def test_cant_tell(claimed: str, solved: str) -> None:
+    assert answers_agree(claimed, solved) is None
+
+
+@pytest.mark.parametrize("odd", ["", "0/0", "1/0", "{", r"\frac{", "((((", "$$$", "=", "½", "x = ", "١٢"])
+def test_odd_input_never_raises(odd: str) -> None:
+    compare(odd, "x = 3")
+    compare("x = 3", odd)
+    numbers(odd)
+
+
+def test_a_miss_names_each_part_in_plain_text() -> None:
+    # What the teacher's note is written from: no LaTeX.
+    got = compare(r"$x = 15, \quad m\angle AEB = 107°$", r"$x = \dfrac{89}{6}, \quad m\angle AEB = \dfrac{1243}{12}°$")
+    assert got.misses == [("x", "15", "89/6"), ("∠AEB", "107°", "1243/12°")]
+
+
+def test_numbers_reads_every_plain_number() -> None:
+    got = numbers(r"$x = -\frac{7}{2}, \quad m\angle 1 = 107^\circ$")
+    assert got is not None and [n.value for n in got] == [-3.5, 107.0]
+    assert numbers(r"$x = \sqrt{2}$") is None

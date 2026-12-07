@@ -6,161 +6,218 @@ own. When the two disagree, the rewrite doesn't do what the chat set out
 to do (prod, 2026-12-06: asked three times for a whole-number x, the chat
 claimed x = 14, 11 and 11 for rewrites whose x is 89/6, 170/13, 151/11).
 
-False is acted on (a paid retry, then a note to the teacher), so it is said
-only when sure; anything unusual is None ("can't tell"), which leaves the
-proposal as it is. Read: integers, decimals, signed fractions (a/b, \\frac,
-\\dfrac, \\tfrac, \\frac12), mixed numbers, thousands separators, degrees.
-Can't tell: radicals, pi, trig, logs, exponents, percents, no number.
-
-When both answers name their parts ("x = 15, m∠AEB = 107°"), each part both
-name is compared by the value after its last '='. Otherwise every number
-the claim states must be one of the solver's, and a claim stating more
-numbers than the solver's answer is can't-tell (shown working, an extra part).
+A miss is acted on (a paid retry, then a note to the teacher), so one is
+reported only when sure. Only the simplest shape is compared: a part that
+both answers state as `name = number` ("x = 15", "m∠AEB = 107°", "AB = 12 cm"),
+or two answers that are each one bare number ("166°"). The number may be an
+integer, decimal, signed fraction or mixed number, with a degree sign, a
+unit word or a dollar sign. Anything else in a part (an expression, a list,
+a point, an inequality) leaves that part out, and an answer holding a
+radical, pi, a trig or log function, an exponent, a percent, a ratio or a
+repeating decimal isn't compared at all: "can't tell" keeps today's behavior.
 """
 
 from __future__ import annotations
 
+import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 _UNREADABLE = re.compile(
-    r"\\sqrt|\\pi|π|√|\\(?:sin|cos|tan|cot|sec|csc|log|ln|exp)\b|\b(?:sin|cos|tan|log|ln)\b"
-    r"|\^|\\infty|∞|\bi\b|%",
+    r"\\sqrt|\\pi|π|√|\\(?:sin|cos|tan|cot|sec|csc|log|ln|exp)\b|\b(?:sin|cos|tan|log|ln)\b|\^|\\infty|∞"
+    r"|%|\bpercent\b|\d\s*:\s*\d|\.\s*\\(?:overline|bar|dot)|\d[eE][-+]?\d",
 )
-# A degree sign is a unit, not an exponent: ^\circ, ^{\circ}, \degree.
-_DEGREES = re.compile(r"\^\s*\{?\s*\\circ\s*\}?|\\degree\b")
-# Markup that wraps a name or a value without changing it.
-_MARKUP = re.compile(r"\\(?:overline|text|textbf|mathrm|boxed|left|right|displaystyle)\b|\\[()\[\]]")
-_N = r"\d+(?:\.\d+)?"
-# Signed fractions with an optional whole part (a mixed number: 14\frac{5}{6},
-# 3\frac12, 14 5/6). A sign may sit outside or inside the numerator.
+_GREEK = {"theta": "θ", "alpha": "α", "beta": "β", "gamma": "γ", "phi": "φ", "delta": "δ"}
+# Words between parts: "x = 12 so AB = 20", "x = 2 \implies y = 3".
+_SEPARATOR = re.compile(
+    r"\\quad|\\qquad|\\\\|;|,|\b(?:and|or|so|since|then|thus|hence)\b|\\(?:implies|Rightarrow|rightarrow|to|therefore)\b",
+)
+_NUM = r"\d+(?:\.\d+)?"
+# A numeric fraction (signed, optionally mixed): -\frac{7}{2}, 14\frac{5}{6}, 3\frac12, 14 5/6, -89/6.
 _FRAC = re.compile(
-    rf"(?<![\w.])(-\s*)?(?:(\d+)\s*)?\\[dt]?frac\s*(?:\{{\s*(-?{_N})\s*\}}\s*\{{\s*({_N})\s*\}}|(\d)(\d))"
-    rf"|(?<![\w.])(-\s*)?(?:(\d+)\s+)?(-?{_N})\s*/\s*({_N})(?![\d.])",
+    rf"(-\s*)?(?:(\d+)\s*)?\\[dt]?frac\s*(?:\{{\s*(-?{_NUM})\s*\}}\s*\{{\s*({_NUM})\s*\}}|(\d)(\d))"
+    rf"|(?<![\w.])(-\s*)?(?:(\d+)\s+)?(-?{_NUM})\s*/\s*({_NUM})(?![\d.])",
 )
-_NUMBER = re.compile(r"(?<![\w.])(-\s*)?(\d+)(?:\.(\d+))?(?!\d)")
-# Thousands separators: LaTeX's {,} and \, between digit groups; a bare
-# comma only in a lone number (not a list "40,100,40" or a point "(1,250)").
-_LATEX_THOUSANDS = re.compile(r"(?<=\d)(?:\{,\}|\\,)(?=\d{3}(?!\d))")
-_BARE_THOUSANDS = re.compile(r"(?<![\d,(.])\d{1,3}(?:,\d{3})+(?!\d|,\d)")
-# Where one part of an answer ends and the next begins (at bracket depth 0).
-_SEPARATOR = re.compile(r"\\quad|\\qquad|\\\\|;|,|\band\b|\bor\b|(?<!\\)\$")
+# A whole value side: an optional $, a number or fraction token, an optional unit.
+_VALUE = re.compile(
+    rf"^(?P<dollar>\\\$)?\s*(?P<num>-?\s*{_NUM}|⟨F[^⟩]*⟩)\s*(?:(?P<deg>°)|\s+(?P<unit>[A-Za-z]{{2,}}(?:\s[A-Za-z]+)?))?$",
+)
+_NAME = re.compile(r"^(?:m?∠)?(?:[A-Za-z]{1,6}|[θαβγφδ])\d?'?$|^m?∠\d{1,2}$")
 
 
 @dataclass(frozen=True)
-class Value:
+class Number:
     value: float
-    # Decimal places written; None for an exact value (an integer or a fraction).
+    # Decimal places it stands for; None for an exact value (an integer or a fraction).
     places: int | None
+    shown: str  # as the teacher should read it: "89/6", "107°", "$12", "12 cm"
+    unit: str = ""
 
 
-def _clean(answer: str) -> str | None:
-    text = (answer or "").replace("−", "-").replace("–", "-")
-    text = _DEGREES.sub(" ", text)
+@dataclass
+class Comparison:
+    agree: bool | None
+    # (name, claimed, solved) for each part that disagrees, as plain text.
+    misses: list[tuple[str, str, str]] = field(default_factory=list)
+
+
+def _normalize(answer: str) -> str | None:
+    text = re.sub(r"[−–‐‑]", "-", answer or "")
+    # A degree sign is a unit, not an exponent.
+    text = re.sub(r"\^?\s*\{?\s*\\circ\s*\}?|\\degree\b|°", "°", text)
     if _UNREADABLE.search(text):
         return None
-    text = _MARKUP.sub(" ", text).replace("\\$", " ")
-    text = _LATEX_THOUSANDS.sub("", text)
-    text = _BARE_THOUSANDS.sub(lambda m: m.group(0).replace(",", ""), text)
-    # Subscripts are names, not values (A_1, x_2).
-    return re.sub(r"_\{?\w+\}?", "", text)
+    text = re.sub(r"(?<!\\)\$", " ", text)
+    text = re.sub(r"\\(?:left|right|displaystyle)\b|\\[()\[\]]", " ", text)
+    text = re.sub(r"-\s*\\[,;! ]\s*", "-", text)
+    text = re.sub(r"(?<=\d)(?:\{,\}|\\,)(?=\d{3}(?!\d))", "", text)
+    text = re.sub(r"(?<![\d,(.])\d{1,3}(?:,\d{3})+(?![\d]|,\d)", lambda m: m.group(0).replace(",", ""), text)
+    text = re.sub(r"\\[,;:! ]", " ", text)
+    text = _FRAC.sub(_frac_token, text)
+    previous = None
+    while previous != text:  # innermost first, so nested wrappers unwrap too
+        previous = text
+        text = re.sub(r"\\(?:boxed|text\w*|math\w*|operatorname|overline)\s*\{([^{}]*)\}", r" \1 ", text)
+    text = re.sub(r"\\angle\s*", "∠", text)
+    text = re.sub(r"\\(" + "|".join(_GREEK) + r")\b", lambda m: _GREEK[m.group(1)], text)
+    text = text.replace("\\{", "⦃").replace("\\}", "⦄")
+    # A whole answer in literal braces is its parts: \left\{ x = 2, y = 3 \right\}.
+    return re.sub(r"^\s*⦃(.*)⦄\s*$", r"\1", text, flags=re.S)
 
 
-def _values(text: str) -> list[Value]:
-    # Digits naming an angle (m∠1) are part of its name.
-    text = re.sub(r"(?:∠|\\angle)\s*\d+", " ", text)
-    out: list[Value] = []
-
-    def frac(m: re.Match[str]) -> str:
-        g = m.groups()
-        sign, whole, num, den = (g[0], g[1], g[2] or g[4], g[3] or g[5]) if (g[2] or g[4]) else g[6:10]
-        if float(den):
-            v = abs(float(num)) / float(den) + (float(whole) if whole else 0.0)
-            out.append(Value(-v if bool(sign) != num.startswith("-") else v, None))
-        return " "
-
-    text = _FRAC.sub(frac, text)
-    for m in _NUMBER.finditer(text):
-        v = float(f"{m.group(2)}.{m.group(3)}" if m.group(3) else m.group(2))
-        out.append(Value(-v if m.group(1) else v, len(m.group(3)) if m.group(3) else None))
-    return out
+def _frac_token(m: re.Match[str]) -> str:
+    """A numeric fraction as one token ⟨F value|shown⟩, so it is read whole."""
+    g = m.groups()
+    sign, whole, num, den = (g[0], g[1], g[2] or g[4], g[3] or g[5]) if (g[2] or g[4]) else g[6:10]
+    if not float(den):
+        return "⟨F nan|?⟩"
+    v = abs(float(num)) / float(den) + (float(whole) if whole else 0.0)
+    negative = bool(sign) != num.startswith("-")
+    shown = f"{'-' if negative else ''}{whole + ' ' if whole else ''}{num.lstrip('-')}/{den}"
+    return f" ⟨F {-v if negative else v}|{shown}⟩ "
 
 
-def values(answer: str) -> list[Value] | None:
-    """The numbers in an answer, or None when it holds something we can't
-    compare by value (see module doc)."""
-    text = _clean(answer)
-    return None if text is None else _values(text)
-
-
-def _parts(text: str) -> list[str]:
-    """Split at separators outside brackets: "A = (1, 2), B = (3, 4)" is two parts."""
+def _split(text: str, at: re.Pattern[str]) -> list[str]:
+    """Split at `at`, outside brackets."""
     out, depth, start, i = [], 0, 0, 0
     while i < len(text):
         c = text[i]
-        if c in "([{":
+        if c in "([{⦃":
             depth += 1
-        elif c in ")]}":
+        elif c in ")]}⦄":
             depth = max(depth - 1, 0)
-        elif depth == 0 and (m := _SEPARATOR.match(text, i)):
+        elif depth == 0 and (m := at.match(text, i)):
             out.append(text[start:i])
-            start = i = m.end()
+            start = i = max(m.end(), i + 1)
             continue
         i += 1
     return [*out, text[start:]]
 
 
-def _named(answer: str) -> dict[str, list[Value]] | None:
-    """Each named part's values after its last '=' ("x = 2(3) + 1 = 7" →
-    {"x": [7]}). A part with no '=' belongs to the named part before it
-    ("x = 2, 3"). None when the answer can't be read."""
-    text = _clean(answer)
+def _number(side: str, approx: bool) -> Number | None:
+    m = _VALUE.match(side.strip())
+    if not m:
+        return None
+    raw = m.group("num")
+    if raw.startswith("⟨F"):
+        value_text, shown = raw[3:-1].split("|", 1)
+        value, places = float(value_text), None
+    else:
+        shown = re.sub(r"\s", "", raw)
+        value = float(shown)
+        places = len(shown.split(".")[1]) if "." in shown else (0 if approx else None)
+    if not math.isfinite(value):
+        return None
+    unit = "$" if m.group("dollar") else ("°" if m.group("deg") else m.group("unit") or "")
+    if unit == "$":
+        shown = f"${shown}"
+    elif unit == "°":
+        shown += "°"
+    elif unit:
+        shown += f" {unit}"
+    return Number(value, places, shown, "" if unit == "°" else unit)
+
+
+_EQUALS = re.compile(r"=|\\approx|≈")
+
+
+def _parts(answer: str) -> dict[str, Number] | None:
+    """{name: number} for each `name = number` part, and {"": number} for an
+    answer that is one bare number. A name stated twice ("x = 2 or x = -7"),
+    or followed by a part with no name ("x = 2, 3"), is left out."""
+    text = _normalize(answer)
     if text is None:
         return None
-    out: dict[str, list[Value]] = {}
+    out: dict[str, Number] = {}
+    dropped: set[str] = set()
+    pieces = [p for p in _split(text, _SEPARATOR) if p.strip()]
+    if len(pieces) == 1 and not _EQUALS.search(pieces[0]):
+        bare = _number(pieces[0], approx=False)
+        return {"": bare} if bare else {}
     name = ""
-    for part in _parts(text):
-        sides = re.split(r"=|\\approx|≈", part)
-        if len(sides) > 1:
-            label = re.sub(r"\\angle|∠", "∠", sides[0])
-            label = re.sub(r"\bm(?=\s*∠)|[\s{}\\]", "", label).lower()
-            name = label if label and not re.fullmatch(r"[\d.+\-*/()]*", label) else ""
+    for piece in pieces:
+        tokens = re.split(r"(=|\\approx|≈)", piece)
+        sides = tokens[0::2]
+        if len(sides) < 2:
             if name:
-                out.setdefault(name, []).extend(_values(sides[-1]))
-        elif name:
-            out[name].extend(_values(part))
-    return out
+                dropped.add(name)
+            continue
+        label = re.sub(r"^m(?=∠)", "", re.sub(r"[\s{}\\]", "", sides[0]))
+        if not (_NAME.match(label) or (not label and len(pieces) == 1)):  # "≈ 107.7" alone is bare
+            name = ""
+            continue
+        name = label
+        found = [n for side, sep in zip(sides[1:], tokens[1::2], strict=True)
+                 if (n := _number(side, approx=sep != "=")) is not None]
+        exact = [n for n in found if n.places is None]
+        if not found or name in out:
+            dropped.add(name)
+        else:
+            out[name] = (exact or found)[-1]
+    return {k: v for k, v in out.items() if k not in dropped}
 
 
-def _same(a: Value, b: Value) -> bool:
-    """A value written with decimals stands for anything that rounds to it
-    (both written with decimals: compared at the coarser one); two exact
-    values must be equal. Half-way values count either way."""
-    places = [v.places for v in (a, b) if v.places is not None]
+def _same(a: Number, b: Number) -> bool:
+    """A value with decimals stands for anything that rounds to it (both with
+    decimals: compared at the coarser one); two exact values must be equal."""
+    places = [n.places for n in (a, b) if n.places is not None]
     tolerance = 0.5 * 10 ** -min(places) + 1e-9 if places else 1e-9
     return abs(a.value - b.value) <= tolerance
 
 
-def _match(claimed: list[Value], solved: list[Value]) -> bool | None:
-    if not claimed or not solved:
-        return None
-    if len({x.value for x in claimed}) > len({y.value for y in solved}):
-        return None
-    return all(any(_same(x, y) for y in solved) for x in claimed)
+def compare(claimed: str, solved: str) -> Comparison:
+    a, b = _parts(claimed), _parts(solved)
+    if not a or not b:
+        return Comparison(None)
+    shared = [k for k in a if k in b]
+    if not shared and len(a) == len(b) == 1:
+        # One part each, named on one side only ("166°" vs "x = 166"): compare them.
+        (ka, na), (kb, nb) = next(iter(a.items())), next(iter(b.items()))
+        if not ka or not kb:
+            a, b, shared = {"": na}, {"": nb}, [""]
+    shared = [k for k in shared if a[k].unit == b[k].unit]
+    if not shared:
+        return Comparison(None)
+    misses = [(k, a[k].shown, b[k].shown) for k in shared if not _same(a[k], b[k])]
+    return Comparison(False, misses) if misses else Comparison(True)
 
 
 def answers_agree(claimed: str, solved: str) -> bool | None:
-    """True when the claimed answer agrees with the solved one, False when
-    a number of the claim surely isn't the solver's, None when we can't tell
-    (see module doc)."""
-    a, b = values(claimed), values(solved)
-    if a is None or b is None:
+    """True when every part both answers state agrees, False when one surely
+    doesn't, None when nothing could be compared (see module doc)."""
+    return compare(claimed, solved).agree
+
+
+def numbers(answer: str) -> list[Number] | None:
+    """Every plain number in an answer (for evals reading a property such as
+    'is x an integer'), or None when the answer can't be read."""
+    text = _normalize(answer)
+    if text is None:
         return None
-    na, nb = _named(claimed) or {}, _named(solved) or {}
-    shared = [k for k in na if k in nb]
-    if not shared:
-        return _match(a, b)
-    verdicts = [_match(na[k], nb[k]) for k in shared]
-    if False in verdicts:
-        return False
-    return True if all(v is True for v in verdicts) else None
+    text = re.sub(r"(?:∠)\s*\d+|_\{?\w+\}?", " ", text)
+    out = []
+    for m in re.finditer(rf"⟨F[^⟩]*⟩|(?<![\w.])-?\s*{_NUM}", text):
+        n = _number(m.group(0), approx=False)
+        if n:
+            out.append(n)
+    return out
