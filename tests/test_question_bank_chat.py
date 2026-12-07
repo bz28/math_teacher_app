@@ -607,3 +607,9 @@ def test_a_retry_that_changes_a_sign_or_the_order_is_a_new_rewrite() -> None:
     assert qbc._retry_improves(first, outcome("Solve $3x - 5 = 20$."))
     assert qbc._retry_improves(first, outcome("Solve $5x + 3 = 20$."))
     assert not qbc._retry_improves(first, outcome("Find $x$ when $3x + 5 = 20$."))
+    # Round 4: re-spacing or another minus sign is the same numbers.
+    for same in ("Solve 3x + 5 = 20 for x.", "Solve $3x+5=20$."):
+        assert not qbc._retry_improves(first, outcome(same))
+    minus = outcome("Solve $6x - 5 = 84$.")
+    for same in ("Solve 6x - 5 = 84 for x.", "Solve $6x-5=84$.", "Solve $6x − 5 = 84$.", r"Solve $6x\,-\,5 = 84$."):
+        assert not qbc._retry_improves(minus, outcome(same))

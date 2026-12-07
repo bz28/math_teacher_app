@@ -40,8 +40,16 @@ _FRAC = re.compile(
 )
 # A whole value side: an optional $, a number or fraction token, an optional unit.
 _VALUE = re.compile(
-    rf"^(?P<dollar>\\\$)?\s*(?P<num>-?\s*{_NUM}|⟨F[^⟩]*⟩)\s*(?:(?P<deg>°)|\s+(?P<unit>[A-Za-z]{{2,}}(?:\s[A-Za-z]+)?))?$",
+    rf"^(?P<dollar>\\\$)?\s*(?P<num>-?\s*{_NUM}|⟨F[^⟩]*⟩)\s*(?:(?P<deg>°)|\s*(?P<unit>[A-Za-z]+(?:\s[A-Za-z]+)?))?$",
 )
+# Units a value may carry; any other word after a number isn't a unit ("3 is correct").
+_UNITS = {
+    "mm", "cm", "m", "km", "in", "inch", "inches", "ft", "foot", "feet", "yd", "yard", "yards", "mi", "mile",
+    "miles", "meter", "meters", "centimeters", "millimeters", "kilometers", "unit", "units", "square units",
+    "sq units", "cubic units", "degrees", "s", "sec", "second", "seconds", "min", "minute", "minutes", "h", "hr",
+    "hour", "hours", "day", "days", "week", "weeks", "year", "years", "g", "kg", "lb", "lbs", "pound", "pounds",
+    "oz", "mph", "dollars", "cents", "people", "students", "cookies", "tickets", "items",
+}
 _NAME = re.compile(r"^(?:m?∠)?(?:[A-Za-z]{1,6}|[θαβγφδ])\d?'?$|^m?∠\d{1,2}$")
 
 
@@ -64,7 +72,7 @@ class Comparison:
 def _normalize(answer: str) -> str | None:
     text = re.sub(r"[−–‐‑]", "-", answer or "")
     # A degree sign is a unit, not an exponent.
-    text = re.sub(r"\^?\s*\{?\s*\\circ\s*\}?|\\degree\b|°", "°", text)
+    text = re.sub(r"\^?\s*(?:\{\s*)?\\circ\s*\}?|\\degree\b|°", "°", text)
     if _UNREADABLE.search(text):
         return None
     text = re.sub(r"(?<!\\)\$", " ", text)
@@ -129,6 +137,8 @@ def _number(side: str, approx: bool) -> Number | None:
     if not math.isfinite(value):
         return None
     unit = "$" if m.group("dollar") else ("°" if m.group("deg") else m.group("unit") or "")
+    if unit not in ("", "$", "°") and unit.lower() not in _UNITS:
+        return None
     if unit == "$":
         shown = f"${shown}"
     elif unit == "°":
@@ -167,8 +177,16 @@ def _parts(answer: str) -> dict[str, Number] | None:
             name = ""
             continue
         name = label
-        found = [n for side, sep in zip(sides[1:], tokens[1::2], strict=True)
-                 if (n := _number(side, approx=sep != "=")) is not None]
+        # Along a chain ("x = 2(3) + 1 = 7"), a side is the part's value only
+        # while every side before it is a number or arithmetic: a side with
+        # words or letters means the chain ran into something else
+        # ("x = 3 \n y = 5", "y = 9 when x = 3", "x = 5. Check: 2(5) - 3 = 7").
+        found = []
+        for side, sep in zip(sides[1:], tokens[1::2], strict=True):
+            if (n := _number(side, approx=sep != "=")) is not None:
+                found.append(n)
+            elif re.search(r"[A-Za-zθαβγφδ∠]", re.sub(r"\\[A-Za-z]+", "", side)):
+                break
         exact = [n for n in found if n.places is None]
         if not found or name in out:
             dropped.add(name)

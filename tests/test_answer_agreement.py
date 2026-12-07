@@ -110,6 +110,20 @@ CANT_TELL = [
     ("No solution", r"$x = 4$"),
     ("", r"$x = 4$"),
     ("x = " + "9" * 400, "x = " + "9" * 400),
+    # Round 4: a chain that runs into another part, a condition or a check
+    # (the next part's number used to be credited to this part's name).
+    ("x = 3\ny = 5", "x = 3, y = 5"),
+    ("$x = 3$\n$y = 5$", "$x = 3$, $y = 5$"),
+    ("x = 3\n\nCheck: 2(3)+1 = 7", "x = 3"),
+    (r"$x = 3 \; y = 5$", "x = 3, y = 5"),
+    (r"$\boxed{x=3}\boxed{y=5}$", "x = 3, y = 5"),
+    ("$x = 3$ $y = 5$", "x = 3, y = 5"),
+    ("y = 9 when x = 3", "y = 9"),
+    ("x = 5 because 2x = 10", "x = 5"),
+    ("x = 5. Check: 2(5) - 3 = 7", "x = 5"),
+    ("x = 3 → y = 5", "x = 3, y = 5"),
+    ("x = 3 Therefore y = 5", "x = 3, y = 5"),
+    ("x = 3 is correct", "x = 4 is correct"),
 ]
 
 

@@ -358,7 +358,8 @@ def _retry_improves(first: ChatOutcome, retry: ChatOutcome) -> bool:
     it was just told and so hide the miss (review of PR #1112)."""
     def numbers(outcome: ChatOutcome) -> list[str]:
         # In order and signed: 3x + 5 → 5x + 3 or 3x - 5 is a new rewrite.
-        return re.findall(r"-?\s*\d+(?:\.\d+)?", str((outcome.proposal or {}).get("question") or ""))
+        question = re.sub(r"[−–]", "-", str((outcome.proposal or {}).get("question") or ""))
+        return re.findall(r"-?\d+(?:\.\d+)?", re.sub(r"-(?:\s|\\[,;: ])*", "-", question))
 
     def drew(outcome: ChatOutcome) -> bool:
         return bool((outcome.proposal or {}).get("figure_svg"))
