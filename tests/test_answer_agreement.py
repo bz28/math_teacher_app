@@ -80,6 +80,11 @@ AGREE = [
     ("x = 4", r"x = 4 \iff 3(4)-5 = 7"),
     ("x = 4", r"x = 4 \because 12 - 5 = 7"),
     (r"x = 3 \\ y = 5", "x = 3, y = 5"),
+    # Round 6: fair roundings a unit apart in the last place; a cut-off decimal.
+    (r"x \approx 14.83", r"x \approx 14.84"),
+    (r"AC \approx 10.82", r"AC \approx 10.83"),
+    (r"x \approx 14.84", r"x = \frac{89}{6}"),
+    ("x = 0.666", r"x = \frac{2}{3}"),
     (r"\$12.50", "12.5"),  # units differ ($ vs none): not compared ...
 ]
 AGREE.pop()  # ... so that one is can't-tell, below
@@ -136,6 +141,13 @@ CANT_TELL = [
     (r"$166°$", r"$m\angle TB = 178°$"),
     ("x = 4", "12"),
     ("x = 4" + " " * 16000 + "!", "x = 4"),
+    # Round 6: a check after a connector that isn't a listed separator.
+    ("x = 15 -> 3(15) - 5 = 40", "x = 15"),
+    ("x = 15 ⟹ 3(15) − 5 = 40", r"x = \frac{89}{6}"),
+    ("x = 4 ⟹ 2(4) + 3 = 11", "x = 4"),
+    ("x = -3 -> -3 + 5 = 2", "x = -3"),
+    (r"x = 4 \;\Longleftrightarrow\; -2(4) = -8", "x = 4"),
+    (r"x = 4 \hfill -2(4) = -8", "x = 4"),
     ("x = " + "1" * 16000, "x = 1"),
 ]
 

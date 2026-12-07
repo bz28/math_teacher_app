@@ -190,8 +190,11 @@ def _parts(answer: str) -> dict[str, Number] | None:
             if (n := _number(side, approx=sep != "=")) is not None:
                 found.append(n)
                 continue
-            arithmetic = re.sub(r"\\[A-Za-z]+", "", side)
-            if found or re.search(r"[A-Za-zθαβγφδ∠]|[\d)]\s+[\d(]", arithmetic):
+            # Only what arithmetic is made of: digits, operators, brackets
+            # (an arrow or a dash before a check isn't, so it ends the part).
+            arithmetic = re.sub(r"\\(?:cdot|times|div|[dt]?frac)\b", " × ", side)
+            if found or not re.fullmatch(r"[\d\s.+\-×÷*/·(){}\[\]]*", arithmetic) \
+                    or re.search(r"[\d)]\s+[\d(]", arithmetic):
                 break
         exact = [n for n in found if n.places is None]
         if not found or name in out:
@@ -202,10 +205,12 @@ def _parts(answer: str) -> dict[str, Number] | None:
 
 
 def _same(a: Number, b: Number) -> bool:
-    """A value with decimals stands for anything that rounds to it (both with
-    decimals: compared at the coarser one); two exact values must be equal."""
+    """A value with decimals stands for anything within a unit of its last
+    place (both with decimals: the coarser one); two exact values must be equal."""
     places = [n.places for n in (a, b) if n.places is not None]
-    tolerance = 0.5 * 10 ** -min(places) + 1e-9 if places else 1e-9
+    # A whole unit in the last place: two fair roundings (14.83, 14.84 for
+    # 14.835) or a cut-off 0.666 aren't a miss; 14 vs 89/6 still is.
+    tolerance = 10.0 ** -min(places) + 1e-9 if places else 1e-9
     return abs(a.value - b.value) <= tolerance
 
 
