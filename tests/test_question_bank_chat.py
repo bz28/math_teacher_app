@@ -565,3 +565,51 @@ class TestRewriteThatMissesItsAnswer:
 
         with pytest.raises(RuntimeError, match="no cassette"):
             await self._run(monkeypatch, chat, solver)
+
+    # Review round 2: same numbers reworded isn't a new rewrite; a retry
+    # that loses the first one's figure isn't taken.
+
+    async def test_a_reworded_retry_with_the_same_numbers_doesnt_hide_the_miss(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        reworded = self.Q1.replace("Find $x$.", "Solve for $x$.")
+        chat = AsyncMock(side_effect=[
+            self._chat(self.Q1, "$x = 15$"), self._chat(reworded, "$x = \\frac{89}{6}$"),
+        ])
+        solver = AsyncMock(return_value=self._solved("$x = \\frac{89}{6}$"))
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert msg["proposal"]["question"] == self.Q1
+        assert "I aimed for x = 15" in msg["text"]
+
+    def test_a_retry_that_loses_the_figure_is_not_taken(self) -> None:
+        from api.core.bank_chat_proposal import ChatOutcome
+
+        first = ChatOutcome(reply="", proposal={"question": self.Q1, "figure_svg": "<svg/>"}, question_text="",
+                            resolved=True)
+        retry = ChatOutcome(reply="", proposal={"question": self.Q2, "figure_svg": None}, question_text="",
+                            resolved=True)
+        assert not qbc._retry_improves(first, retry)
+        assert qbc._retry_improves(first, ChatOutcome(
+            reply="", proposal={"question": self.Q2, "figure_svg": "<svg/>"}, question_text="", resolved=True))
+
+
+@pytest.mark.parametrize(("latex", "plain"), [
+    (r"$x = \dfrac{89}{6}, \quad m\angle AEB = \dfrac{1243}{12}° \approx 103.6°$",
+     "x = 89/6, m∠AEB = 1243/12° ≈ 103.6°"),
+    (r"$x = 15, \quad m\angle AEB = 107^\circ$", "x = 15, m∠AEB = 107°"),
+    (r"\left(\frac{3}{2}, -4\right)", "(3/2, -4)"),
+    (r"x \leq 5", "x ≤ 5"),
+    (r"x \geq 5", "x ≥ 5"),
+    (r"\boxed{\text{x = 4}}", "x = 4"),
+    (r"25\%", "25%"),
+    (r"\$1{,}250", "$1,250"),
+    (r"x = 3 \times 4 \neq 13 \pm 1", "x = 3 × 4 ≠ 13 ± 1"),
+    (r"\{1, 2\}", "{1, 2}"),
+    (r"x = 3\frac12", "x = 3 1/2"),
+    (r"x = -\frac{7}{2}", "x = -7/2"),
+])
+def test_the_note_shows_answers_as_plain_text(latex: str, plain: str) -> None:
+    # The chat bubble renders plain text (review of PR #1112, rounds 1-2).
+    assert qbc._plain(latex) == plain

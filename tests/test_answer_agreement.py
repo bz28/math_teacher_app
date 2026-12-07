@@ -53,8 +53,39 @@ def test_answers_agree(claimed: str, solved: str, want: bool | None) -> None:
     (r"$x = 5, m\angle ABC = 47°$", r"$x = 5$", True),
     (r"$x = 14, m\angle ABC = 47°$", r"$x = 5$", False),
     (r"$3x + 4 = 19, x = 5$", r"$x = 5$", True),
-    (r"$50\%$", r"$0.5$", True),
+    (r"$50\%$", r"$0.5$", None),  # percents: can't tell (round 2)
     (r"$x = 15, \quad m\angle AEB = 107°$", r"$x = \frac{89}{6}, \quad m\angle AEB = \frac{1243}{12}°$", False),
 ])
 def test_review_round_1(claimed: str, solved: str, want: bool | None) -> None:
+    assert answers_agree(claimed, solved) is want
+
+
+@pytest.mark.parametrize(("claimed", "solved", "want"), [
+    # Review round 2 (PR #1112). Working inside a named part.
+    (r"x = 15, m\angle AEB = 7(15) - 3 = 102^\circ", r"x = 15, \quad m\angle AEB = 102^\circ", True),
+    (r"x = \frac{180 - 46}{2} = 67", "x = 67", True),
+    ("x = 2(3) + 1 = 7", "x = 7", True),
+    # Coordinates and several values in one part.
+    ("A = (1, 2), B = (3, 4)", "A = (1, 2), B = (3, 5)", False),
+    ("P = (3, 4)", "P = (3, 5)", False),
+    ("x = 2, 3", "x = 2, 4", False),
+    (r"x = 2 \text{ and } 3", r"x = 2 \text{ and } 4", False),
+    # Thousands before a separator; money.
+    ("x = 1,250, y = 3", "x = 1250, y = 3", True),
+    (r"\text{Cost} = \$12, x = 3", r"\text{Cost} = \$15, x = 3", False),
+    # Rounding ties.
+    ("x = 0.2", r"\frac{3}{20}", True),
+    ("x = 0.4", "x = 0.35", True),
+    ("x = 2.68", "x = 2.675", True),
+    # Percents can't be told; braceless mixed numbers and spaced signs can.
+    (r"25\%", "25", None),
+    (r"x = 3\frac12", "x = 3.5", True),
+    ("x = - 3", "x = -3", True),
+    # Numbered angles keep their numbers; markup doesn't change a name.
+    (r"m\angle 1 = 40°, m\angle 2 = 50°", r"m\angle 1 = 50°, m\angle 2 = 40°", False),
+    (r"\overline{AB} = 12, x = 3", "AB = 13, x = 3", False),
+    # The prod miss still reads as a miss.
+    (r"$x = 15, \quad m\angle AEB = 107°$", r"$x = \dfrac{89}{6} \approx 14.83, \quad m\angle AEB = 107°$", False),
+])
+def test_review_round_2(claimed: str, solved: str, want: bool | None) -> None:
     assert answers_agree(claimed, solved) is want
