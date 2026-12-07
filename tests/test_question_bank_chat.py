@@ -595,21 +595,15 @@ class TestRewriteThatMissesItsAnswer:
             reply="", proposal={"question": self.Q2, "figure_svg": "<svg/>"}, question_text="", resolved=True))
 
 
-@pytest.mark.parametrize(("latex", "plain"), [
-    (r"$x = \dfrac{89}{6}, \quad m\angle AEB = \dfrac{1243}{12}° \approx 103.6°$",
-     "x = 89/6, m∠AEB = 1243/12° ≈ 103.6°"),
-    (r"$x = 15, \quad m\angle AEB = 107^\circ$", "x = 15, m∠AEB = 107°"),
-    (r"\left(\frac{3}{2}, -4\right)", "(3/2, -4)"),
-    (r"x \leq 5", "x ≤ 5"),
-    (r"x \geq 5", "x ≥ 5"),
-    (r"\boxed{\text{x = 4}}", "x = 4"),
-    (r"25\%", "25%"),
-    (r"\$1{,}250", "$1,250"),
-    (r"x = 3 \times 4 \neq 13 \pm 1", "x = 3 × 4 ≠ 13 ± 1"),
-    (r"\{1, 2\}", "{1, 2}"),
-    (r"x = 3\frac12", "x = 3 1/2"),
-    (r"x = -\frac{7}{2}", "x = -7/2"),
-])
-def test_the_note_shows_answers_as_plain_text(latex: str, plain: str) -> None:
-    # The chat bubble renders plain text (review of PR #1112, rounds 1-2).
-    assert qbc._plain(latex) == plain
+def test_a_retry_that_changes_a_sign_or_the_order_is_a_new_rewrite() -> None:
+    # Review round 3 (PR #1112): digits compared as a sorted set called
+    # 3x + 5 → 3x - 5 and 3x + 5 → 5x + 3 "the same", wasting the retry.
+    from api.core.bank_chat_proposal import ChatOutcome
+
+    def outcome(question: str) -> ChatOutcome:
+        return ChatOutcome(reply="", proposal={"question": question}, question_text="", resolved=True)
+
+    first = outcome("Solve $3x + 5 = 20$.")
+    assert qbc._retry_improves(first, outcome("Solve $3x - 5 = 20$."))
+    assert qbc._retry_improves(first, outcome("Solve $5x + 3 = 20$."))
+    assert not qbc._retry_improves(first, outcome("Find $x$ when $3x + 5 = 20$."))

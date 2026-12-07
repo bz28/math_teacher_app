@@ -35,7 +35,7 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
-from api.core.answer_agreement import values
+from api.core.answer_agreement import numbers
 
 CASSETTE_DIR = Path(__file__).resolve().parent.parent / "_cassettes" / "chat_rewrites"
 
@@ -146,7 +146,7 @@ CASES: list[dict[str, Any]] = [
 def request_met(want: dict[str, Any], answer: str) -> bool:
     """Does the proposal's answer have what the teacher asked for? Read from
     its plain numbers; an answer we can't read (a radical) doesn't count."""
-    vals = values(answer)
+    vals = numbers(answer)
     if not vals:
         return False
     nums = [v.value for v in vals]
