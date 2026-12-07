@@ -201,7 +201,7 @@ class TestQuestionRewriteReSolve:
         # 166 ≠ 178: the chat gets one retry, and (the mock repeats itself)
         # the teacher is told the rewrite missed what it aimed for.
         assert solver.await_count == 2
-        assert "I aimed for $166°$" in ai_msg["text"]
+        assert "I aimed for 166°, but this version works out to 178°" in ai_msg["text"]
 
     async def test_question_rewrite_solver_sees_its_figure(
         self, monkeypatch: pytest.MonkeyPatch
@@ -480,7 +480,7 @@ class TestRewriteThatMissesItsAnswer:
         assert chat.await_count == 2
         assert msg["proposal"]["question"] == self.Q2
         assert msg["proposal"]["final_answer"] == "$x = 12.5$"
-        assert "I aimed for $x = 14$, but this version works out to $x = 12.5$" in msg["text"]
+        assert "I aimed for x = 14, but this version works out to x = 12.5" in msg["text"]
 
     async def test_a_rewrite_that_gives_its_answer_is_not_retried(
         self, monkeypatch: pytest.MonkeyPatch,
@@ -513,4 +513,55 @@ class TestRewriteThatMissesItsAnswer:
         msg = await self._run(monkeypatch, chat, solver)
 
         assert msg["proposal"]["question"] == self.Q1
-        assert "I aimed for $x = 15$" in msg["text"]
+        assert "I aimed for x = 15, but this version works out to x = 89/6" in msg["text"]
+
+    # Review of PR #1112: a retry is taken only when it is a new, verified rewrite.
+
+    async def test_a_retry_that_cant_be_re_solved_keeps_the_first(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from api.core.constants import SOLUTION_FAILED_SENTINEL_PREFIX
+
+        chat = AsyncMock(side_effect=[self._chat(self.Q1, "$x = 15$"), self._chat(self.Q2, "$x = 14$")])
+        solver = AsyncMock(side_effect=[
+            self._solved("$x = \\frac{89}{6}$"), self._solved(f"{SOLUTION_FAILED_SENTINEL_PREFIX} no solve"),
+        ])
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert msg["proposal"]["question"] == self.Q1
+        assert msg["proposal"]["final_answer"] == "$x = \\frac{89}{6}$"
+        assert "I aimed for x = 15, but this version works out to x = 89/6" in msg["text"]
+
+    async def test_a_retry_with_no_proposal_keeps_the_first(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        chat = AsyncMock(side_effect=[
+            self._chat(self.Q1, "$x = 15$"), {"reply": "Sure, x = 14 works now!", "proposal": None},
+        ])
+        solver = AsyncMock(return_value=self._solved("$x = \\frac{89}{6}$"))
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert msg["proposal"]["question"] == self.Q1
+        assert "x = 14 works" not in msg["text"]
+        assert "Heads up" in msg["text"]
+
+    async def test_a_retry_that_repeats_the_question_doesnt_hide_the_miss(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        # Told the real answer, it re-proposes the same numbers and claims it.
+        chat = AsyncMock(side_effect=[
+            self._chat(self.Q1, "$x = 15$"), self._chat(" " + self.Q1, "$x = \\frac{89}{6}$"),
+        ])
+        solver = AsyncMock(return_value=self._solved("$x = \\frac{89}{6}$"))
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert "I aimed for x = 15" in msg["text"]
+
+    async def test_a_failed_retry_is_not_swallowed_in_an_eval(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("HARNESS_LLM_MODE", "replay")
+        chat = AsyncMock(side_effect=[self._chat(self.Q1, "$x = 15$"), RuntimeError("no cassette")])
+        solver = AsyncMock(return_value=self._solved("$x = \\frac{89}{6}$"))
+
+        with pytest.raises(RuntimeError, match="no cassette"):
+            await self._run(monkeypatch, chat, solver)

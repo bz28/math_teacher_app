@@ -18,13 +18,15 @@ of the course's kind, plus controls that ask for no number change.
 
 Run (paid, records; capped):
     HARNESS_LLM_MODE=auto python -m tests.harness.probes.chat_rewrites --cap 10
-Replays at $0 from its committed cassette dir; the scorecard runs it.
+Not recorded yet: once it is, its cassette dir is committed and it joins the
+$0 scorecard.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextvars
 import json
 import os
 import uuid
@@ -148,7 +150,7 @@ def request_met(want: dict[str, Any], answer: str) -> bool:
     if not vals:
         return False
     nums = [v.value for v in vals]
-    if want.get("integers") and not all(v.places in (None, 0) and float(v.value).is_integer() for v in vals):
+    if want.get("integers") and not all(v.places is None and float(v.value).is_integer() for v in vals):
         return False
     if want.get("negative") and not any(n < 0 for n in nums):
         return False
@@ -158,6 +160,8 @@ def request_met(want: dict[str, Any], answer: str) -> bool:
 
 
 _TOLD = "Heads up:"
+# The case a chat call belongs to (each case runs in its own task).
+_CASE: contextvars.ContextVar[str] = contextvars.ContextVar("chat_rewrites_case", default="")
 
 
 async def run_case(case: dict[str, Any]) -> dict[str, Any]:
@@ -180,7 +184,7 @@ async def run_case(case: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": case["id"], "error": "", "question": proposal.get("question") or case["question"],
         "final_answer": answer, "reply": msg["text"], "met": request_met(case["want"], answer),
-        "told": _TOLD in msg["text"],
+        "told": _TOLD in msg["text"], "proposed": bool(proposal),
     }
 
 
@@ -195,10 +199,9 @@ async def run_all(cases: list[dict[str, Any]] | None = None) -> list[dict[str, A
     saved_fetch, real_call = qbc.fetch_source_documents, qbc.call_claude_json
     qbc.fetch_source_documents = AsyncMock(return_value=[])  # type: ignore[assignment]
     calls: dict[str, int] = {}
-    current: dict[int, str] = {}
 
     async def counted(*args: Any, **kwargs: Any) -> Any:
-        cid = current.get(id(asyncio.current_task()), "")
+        cid = _CASE.get()
         calls[cid] = calls.get(cid, 0) + 1
         return await real_call(*args, **kwargs)
 
@@ -207,18 +210,18 @@ async def run_all(cases: list[dict[str, Any]] | None = None) -> list[dict[str, A
 
     async def one(c: dict[str, Any]) -> dict[str, Any]:
         async with sem:
-            current[id(asyncio.current_task())] = c["id"]
+            _CASE.set(c["id"])
             try:
                 out = await run_case(c)
             except Exception as e:  # a case that can't run fails its checks, not the whole run
                 out = {"id": c["id"], "error": repr(e)[:200], "question": c["question"],
-                       "final_answer": "", "reply": "", "met": False, "told": False}
+                       "final_answer": "", "reply": "", "met": False, "told": False, "proposed": False}
             out["chat_calls"] = calls.get(c["id"], 0)
             out["control"] = c["id"].startswith("control-")
             return out
 
     try:
-        return list(await asyncio.gather(*(asyncio.create_task(one(c)) for c in cases)))
+        return list(await asyncio.gather(*(one(c) for c in cases)))
     finally:
         qbc.fetch_source_documents, qbc.call_claude_json = saved_fetch, real_call  # type: ignore[assignment]
         if prev is None:
@@ -236,7 +239,8 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
         "met": sum(r["met"] for r in asks),
         "missed": [r["id"] for r in missed],
         "missed_and_told": [r["id"] for r in missed if r["told"]],
-        "missed_silently": [r["id"] for r in missed if not r["told"]],
+        "missed_silently": [r["id"] for r in missed if r["proposed"] and not r["told"]],
+        "no_proposal": [r["id"] for r in missed if not r["proposed"]],
         "retried": [r["id"] for r in results if r["chat_calls"] > 1],
         "control_changed": [r["id"] for r in results if r["control"] and not r["met"] and not r["error"]],
         "errors": {r["id"]: r["error"] for r in results if r["error"]},

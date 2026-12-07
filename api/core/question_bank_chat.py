@@ -12,6 +12,7 @@ discarded.
 
 import json
 import logging
+import os
 import re
 import uuid
 from datetime import UTC, datetime
@@ -275,7 +276,7 @@ async def chat_with_bank_item(
         # try, told what its numbers really give. Text only: a miss is
         # arithmetic, and the source documents are most of a call's cost.
         try:
-            retry = await call_claude_json(
+            raw = await call_claude_json(
                 system_prompt,
                 seed + _missed_answer_feedback(outcome),
                 mode=LLMMode.BANK_CHAT,
@@ -285,11 +286,17 @@ async def chat_with_bank_item(
                 max_tokens=4096,
                 prompt_ids=("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules"),
             )
-            outcome = await build_outcome(
-                retry, item, course, teacher_message=teacher_message, user_id=user_id,
+            retry = await build_outcome(
+                raw, item, course, teacher_message=teacher_message, user_id=user_id,
             )
         except Exception:
+            # An eval's replay must see a retry it has no recording for.
+            if os.environ.get("HARNESS_LLM_MODE", "off") != "off":
+                raise
             logger.exception("Bank chat retry failed; keeping the first proposal")
+        else:
+            if _retry_improves(outcome, retry):
+                outcome = retry
     proposal = outcome.proposal
     reply = _construction_reply(
         outcome.reply, proposal, item, teacher_message, outcome.question_text,
@@ -342,6 +349,35 @@ async def chat_with_bank_item(
     return ai_msg
 
 
+def _retry_improves(first: ChatOutcome, retry: ChatOutcome) -> bool:
+    """Take the retry only when it is a new rewrite the solver verified. One
+    that couldn't be re-solved would show the chat's own unchecked answer,
+    one with no proposal would drop a verified one, and one that repeats
+    the question can claim the answer it was just told and so hide the miss
+    (review of PR #1112)."""
+    def same(a: str | None, b: str | None) -> bool:
+        return " ".join((a or "").split()) == " ".join((b or "").split())
+
+    return retry.resolved and not same(
+        (retry.proposal or {}).get("question"), (first.proposal or {}).get("question"),
+    )
+
+
+def _plain(answer: str) -> str:
+    """An answer as plain text for the chat bubble, which doesn't render
+    LaTeX: $x = \\frac{89}{6}, \\quad m\\angle AEB = 107^\\circ$ → x = 89/6, m∠AEB = 107°."""
+    text = re.sub(r"\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}", r"\1/\2", answer)
+    for latex, plain in (("\\quad", ", "), ("\\qquad", ", "), ("\\approx", "≈"),
+                         ("\\cdot", "·"), ("\\le", "≤"), ("\\ge", "≥"), ("\\,", " "), ("\\ ", " ")):
+        text = text.replace(latex, plain)
+    text = re.sub(r"\\angle\s*", "∠", text)
+    text = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", "°", text)
+    text = re.sub(r"\\(?:text|mathrm|boxed)\s*\{([^{}]*)\}", r"\1", text)
+    text = text.replace("$", "").replace("{", "").replace("}", "")
+    text = re.sub(r"\s*,\s*(?:,\s*)+", ", ", text)
+    return re.sub(r"\s+", " ", text).strip(" ,")
+
+
 def _missed_answer_feedback(outcome: ChatOutcome) -> str:
     """What the retry is told: its rewrite, the answer it claimed, and the
     answer that rewrite really has."""
@@ -362,8 +398,8 @@ def _missed_answer_note(outcome: ChatOutcome) -> str:
     answer the chat meant: the proposal is still correct (its answer is the
     solver's), it just isn't what was aimed for."""
     return (
-        f"Heads up: I aimed for {outcome.claimed_answer}, but this version works out to "
-        f"{outcome.solved_answer} (shown below). Ask me again, or edit the numbers yourself."
+        f"Heads up: I aimed for {_plain(outcome.claimed_answer)}, but this version works out to "
+        f"{_plain(outcome.solved_answer)} (shown below). Ask me again, or edit the numbers yourself."
     )
 
 
