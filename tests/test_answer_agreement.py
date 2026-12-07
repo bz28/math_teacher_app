@@ -86,6 +86,11 @@ AGREE = [
     (r"AC \approx 10.82", r"AC \approx 10.83"),
     (r"x \approx 14.84", r"x = \frac{89}{6}"),
     ("x = 0.666", r"x = \frac{2}{3}"),
+    # Round 8: π as 3.14 on one side; an approximate number rounded to hundreds.
+    (r"$A \approx 113.04$ square units", r"$A \approx 113.10 \text{ square units}$"),
+    (r"$C \approx 43.96$ m", r"$C \approx 43.98 \text{ m}$"),
+    (r"$A \approx \$1,500$", r"$A \approx \$1,503.65$"),
+    (r"$h \approx 150$ ft", r"$h \approx 147.3 \text{ ft}$"),
     (r"\$12.50", "12.5"),  # units differ ($ vs none): not compared ...
 ]
 AGREE.pop()  # ... so that one is can't-tell, below

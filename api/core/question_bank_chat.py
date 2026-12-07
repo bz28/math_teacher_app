@@ -306,8 +306,8 @@ async def chat_with_bank_item(
         other_step_drops=outcome.step_drops, resolved=outcome.resolved,
         touches_figure=outcome.touches_figure or bool(outcome.figure_drop or outcome.step_drops),
     )
-    if outcome.missed_its_answer:
-        reply = f"{reply}\n\n{_missed_answer_note(outcome)}".strip()
+    if note := _missed_answer_note(outcome):
+        reply = f"{reply}\n\n{note}".strip()
 
     ai_msg: dict[str, Any] = {
         "role": "ai",
@@ -387,11 +387,17 @@ def _missed_answer_feedback(outcome: ChatOutcome) -> str:
 
 
 def _missed_answer_note(outcome: ChatOutcome) -> str:
-    """Told to the teacher when even the retry's numbers don't give the
-    answer the chat meant: the proposal is still correct (its answer is the
-    solver's), it just isn't what was aimed for. Plain text, from the parts
-    that disagree: the chat bubble doesn't render LaTeX."""
+    """Told to the teacher when the version shown doesn't give the answer
+    its chat reply aimed for: the proposal is still correct (its answer is
+    the solver's), it just isn't what was meant. Measured against the shown
+    version's own aim, not the first try's: a retry may fairly aim for a
+    different whole number. Plain text, from the parts that disagree (the
+    chat bubble doesn't render LaTeX); "" when nothing disagrees."""
+    if not outcome.resolved:
+        return ""
     misses = safe_compare(outcome.claimed_answer, outcome.solved_answer).misses
+    if not misses:
+        return ""
 
     def said(which: int) -> str:
         return " and ".join(f"{m[0]} = {m[which]}" if m[0] else m[which] for m in misses)

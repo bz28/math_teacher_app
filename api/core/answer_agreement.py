@@ -137,7 +137,10 @@ def _number(side: str, approx: bool) -> Number | None:
     else:
         shown = re.sub(r"\s", "", raw)
         value = float(shown)
-        places = len(shown.split(".")[1]) if "." in shown else (0 if approx else None)
+        # An approximate whole number is rounded to its last nonzero digit
+        # (≈ 1,500 to the hundred: places -2).
+        zeros = len(shown) - len(shown.rstrip("0")) if shown.strip("-0") else 0
+        places = len(shown.split(".")[1]) if "." in shown else (-zeros if approx else None)
     if not math.isfinite(value):
         return None
     unit = "$" if m.group("dollar") else ("°" if m.group("deg") else m.group("unit") or "")
@@ -211,9 +214,12 @@ def _same(a: Number, b: Number) -> bool:
     """A value with decimals stands for anything within a unit of its last
     place (both with decimals: the coarser one); two exact values must be equal."""
     places = [n.places for n in (a, b) if n.places is not None]
+    if not places:
+        return abs(a.value - b.value) < 1e-9
     # A whole unit in the last place: two fair roundings (14.83, 14.84 for
-    # 14.835) or a cut-off 0.666 aren't a miss; 14 vs 89/6 still is.
-    tolerance = 10.0 ** -min(places) + 1e-9 if places else 1e-9
+    # 14.835) or a cut-off 0.666 aren't a miss; 14 vs 89/6 still is. And
+    # 0.1% of the value: π as 3.14 on one side (113.04 vs 113.10).
+    tolerance = max(10.0 ** -min(places), 1e-3 * max(abs(a.value), abs(b.value))) + 1e-9
     return abs(a.value - b.value) <= tolerance
 
 
