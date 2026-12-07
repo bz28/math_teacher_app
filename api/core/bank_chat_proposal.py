@@ -12,6 +12,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
+from api.core.answer_agreement import answers_agree
 from api.core.llm_client import LLMMode
 from api.models.course import Course
 from api.models.question_bank import QuestionBankItem
@@ -33,6 +34,16 @@ class ChatOutcome:
     step_drops: list[str] = field(default_factory=list)
     resolved: bool = False
     touches_figure: bool = False
+    # When a rewrite was re-solved: the answer the chat said its new
+    # numbers give, and the answer the solver found for them.
+    claimed_answer: str = ""
+    solved_answer: str = ""
+
+    @property
+    def missed_its_answer(self) -> bool:
+        """The rewrite doesn't give the answer the chat wrote it for. None
+        from the comparison ("can't tell") is not a miss."""
+        return self.resolved and answers_agree(self.claimed_answer, self.solved_answer) is False
 
 
 async def build_outcome(
@@ -61,6 +72,7 @@ async def build_outcome(
 
     reply = str(result.get("reply") or "").strip()
     proposal_raw = result.get("proposal")
+    claimed_answer = solved_answer = ""
     proposal: dict[str, Any] | None = None
     # Figures the model emitted that didn't survive rendering. Its reply
     # was written before that ("I've added the diagram"), so without a
@@ -236,6 +248,8 @@ async def build_outcome(
                 "re-derived independently rather than written by hand."
             )
             resolved = True
+            claimed_answer = str(proposal_raw.get("final_answer") or "") if isinstance(proposal_raw, dict) else ""
+            solved_answer = proposal["final_answer"] or ""
             step_drops = []  # the chat's steps (and their figures) were replaced
             construction_step_drops = resolved_step_drops
 
@@ -250,4 +264,6 @@ async def build_outcome(
         step_drops=step_drops,
         resolved=resolved,
         touches_figure=touches_figure,
+        claimed_answer=claimed_answer,
+        solved_answer=solved_answer,
     )
