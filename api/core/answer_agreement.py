@@ -30,7 +30,8 @@ _UNREADABLE = re.compile(
 _GREEK = {"theta": "θ", "alpha": "α", "beta": "β", "gamma": "γ", "phi": "φ", "delta": "δ"}
 # Words between parts: "x = 12 so AB = 20", "x = 2 \implies y = 3".
 _SEPARATOR = re.compile(
-    r"\\quad|\\qquad|\\\\|;|,|\b(?:and|or|so|since|then|thus|hence)\b|\\(?:implies|Rightarrow|rightarrow|to|therefore)\b",
+    r"\\quad|\\qquad|\\\\|\n|;|,|\.(?=\s)|⇒|→|∴|\b(?:and|or|so|since|then|thus|hence)\b"
+    r"|\\(?:implies|Rightarrow|rightarrow|Longrightarrow|iff|Leftrightarrow|to|therefore|because)\b",
 )
 _NUM = r"\d+(?:\.\d+)?"
 # A numeric fraction (signed, optionally mixed): -\frac{7}{2}, 14\frac{5}{6}, 3\frac12, 14 5/6, -89/6.
@@ -80,7 +81,7 @@ def _normalize(answer: str) -> str | None:
     text = re.sub(r"-\s*\\[,;! ]\s*", "-", text)
     text = re.sub(r"(?<=\d)(?:\{,\}|\\,)(?=\d{3}(?!\d))", "", text)
     text = re.sub(r"(?<![\d,(.])\d{1,3}(?:,\d{3})+(?![\d]|,\d)", lambda m: m.group(0).replace(",", ""), text)
-    text = re.sub(r"\\[,;:! ]", " ", text)
+    text = re.sub(r"(?<!\\)\\[,;:! ]", " ", text)  # not the second \ of a \\ line break
     text = _FRAC.sub(_frac_token, text)
     previous = None
     while previous != text:  # innermost first, so nested wrappers unwrap too
@@ -181,11 +182,16 @@ def _parts(answer: str) -> dict[str, Number] | None:
         # while every side before it is a number or arithmetic: a side with
         # words or letters means the chain ran into something else
         # ("x = 3 \n y = 5", "y = 9 when x = 3", "x = 5. Check: 2(5) - 3 = 7").
+        # Once a side is a number, only more numbers follow it ("x = 89/6 ≈
+        # 14.83"); before that, only arithmetic: two operands side by side
+        # mean a check ran on after it ("x = 4 \\ 3(4) - 5 = 7").
         found = []
         for side, sep in zip(sides[1:], tokens[1::2], strict=True):
             if (n := _number(side, approx=sep != "=")) is not None:
                 found.append(n)
-            elif re.search(r"[A-Za-zθαβγφδ∠]", re.sub(r"\\[A-Za-z]+", "", side)):
+                continue
+            arithmetic = re.sub(r"\\[A-Za-z]+", "", side)
+            if found or re.search(r"[A-Za-zθαβγφδ∠]|[\d)]\s+[\d(]", arithmetic):
                 break
         exact = [n for n in found if n.places is None]
         if not found or name in out:
@@ -203,17 +209,18 @@ def _same(a: Number, b: Number) -> bool:
     return abs(a.value - b.value) <= tolerance
 
 
+# A real final answer is a line or two; anything longer isn't compared (and
+# can't make the regexes above slow).
+_MAX_LENGTH = 400
+
+
 def compare(claimed: str, solved: str) -> Comparison:
+    if max(len(claimed or ""), len(solved or "")) > _MAX_LENGTH:
+        return Comparison(None)
     a, b = _parts(claimed), _parts(solved)
     if not a or not b:
         return Comparison(None)
-    shared = [k for k in a if k in b]
-    if not shared and len(a) == len(b) == 1:
-        # One part each, named on one side only ("166°" vs "x = 166"): compare them.
-        (ka, na), (kb, nb) = next(iter(a.items())), next(iter(b.items()))
-        if not ka or not kb:
-            a, b, shared = {"": na}, {"": nb}, [""]
-    shared = [k for k in shared if a[k].unit == b[k].unit]
+    shared = [k for k in a if k in b and a[k].unit == b[k].unit]
     if not shared:
         return Comparison(None)
     misses = [(k, a[k].shown, b[k].shown) for k in shared if not _same(a[k], b[k])]
@@ -229,6 +236,8 @@ def answers_agree(claimed: str, solved: str) -> bool | None:
 def numbers(answer: str) -> list[Number] | None:
     """Every plain number in an answer (for evals reading a property such as
     'is x an integer'), or None when the answer can't be read."""
+    if len(answer or "") > _MAX_LENGTH:
+        return None
     text = _normalize(answer)
     if text is None:
         return None
