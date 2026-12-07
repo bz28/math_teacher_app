@@ -508,6 +508,8 @@ class ConstructionFiguresProbe(Probe):
             "api/core/geometry/",
             "api/core/construction_figures.py",
             "api/core/question_bank_chat.py",
+            "api/core/bank_chat_proposal.py",
+            "api/core/answer_agreement.py",
             "api/core/question_bank_generation.py",
             "tests/harness/probes/construction_figures.py",
         ]
