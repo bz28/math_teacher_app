@@ -194,11 +194,14 @@ class TestQuestionRewriteReSolve:
         # Steps come from the solver too.
         assert proposal["solution_steps"][0]["description"] == "2x+4=47 -> x=21.5"
         # The solver was actually invoked on the NEW question.
-        solver.assert_awaited_once()
         assert solver.await_args.args[0] == [{"text": new_q, "figure_spec": None}]
         # The chat's contradictory prose ("118") is replaced with a neutral note.
         assert "118" not in ai_msg["text"]
         assert "re-derived independently" in ai_msg["text"]
+        # 166 ≠ 178: the chat gets one retry, and (the mock repeats itself)
+        # the teacher is told the rewrite missed what it aimed for.
+        assert solver.await_count == 2
+        assert "I aimed for 166°, but this version works out to 178°" in ai_msg["text"]
 
     async def test_question_rewrite_solver_sees_its_figure(
         self, monkeypatch: pytest.MonkeyPatch
@@ -395,3 +398,230 @@ class TestDroppedFigureIsReported:
         assert ai_msg["proposal"]["figure_svg"]
         # Code writes the reply when the proposal has a figure.
         assert ai_msg["text"] == "I've added a diagram."
+
+
+class TestRewriteThatMissesItsAnswer:
+    """The chat picks a rewrite's numbers before doing the arithmetic, so the
+    answer it claims can differ from what its numbers give (prod,
+    2026-12-06: asked three times to make x an integer, it claimed x = 14,
+    11 and 11 for rewrites whose x is 89/6, 170/13, 151/11). Code compares
+    the claim with the solver's answer, retries once with the real answer,
+    and tells the teacher when the retry misses too."""
+
+    Q1 = "$m\\\\angle AEB = (8x - 5)^\\\\circ$, $m\\\\angle BEC = (4x + 7)^\\\\circ$. Find $x$."
+    Q2 = "$m\\\\angle AEB = (8x + 10)^\\\\circ$, $m\\\\angle BEC = (4x + 20)^\\\\circ$. Find $x$."
+
+    def _item(self) -> MagicMock:
+        item = MagicMock()
+        item.chat_messages = []
+        item.source_doc_ids = []
+        item.unit_id = None
+        item.course_id = uuid.uuid4()
+        item.question = "$(7x - 3)$ and $(4x + 9)$ form a linear pair. Find $x$."
+        item.solution_steps = [{"title": "Solve", "description": "x = 174/11"}]
+        item.final_answer = "$x = \\\\frac{174}{11}$"
+        item.generation_prompt = None
+        item.figure_spec = None
+        item.figure_facts = None
+        return item
+
+    def _course(self) -> MagicMock:
+        course = MagicMock()
+        course.subject = "math"
+        course.name = "Geometry"
+        return course
+
+    def _db(self) -> MagicMock:
+        db = MagicMock()
+        db.commit = AsyncMock()
+        return db
+
+    @staticmethod
+    def _chat(question: str, claimed: str) -> dict[str, Any]:
+        return {"reply": "x is now an integer.", "proposal": {
+            "question": question, "final_answer": claimed, "solution_steps": None,
+        }}
+
+    @staticmethod
+    def _solved(answer: str) -> list[dict[str, Any]]:
+        return [{"question_text": "", "steps": [{"title": "Solve", "description": "..."}], "final_answer": answer}]
+
+    async def _run(self, monkeypatch: pytest.MonkeyPatch, chat: AsyncMock, solver: AsyncMock) -> dict[str, Any]:
+        monkeypatch.setattr(qbc, "fetch_source_documents", AsyncMock(return_value=[]))
+        monkeypatch.setattr(qbc, "call_claude_json", chat)
+        monkeypatch.setattr(assignment_generation, "generate_solutions", solver)
+        return await chat_with_bank_item(
+            self._db(), self._item(), self._course(),
+            teacher_message="make x an integer", user_id=uuid.uuid4(),
+        )
+
+    async def test_a_retry_that_lands_is_the_proposal(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        chat = AsyncMock(side_effect=[self._chat(self.Q1, "$x = 15$"), self._chat(self.Q2, "$x = 12.5$")])
+        solver = AsyncMock(side_effect=[self._solved("$x = \\frac{89}{6}$"), self._solved("$x = 12.5$")])
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert chat.await_count == 2
+        # The retry is told its rewrite, its claim, and the real answer.
+        feedback = chat.await_args_list[1].args[1]
+        assert self.Q1 in feedback and "$x = 15$" in feedback and "\\frac{89}{6}" in feedback
+        assert msg["proposal"]["question"] == self.Q2
+        assert msg["proposal"]["final_answer"] == "$x = 12.5$"
+        assert "Heads up" not in msg["text"]
+
+    async def test_a_retry_that_misses_again_is_told_to_the_teacher(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        chat = AsyncMock(side_effect=[self._chat(self.Q1, "$x = 15$"), self._chat(self.Q2, "$x = 14$")])
+        solver = AsyncMock(side_effect=[self._solved("$x = \\frac{89}{6}$"), self._solved("$x = 12.5$")])
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert chat.await_count == 2
+        assert msg["proposal"]["question"] == self.Q2
+        assert msg["proposal"]["final_answer"] == "$x = 12.5$"
+        assert "I aimed for x = 14, but this version works out to x = 12.5" in msg["text"]
+
+    async def test_a_rewrite_that_gives_its_answer_is_not_retried(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        chat = AsyncMock(return_value=self._chat(self.Q2, "$x = 12.5$"))
+        solver = AsyncMock(return_value=self._solved("$x = \\dfrac{25}{2} = 12.5$"))
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        chat.assert_awaited_once()
+        assert "Heads up" not in msg["text"]
+
+    async def test_an_answer_that_cant_be_compared_is_not_retried(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        chat = AsyncMock(return_value=self._chat(self.Q2, "$x = 3\\sqrt{2}$"))
+        solver = AsyncMock(return_value=self._solved("$x \\approx 4.24$"))
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        chat.assert_awaited_once()
+        assert "Heads up" not in msg["text"]
+
+    async def test_a_failed_retry_keeps_the_first_proposal_and_says_so(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        chat = AsyncMock(side_effect=[self._chat(self.Q1, "$x = 15$"), RuntimeError("overloaded")])
+        solver = AsyncMock(return_value=self._solved("$x = \\frac{89}{6}$"))
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert msg["proposal"]["question"] == self.Q1
+        assert "I aimed for x = 15, but this version works out to x = 89/6" in msg["text"]
+
+    # Review of PR #1112: a retry is taken only when it is a new, verified rewrite.
+
+    async def test_a_retry_that_cant_be_re_solved_keeps_the_first(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from api.core.constants import SOLUTION_FAILED_SENTINEL_PREFIX
+
+        chat = AsyncMock(side_effect=[self._chat(self.Q1, "$x = 15$"), self._chat(self.Q2, "$x = 14$")])
+        solver = AsyncMock(side_effect=[
+            self._solved("$x = \\frac{89}{6}$"), self._solved(f"{SOLUTION_FAILED_SENTINEL_PREFIX} no solve"),
+        ])
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert msg["proposal"]["question"] == self.Q1
+        assert msg["proposal"]["final_answer"] == "$x = \\frac{89}{6}$"
+        assert "I aimed for x = 15, but this version works out to x = 89/6" in msg["text"]
+
+    async def test_a_retry_with_no_proposal_keeps_the_first(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        chat = AsyncMock(side_effect=[
+            self._chat(self.Q1, "$x = 15$"), {"reply": "Sure, x = 14 works now!", "proposal": None},
+        ])
+        solver = AsyncMock(return_value=self._solved("$x = \\frac{89}{6}$"))
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert msg["proposal"]["question"] == self.Q1
+        assert "x = 14 works" not in msg["text"]
+        assert "Heads up" in msg["text"]
+
+    async def test_a_retry_that_repeats_the_question_doesnt_hide_the_miss(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        # Told the real answer, it re-proposes the same numbers and claims it.
+        chat = AsyncMock(side_effect=[
+            self._chat(self.Q1, "$x = 15$"), self._chat(" " + self.Q1, "$x = \\frac{89}{6}$"),
+        ])
+        solver = AsyncMock(return_value=self._solved("$x = \\frac{89}{6}$"))
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert "I aimed for x = 15" in msg["text"]
+
+    async def test_a_failed_retry_is_not_swallowed_in_an_eval(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("HARNESS_LLM_MODE", "replay")
+        chat = AsyncMock(side_effect=[self._chat(self.Q1, "$x = 15$"), RuntimeError("no cassette")])
+        solver = AsyncMock(return_value=self._solved("$x = \\frac{89}{6}$"))
+
+        with pytest.raises(RuntimeError, match="no cassette"):
+            await self._run(monkeypatch, chat, solver)
+
+    # Review round 2: same numbers reworded isn't a new rewrite; a retry
+    # that loses the first one's figure isn't taken.
+
+    async def test_a_reworded_retry_with_the_same_numbers_doesnt_hide_the_miss(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        reworded = self.Q1.replace("Find $x$.", "Solve for $x$.")
+        chat = AsyncMock(side_effect=[
+            self._chat(self.Q1, "$x = 15$"), self._chat(reworded, "$x = \\frac{89}{6}$"),
+        ])
+        solver = AsyncMock(return_value=self._solved("$x = \\frac{89}{6}$"))
+
+        msg = await self._run(monkeypatch, chat, solver)
+
+        assert msg["proposal"]["question"] == self.Q1
+        assert "I aimed for x = 15" in msg["text"]
+
+    def test_a_retry_that_loses_the_figure_is_not_taken(self) -> None:
+        from api.core.bank_chat_proposal import ChatOutcome
+
+        first = ChatOutcome(reply="", proposal={"question": self.Q1, "figure_svg": "<svg/>"}, question_text="",
+                            resolved=True)
+        retry = ChatOutcome(reply="", proposal={"question": self.Q2, "figure_svg": None}, question_text="",
+                            resolved=True)
+        assert not qbc._retry_improves(first, retry)
+        assert qbc._retry_improves(first, ChatOutcome(
+            reply="", proposal={"question": self.Q2, "figure_svg": "<svg/>"}, question_text="", resolved=True))
+
+
+def test_a_retry_that_changes_a_sign_or_the_order_is_a_new_rewrite() -> None:
+    # Review round 3 (PR #1112): digits compared as a sorted set called
+    # 3x + 5 → 3x - 5 and 3x + 5 → 5x + 3 "the same", wasting the retry.
+    from api.core.bank_chat_proposal import ChatOutcome
+
+    def outcome(question: str) -> ChatOutcome:
+        return ChatOutcome(reply="", proposal={"question": question}, question_text="", resolved=True)
+
+    first = outcome("Solve $3x + 5 = 20$.")
+    assert qbc._retry_improves(first, outcome("Solve $3x - 5 = 20$."))
+    assert qbc._retry_improves(first, outcome("Solve $5x + 3 = 20$."))
+    assert not qbc._retry_improves(first, outcome("Find $x$ when $3x + 5 = 20$."))
+    # Round 4: re-spacing or another minus sign is the same numbers.
+    for same in ("Solve 3x + 5 = 20 for x.", "Solve $3x+5=20$."):
+        assert not qbc._retry_improves(first, outcome(same))
+    minus = outcome("Solve $6x - 5 = 84$.")
+    for same in ("Solve 6x - 5 = 84 for x.", "Solve $6x-5=84$.", "Solve $6x − 5 = 84$.", r"Solve $6x\,-\,5 = 84$."):
+        assert not qbc._retry_improves(minus, outcome(same))
+
+
+def test_a_retry_that_only_reformats_the_problem_is_not_taken() -> None:
+    # Round 7: 1,200 vs 1200 or \\frac12 vs \\frac{1}{2} read as new numbers;
+    # the solver's answer being the same is what says it's the same problem.
+    from api.core.bank_chat_proposal import ChatOutcome
+
+    first = ChatOutcome(reply="", proposal={"question": "Split $1,200$ into $\\frac{1}{2}$s."}, question_text="",
+                        resolved=True, solved_answer="$2400$")
+    retry = ChatOutcome(reply="", proposal={"question": "Split $1200$ into $\\tfrac12$s."}, question_text="",
+                        resolved=True, solved_answer="$2400$")
+    assert not qbc._retry_improves(first, retry)

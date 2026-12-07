@@ -12,6 +12,7 @@ discarded.
 
 import json
 import logging
+import os
 import re
 import uuid
 from datetime import UTC, datetime
@@ -20,6 +21,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.answer_agreement import safe_compare
+from api.core.bank_chat_proposal import ChatOutcome, build_outcome
 from api.core.construction_figures import (
     CONSTRUCTION_FIGURE_RULES,
     _join,
@@ -264,208 +267,47 @@ async def chat_with_bank_item(
         logger.exception("Bank chat call failed")
         raise RuntimeError(f"AI chat failed: {e}") from e
 
-    # Local import — keeps the chat module loadable without the
-    # geometry render path, but lets us pre-render the proposal's
-    # figures here so the preview UI can show them before the teacher
-    # clicks Accept. Without pre-rendering, the preview reads
-    # figure_svg=None (since the proposal carries raw figure_spec)
-    # and the diagram only appears post-accept — confusing UX.
-    from api.core.geometry.facts import as_facts
-    from api.core.question_bank_generation import (
-        _check_figure,
-        _figure_drop_reason,
-        _is_construction,
-        _render_step_figures_with_retry,
-        _resolve_figure,
-        _resolve_figure_with_retry,
+    outcome = await build_outcome(
+        result, item, course, teacher_message=teacher_message, user_id=user_id,
     )
-
-    reply = str(result.get("reply") or "").strip()
-    proposal_raw = result.get("proposal")
-    proposal: dict[str, Any] | None = None
-    # Figures the model emitted that didn't survive rendering. Its reply
-    # was written before that ("I've added the diagram"), so without a
-    # note the teacher reads a promise and sees nothing (prod, 2026-11-01).
-    figure_drop: str | None = None
-    step_drops: list[str] = []
-    # Construction figures: what was asked of the figure and what came of
-    # it, so the sentence about it is written here from what was drawn.
-    top_construction = False
-    top_issues: list[str] = []
-    construction_step_drops: dict[int, list[str]] = {}
-    top_text = item.question
-    # The problem's agreed reading the construction figure was checked
-    # against (stored with the figure on accept).
-    top_facts: Any = None
-    step_facts: Any = None
-    # Whether the model's proposal touched a figure (the question's or a
-    # step's): then the whole reply is written by code.
-    touches_figure = False
-    resolved = False
-    if isinstance(proposal_raw, dict):
-        steps_raw = proposal_raw.get("solution_steps")
-        top_spec_raw = proposal_raw.get("figure_spec")
-        top_text = proposal_raw.get("question") or item.question
-        rewrites_question = bool(proposal_raw.get("question"))
-        touches_figure = isinstance(top_spec_raw, dict) or (isinstance(steps_raw, list) and any(
-            isinstance(s, dict) and isinstance(s.get("figure_spec"), dict) for s in steps_raw
-        ))
-
-        # Top-level question figure: pass through + pre-render so the
-        # preview UI shows the diagram alongside the question text. A
-        # construction is checked against the problem (and the teacher's
-        # request), with one retry on the checker's errors.
-        top_construction = _is_construction(top_spec_raw)
-        # A problem written from its fact card (source "author"), question
-        # unchanged: a new figure is held to that card, never to readings of
-        # code's words (which would miss what the student constructs).
-        stored = None if rewrites_question else getattr(item, "figure_facts", None)
-        author_card = stored if isinstance(stored, dict) and stored.get("source") == "author" else None
-        if top_construction:
-            answer = str(proposal_raw.get("final_answer") or ("" if rewrites_question else item.final_answer or ""))
-            top_figure_spec, top_figure_svg, top_issues, top_facts = await _resolve_figure_with_retry(
-                top_spec_raw, top_text, mode=LLMMode.BANK_CHAT, user_id=str(user_id),
-                final_answer=answer, request=teacher_message, facts=author_card,
-            )
-        else:
-            top_figure_spec, top_figure_svg = _resolve_figure(top_spec_raw, top_text, facts=author_card)
-            if isinstance(top_spec_raw, dict) and top_figure_svg is None:
-                figure_drop = f"I couldn't draw the diagram. {_figure_drop_reason(top_spec_raw, top_text)}"
-
-        # Filter to well-formed steps. Required: title (str) +
-        # description (str). Optional pass-through: figure_spec when
-        # the AI emitted one (dict — rendered by accept_chat_proposal
-        # via _render_step_figures). Earlier versions of this filter
-        # dropped figure_spec; the chat looked like it was producing
-        # diagrams in the reply text but never actually populated the
-        # field, so step diagrams silently never appeared.
-        cleaned_steps: list[dict[str, Any]] | None = None
-        if isinstance(steps_raw, list):
-            tmp: list[dict[str, Any]] = []
-            for s in steps_raw:
-                if not isinstance(s, dict):
-                    continue
-                if not isinstance(s.get("title"), str) or not isinstance(s.get("description"), str):
-                    continue
-                step: dict[str, Any] = {
-                    "title": s["title"], "description": s["description"],
-                }
-                if isinstance(s.get("figure_spec"), dict):
-                    step["figure_spec"] = s["figure_spec"]
-                tmp.append(step)
-            # A step figure is checked against the figure the question
-            # will have: the proposal's new one, else (question unchanged)
-            # the current one.
-            step_base = top_figure_spec if top_figure_spec is not None else (
-                None if rewrites_question else item.figure_spec
-            )
-            # ...and against that question's reading: the proposal's, else
-            # (question unchanged) the stored one, else it is read once.
-            step_facts = top_facts if top_figure_svg else (
-                None if rewrites_question else item.figure_facts
-            )
-            # Pre-render any per-step figures so the preview can
-            # display them; accept_chat_proposal re-runs the same
-            # path to write the final state.
-            if tmp:
-                cleaned_steps, construction_step_drops, step_facts = await _render_step_figures_with_retry(
-                    tmp, question_text=top_text, question_spec=step_base,
-                    mode=LLMMode.BANK_CHAT, user_id=str(user_id), facts=step_facts,
-                )
-            # _render_step_figures keeps every (dict) step, in order.
-            step_drops = [
-                f"I couldn't draw the diagram for step {i}. "
-                f"{_figure_drop_reason(raw['figure_spec'], '')}"
-                for i, (raw, out) in enumerate(zip(tmp, cleaned_steps or []), start=1)
-                if "figure_spec" in raw and "figure_svg" not in out
-                and not _is_construction(raw["figure_spec"])
-            ]
-
-        proposal = {
-            "question": proposal_raw.get("question") if proposal_raw.get("question") else None,
-            "solution_steps": cleaned_steps,
-            "final_answer": proposal_raw.get("final_answer")
-            if proposal_raw.get("final_answer")
-            else None,
-            "figure_spec": top_figure_spec,
-            "figure_svg": top_figure_svg,
-        }
-        # Drop the proposal entirely if every field is null
-        if all(v is None for v in proposal.values()):
-            proposal = None
-        else:
-            if top_figure_svg and top_facts is not None:
-                proposal["figure_facts"] = as_facts(top_facts).model_dump()  # type: ignore[union-attr]
-
-    # Deterministic correctness: when the proposal rewrites the QUESTION, the
-    # chat's own inline solution can silently disagree with it — it may fudge a
-    # value to land a rounder answer, or "verify" against a stale number (we
-    # saw exactly this: a tangent–secant rewrite that reported 166° for a
-    # problem whose real answer is 178°). Rather than trust the chat to grade
-    # itself, re-solve the new question with the SAME decomposition path that
-    # first-pass generation uses, and take the solution + final answer from the
-    # solver. The chat owns the question text (and figure); the solver owns the
-    # answer. If the solver itself fails, we keep the chat's inline solution
-    # (no worse than before) rather than block the proposal.
-    if proposal and proposal.get("question"):
-        from api.core.assignment_generation import generate_solutions
-        from api.core.constants import SOLUTION_FAILED_SENTINEL_PREFIX
-
+    if outcome.missed_its_answer:
+        # The rewrite doesn't give the answer the chat wrote it for (it
+        # picks numbers before doing the arithmetic: prod, 2026-12-06, a
+        # "make x an integer" asked three times, three fractions). One more
+        # try, told what its numbers really give. Text only: a miss is
+        # arithmetic, and the source documents are most of a call's cost.
         try:
-            solved = await generate_solutions(
-                [{"text": proposal["question"], "figure_spec": proposal["figure_spec"]}],
-                subject=course.subject,
+            raw = await call_claude_json(
+                system_prompt,
+                seed + _missed_answer_feedback(outcome),
+                mode=LLMMode.BANK_CHAT,
+                tool_schema=reply_schema,
                 user_id=str(user_id),
+                model=MODEL_REASON,
+                max_tokens=4096,
+                prompt_ids=("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules"),
+            )
+            retry = await build_outcome(
+                raw, item, course, teacher_message=teacher_message, user_id=user_id,
             )
         except Exception:
-            logger.exception("Workshop re-solve failed; keeping chat's inline solution")
-            solved = []
-        sol = solved[0] if solved else None
-        if sol and not str(sol.get("final_answer") or "").startswith(
-            SOLUTION_FAILED_SENTINEL_PREFIX
-        ):
-            steps = sol.get("steps")
-            resolved_step_drops: dict[int, list[str]] = {}
-            if isinstance(steps, list) and steps:
-                proposal["solution_steps"], resolved_step_drops, _ = await _render_step_figures_with_retry(
-                    steps, question_text=proposal["question"], question_spec=proposal["figure_spec"],
-                    mode=LLMMode.BANK_CHAT, user_id=str(user_id), facts=proposal.get("figure_facts"),
-                )
-            else:
-                proposal["solution_steps"] = None
-            proposal["final_answer"] = str(sol.get("final_answer") or "") or None
-            # The answer is the solver's now: a construction figure must
-            # not print it.
-            if _is_construction(proposal["figure_spec"]):
-                spec, svg, issues = _check_figure(
-                    proposal["figure_spec"], proposal["question"],
-                    final_answer=proposal["final_answer"] or "", request=teacher_message,
-                    facts=proposal.get("figure_facts"),
-                )
-                proposal["figure_spec"], proposal["figure_svg"] = spec, svg
-                if not svg:
-                    proposal.pop("figure_facts", None)
-                top_issues = issues
-            # Replace (not append) the chat's prose: its narrative may assert a
-            # specific answer it computed free-hand, which can disagree with the
-            # solver's verified one (we saw the reply claim 118° while the
-            # solver returned the correct 178°). A contradictory reply next to
-            # the preview reads as broken. State only what we can stand behind.
-            reply = (
-                "I've rewritten the problem. To make sure the rewrite is "
-                "correct, the solution steps and final answer below were "
-                "re-derived independently rather than written by hand."
-            )
-            resolved = True
-            step_drops = []  # the chat's steps (and their figures) were replaced
-            construction_step_drops = resolved_step_drops
-
+            # An eval's replay must see a retry it has no recording for.
+            if os.environ.get("HARNESS_LLM_MODE", "off") != "off":
+                raise
+            logger.exception("Bank chat retry failed; keeping the first proposal")
+        else:
+            if _retry_improves(outcome, retry):
+                outcome = retry
+    proposal = outcome.proposal
     reply = _construction_reply(
-        reply, proposal, item, teacher_message, top_text,
-        top_construction=top_construction, top_issues=top_issues,
-        step_drops=construction_step_drops, figure_drop=figure_drop, other_step_drops=step_drops,
-        resolved=resolved, touches_figure=touches_figure or bool(figure_drop or step_drops),
+        outcome.reply, proposal, item, teacher_message, outcome.question_text,
+        top_construction=outcome.top_construction, top_issues=outcome.top_issues,
+        step_drops=outcome.construction_step_drops, figure_drop=outcome.figure_drop,
+        other_step_drops=outcome.step_drops, resolved=outcome.resolved,
+        touches_figure=outcome.touches_figure or bool(outcome.figure_drop or outcome.step_drops),
     )
+    if note := _missed_answer_note(outcome):
+        reply = f"{reply}\n\n{note}".strip()
 
     ai_msg: dict[str, Any] = {
         "role": "ai",
@@ -506,6 +348,64 @@ async def chat_with_bank_item(
     await db.commit()
 
     return ai_msg
+
+
+def _retry_improves(first: ChatOutcome, retry: ChatOutcome) -> bool:
+    """Take the retry only when it is a new rewrite the solver verified, and
+    it keeps any figure the first one drew. One that couldn't be re-solved
+    would show the chat's own unchecked answer, one with no proposal would
+    drop a verified one, and one with the same numbers can claim the answer
+    it was just told and so hide the miss (review of PR #1112)."""
+    def numbers(outcome: ChatOutcome) -> list[str]:
+        # In order and signed: 3x + 5 → 5x + 3 or 3x - 5 is a new rewrite.
+        question = re.sub(r"[−–]", "-", str((outcome.proposal or {}).get("question") or ""))
+        return re.findall(r"-?\d+(?:\.\d+)?", re.sub(r"-(?:\s|\\[,;: ])*", "-", question))
+
+    def drew(outcome: ChatOutcome) -> bool:
+        return bool((outcome.proposal or {}).get("figure_svg"))
+
+    # The solver's answer is the same: whatever the formatting (1,200 vs
+    # 1200, \frac12 vs \frac{1}{2}), the retry didn't change the problem.
+    same_answer = safe_compare(first.solved_answer, retry.solved_answer).agree is True
+    return (retry.resolved and not same_answer and numbers(retry) != numbers(first)
+            and (drew(retry) or not drew(first)))
+
+
+def _missed_answer_feedback(outcome: ChatOutcome) -> str:
+    """What the retry is told: its rewrite, the answer it claimed, and the
+    answer that rewrite really has."""
+    question = (outcome.proposal or {}).get("question") or outcome.question_text
+    return (
+        "\n\nYour proposal rewrote the question as:\n"
+        f"{question}\n"
+        f"You said its answer is: {outcome.claimed_answer}\n"
+        f"Solved independently, that question's answer is: {outcome.solved_answer}\n"
+        "So the rewrite does not do what you meant it to. Propose it again. Before you "
+        "write the new question, work out its numbers and solve it yourself, and only "
+        "keep numbers that give the answer you state and do what the teacher asked."
+    )
+
+
+def _missed_answer_note(outcome: ChatOutcome) -> str:
+    """Told to the teacher when the version shown doesn't give the answer
+    its chat reply aimed for: the proposal is still correct (its answer is
+    the solver's), it just isn't what was meant. Measured against the shown
+    version's own aim, not the first try's: a retry may fairly aim for a
+    different whole number. Plain text, from the parts that disagree (the
+    chat bubble doesn't render LaTeX); "" when nothing disagrees."""
+    if not outcome.resolved:
+        return ""
+    misses = safe_compare(outcome.claimed_answer, outcome.solved_answer).misses
+    if not misses:
+        return ""
+
+    def said(which: int) -> str:
+        return " and ".join(f"{m[0]} = {m[which]}" if m[0] else m[which] for m in misses)
+
+    return (
+        f"Heads up: I aimed for {said(1)}, but this version works out to {said(2)} (shown below). "
+        "Ask me again, or edit the numbers yourself."
+    )
 
 
 def _construction_reply(
