@@ -33,6 +33,7 @@ MISS = [
 AGREE = [
     (r"$x = 15$, $m\angle AEB = 107^\circ$", r"$x = 15,\ m\angle AEB = 107^{\circ},\ m\angle CED = 107^\circ$"),
     (r"$m\angle 1 = 40°$", r"$\angle 1 = 40^\circ$"),
+    (r"$m\angle A = 107°$", r"$m\angle A = 107$"),
     (r"$x = -\frac{7}{2}$", r"$x = -3.5$"),
     (r"$-\tfrac{3}{4}$", r"$-0.75$"),
     (r"$\frac{-7}{2}$", r"$-\frac{7}{2}$"),
@@ -148,6 +149,12 @@ CANT_TELL = [
     ("x = -3 -> -3 + 5 = 2", "x = -3"),
     (r"x = 4 \;\Longleftrightarrow\; -2(4) = -8", "x = 4"),
     (r"x = 4 \hfill -2(4) = -8", "x = 4"),
+    # Round 7: a spaced en dash or -- sets off a check; degrees vs a bare value
+    # may be radians; our own token marks in the input.
+    ("x = 4 – 3(4) − 1 = 11", "$x = 4$"),
+    ("x = 4 -- 3(4) - 1 = 11", "$x = 4$"),
+    ("θ = 30°", "θ ≈ 0.52"),
+    ("x = ⟨F 3⟩", "x = 1"),
     ("x = " + "1" * 16000, "x = 1"),
 ]
 

@@ -71,7 +71,10 @@ class Comparison:
 
 
 def _normalize(answer: str) -> str | None:
-    text = re.sub(r"[−–‐‑]", "-", answer or "")
+    # A spaced en dash or "--" sets off what follows (like an em dash, which
+    # ends a part); otherwise dashes are minus signs. ⟨⟩ are ours (fraction tokens).
+    text = re.sub(r"\s–\s|--", " — ", re.sub(r"[⟨⟩]", " ", answer or ""))
+    text = re.sub(r"[−–‐‑]", "-", text)
     # A degree sign is a unit, not an exponent.
     text = re.sub(r"\^?\s*(?:\{\s*)?\\circ\s*\}?|\\degree\b|°", "°", text)
     if _UNREADABLE.search(text):
@@ -146,7 +149,7 @@ def _number(side: str, approx: bool) -> Number | None:
         shown += "°"
     elif unit:
         shown += f" {unit}"
-    return Number(value, places, shown, "" if unit == "°" else unit)
+    return Number(value, places, shown, unit)
 
 
 _EQUALS = re.compile(r"=|\\approx|≈")
@@ -225,17 +228,30 @@ def compare(claimed: str, solved: str) -> Comparison:
     a, b = _parts(claimed), _parts(solved)
     if not a or not b:
         return Comparison(None)
-    shared = [k for k in a if k in b and a[k].unit == b[k].unit]
-    if not shared:
+    # "107°" agrees with "107", but a mismatch between a degree and a bare
+    # value may be radians (30° vs 0.52): that pair can agree, never miss.
+    sure = [k for k in a if k in b and a[k].unit == b[k].unit]
+    loose = [k for k in a if k in b and {a[k].unit, b[k].unit} == {"°", ""}]
+    misses = [(k, a[k].shown, b[k].shown) for k in sure if not _same(a[k], b[k])]
+    if misses:
+        return Comparison(False, misses)
+    agreeing = [k for k in sure + loose if _same(a[k], b[k])]
+    return Comparison(True) if agreeing and len(agreeing) == len(sure) + len(loose) else Comparison(None)
+
+
+def safe_compare(claimed: str, solved: str) -> Comparison:
+    """compare(), but anything unexpected is "can't tell": this check must
+    never break the teacher's chat."""
+    try:
+        return compare(claimed, solved)
+    except Exception:  # noqa: BLE001
         return Comparison(None)
-    misses = [(k, a[k].shown, b[k].shown) for k in shared if not _same(a[k], b[k])]
-    return Comparison(False, misses) if misses else Comparison(True)
 
 
 def answers_agree(claimed: str, solved: str) -> bool | None:
     """True when every part both answers state agrees, False when one surely
     doesn't, None when nothing could be compared (see module doc)."""
-    return compare(claimed, solved).agree
+    return safe_compare(claimed, solved).agree
 
 
 def numbers(answer: str) -> list[Number] | None:

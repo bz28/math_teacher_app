@@ -613,3 +613,15 @@ def test_a_retry_that_changes_a_sign_or_the_order_is_a_new_rewrite() -> None:
     minus = outcome("Solve $6x - 5 = 84$.")
     for same in ("Solve 6x - 5 = 84 for x.", "Solve $6x-5=84$.", "Solve $6x − 5 = 84$.", r"Solve $6x\,-\,5 = 84$."):
         assert not qbc._retry_improves(minus, outcome(same))
+
+
+def test_a_retry_that_only_reformats_the_problem_is_not_taken() -> None:
+    # Round 7: 1,200 vs 1200 or \\frac12 vs \\frac{1}{2} read as new numbers;
+    # the solver's answer being the same is what says it's the same problem.
+    from api.core.bank_chat_proposal import ChatOutcome
+
+    first = ChatOutcome(reply="", proposal={"question": "Split $1,200$ into $\\frac{1}{2}$s."}, question_text="",
+                        resolved=True, solved_answer="$2400$")
+    retry = ChatOutcome(reply="", proposal={"question": "Split $1200$ into $\\tfrac12$s."}, question_text="",
+                        resolved=True, solved_answer="$2400$")
+    assert not qbc._retry_improves(first, retry)
