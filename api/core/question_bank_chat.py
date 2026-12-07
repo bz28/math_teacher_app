@@ -21,7 +21,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.answer_agreement import compare
+from api.core.answer_agreement import safe_compare
 from api.core.bank_chat_proposal import ChatOutcome, build_outcome
 from api.core.construction_figures import (
     CONSTRUCTION_FIGURE_RULES,
@@ -364,7 +364,11 @@ def _retry_improves(first: ChatOutcome, retry: ChatOutcome) -> bool:
     def drew(outcome: ChatOutcome) -> bool:
         return bool((outcome.proposal or {}).get("figure_svg"))
 
-    return retry.resolved and numbers(retry) != numbers(first) and (drew(retry) or not drew(first))
+    # The solver's answer is the same: whatever the formatting (1,200 vs
+    # 1200, \frac12 vs \frac{1}{2}), the retry didn't change the problem.
+    same_answer = safe_compare(first.solved_answer, retry.solved_answer).agree is True
+    return (retry.resolved and not same_answer and numbers(retry) != numbers(first)
+            and (drew(retry) or not drew(first)))
 
 
 def _missed_answer_feedback(outcome: ChatOutcome) -> str:
@@ -387,7 +391,7 @@ def _missed_answer_note(outcome: ChatOutcome) -> str:
     answer the chat meant: the proposal is still correct (its answer is the
     solver's), it just isn't what was aimed for. Plain text, from the parts
     that disagree: the chat bubble doesn't render LaTeX."""
-    misses = compare(outcome.claimed_answer, outcome.solved_answer).misses
+    misses = safe_compare(outcome.claimed_answer, outcome.solved_answer).misses
 
     def said(which: int) -> str:
         return " and ".join(f"{m[0]} = {m[which]}" if m[0] else m[which] for m in misses)
