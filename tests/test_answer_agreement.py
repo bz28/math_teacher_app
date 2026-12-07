@@ -18,7 +18,6 @@ MISS = [
     (r"$x = 15, \quad m\angle AEB = 107°$", r"$x = \dfrac{89}{6} \approx 14.83, \quad m\angle AEB = 107°$"),
     # The June bug: two bare numbers.
     (r"$166°$", r"$178°$"),
-    (r"$166°$", r"$m\angle TB = 178°$"),
     # Signs, decimals, named angles, markup on a name, money.
     (r"$x = -3$", r"$x = 3$"),
     (r"$x = -\frac{1}{2}$", r"$x = \frac{1}{2}$"),
@@ -67,6 +66,20 @@ AGREE = [
     ("$x = 2, y = 3$", r"$x = 2 \implies y = 3$"),
     ("$x = 12, AB = 20$", r"$x = 12 \Rightarrow AB = 20$"),
     ("$x = 12$", r"$x = 12 \text{ so } AB = 20$"),
+    ("x = 3\ny = 5", "x = 3, y = 5"),
+    ("$x = 3$\n$y = 5$", "$x = 3$, $y = 5$"),
+    ("x = 3\n\nCheck: 2(3)+1 = 7", "x = 3"),
+    ("x = 5. Check: 2(5) - 3 = 7", "x = 5"),
+    ("x = 3 → y = 5", "x = 3, y = 5"),
+    # Round 5: a check or line break after the answer.
+    ("x = 4", r"x = 4 \\ 3(4) - 5 = 7"),
+    ("x = 4", "x = 4\n3(4) - 5 = 7"),
+    ("x = 4", "x = 4. 3(4) - 5 = 7"),
+    ("x = 4", "x = 4 ⇒ 3(4) − 5 = 7"),
+    ("x = 4", r"x = 4 \Longrightarrow 12 - 5 = 7"),
+    ("x = 4", r"x = 4 \iff 3(4)-5 = 7"),
+    ("x = 4", r"x = 4 \because 12 - 5 = 7"),
+    (r"x = 3 \\ y = 5", "x = 3, y = 5"),
     (r"\$12.50", "12.5"),  # units differ ($ vs none): not compared ...
 ]
 AGREE.pop()  # ... so that one is can't-tell, below
@@ -112,18 +125,18 @@ CANT_TELL = [
     ("x = " + "9" * 400, "x = " + "9" * 400),
     # Round 4: a chain that runs into another part, a condition or a check
     # (the next part's number used to be credited to this part's name).
-    ("x = 3\ny = 5", "x = 3, y = 5"),
-    ("$x = 3$\n$y = 5$", "$x = 3$, $y = 5$"),
-    ("x = 3\n\nCheck: 2(3)+1 = 7", "x = 3"),
     (r"$x = 3 \; y = 5$", "x = 3, y = 5"),
     (r"$\boxed{x=3}\boxed{y=5}$", "x = 3, y = 5"),
     ("$x = 3$ $y = 5$", "x = 3, y = 5"),
     ("y = 9 when x = 3", "y = 9"),
     ("x = 5 because 2x = 10", "x = 5"),
-    ("x = 5. Check: 2(5) - 3 = 7", "x = 5"),
-    ("x = 3 → y = 5", "x = 3, y = 5"),
     ("x = 3 Therefore y = 5", "x = 3, y = 5"),
     ("x = 3 is correct", "x = 4 is correct"),
+    # Round 5: a bare number against a named one may be another quantity.
+    (r"$166°$", r"$m\angle TB = 178°$"),
+    ("x = 4", "12"),
+    ("x = 4" + " " * 16000 + "!", "x = 4"),
+    ("x = " + "1" * 16000, "x = 1"),
 ]
 
 
