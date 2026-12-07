@@ -20,7 +20,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.bank_chat_proposal import build_outcome
+from api.core.bank_chat_proposal import ChatOutcome, build_outcome
 from api.core.construction_figures import (
     CONSTRUCTION_FIGURE_RULES,
     _join,
@@ -268,6 +268,28 @@ async def chat_with_bank_item(
     outcome = await build_outcome(
         result, item, course, teacher_message=teacher_message, user_id=user_id,
     )
+    if outcome.missed_its_answer:
+        # The rewrite doesn't give the answer the chat wrote it for (it
+        # picks numbers before doing the arithmetic: prod, 2026-12-06, a
+        # "make x an integer" asked three times, three fractions). One more
+        # try, told what its numbers really give. Text only: a miss is
+        # arithmetic, and the source documents are most of a call's cost.
+        try:
+            retry = await call_claude_json(
+                system_prompt,
+                seed + _missed_answer_feedback(outcome),
+                mode=LLMMode.BANK_CHAT,
+                tool_schema=reply_schema,
+                user_id=str(user_id),
+                model=MODEL_REASON,
+                max_tokens=4096,
+                prompt_ids=("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules"),
+            )
+            outcome = await build_outcome(
+                retry, item, course, teacher_message=teacher_message, user_id=user_id,
+            )
+        except Exception:
+            logger.exception("Bank chat retry failed; keeping the first proposal")
     proposal = outcome.proposal
     reply = _construction_reply(
         outcome.reply, proposal, item, teacher_message, outcome.question_text,
@@ -276,6 +298,8 @@ async def chat_with_bank_item(
         other_step_drops=outcome.step_drops, resolved=outcome.resolved,
         touches_figure=outcome.touches_figure or bool(outcome.figure_drop or outcome.step_drops),
     )
+    if outcome.missed_its_answer:
+        reply = f"{reply}\n\n{_missed_answer_note(outcome)}".strip()
 
     ai_msg: dict[str, Any] = {
         "role": "ai",
@@ -316,6 +340,31 @@ async def chat_with_bank_item(
     await db.commit()
 
     return ai_msg
+
+
+def _missed_answer_feedback(outcome: ChatOutcome) -> str:
+    """What the retry is told: its rewrite, the answer it claimed, and the
+    answer that rewrite really has."""
+    question = (outcome.proposal or {}).get("question") or outcome.question_text
+    return (
+        "\n\nYour proposal rewrote the question as:\n"
+        f"{question}\n"
+        f"You said its answer is: {outcome.claimed_answer}\n"
+        f"Solved independently, that question's answer is: {outcome.solved_answer}\n"
+        "So the rewrite does not do what you meant it to. Propose it again. Before you "
+        "write the new question, work out its numbers and solve it yourself, and only "
+        "keep numbers that give the answer you state and do what the teacher asked."
+    )
+
+
+def _missed_answer_note(outcome: ChatOutcome) -> str:
+    """Told to the teacher when even the retry's numbers don't give the
+    answer the chat meant: the proposal is still correct (its answer is the
+    solver's), it just isn't what was aimed for."""
+    return (
+        f"Heads up: I aimed for {outcome.claimed_answer}, but this version works out to "
+        f"{outcome.solved_answer} (shown below). Ask me again, or edit the numbers yourself."
+    )
 
 
 def _construction_reply(
