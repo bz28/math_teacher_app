@@ -6,17 +6,16 @@ own. When the two disagree, the rewrite doesn't do what the chat set out
 to do (prod, 2026-12-06: asked three times for a whole-number x, the chat
 claimed x = 14, 11 and 11 for rewrites whose x is 89/6, 170/13, 151/11).
 
-Only plain numbers are compared: integers, decimals, fractions (a/b,
-\\frac, \\dfrac, \\tfrac, signed), mixed numbers, percents, thousands
-separators. An answer with a radical, pi, a trig function or an exponent
-can be written too many equivalent ways to compare by its digits, so that
-answer gives None ("can't tell"), never a false disagreement.
+False is acted on (a paid retry, then a note to the teacher), so it is said
+only when sure; anything unusual is None ("can't tell"), which leaves the
+proposal as it is. Read: integers, decimals, signed fractions (a/b, \\frac,
+\\dfrac, \\tfrac, \\frac12), mixed numbers, thousands separators, degrees.
+Can't tell: radicals, pi, trig, logs, exponents, percents, no number.
 
-Answers are compared part by part when both name their parts ("x = 15,
-m∠AEB = 107°"): each part both sides name must agree. Otherwise every
-number of the claim must be one of the solver's; a claim stating more
-numbers than the solver's answer holds (shown working, an extra part) is
-"can't tell".
+When both answers name their parts ("x = 15, m∠AEB = 107°"), each part both
+name is compared by the value after its last '='. Otherwise every number
+the claim states must be one of the solver's, and a claim stating more
+numbers than the solver's answer is can't-tell (shown working, an extra part).
 """
 
 from __future__ import annotations
@@ -24,26 +23,28 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-# Anything whose value we can't read off its digits.
 _UNREADABLE = re.compile(
-    r"\\sqrt|\\pi|π|√|\\(?:sin|cos|tan|cot|sec|csc|log|ln|exp)\b|\b(?:sin|cos|tan|log|ln)\b|\^|\\infty|∞|\bi\b",
+    r"\\sqrt|\\pi|π|√|\\(?:sin|cos|tan|cot|sec|csc|log|ln|exp)\b|\b(?:sin|cos|tan|log|ln)\b"
+    r"|\^|\\infty|∞|\bi\b|%",
 )
 # A degree sign is a unit, not an exponent: ^\circ, ^{\circ}, \degree.
 _DEGREES = re.compile(r"\^\s*\{?\s*\\circ\s*\}?|\\degree\b")
+# Markup that wraps a name or a value without changing it.
+_MARKUP = re.compile(r"\\(?:overline|text|textbf|mathrm|boxed|left|right|displaystyle)\b|\\[()\[\]]")
 _N = r"\d+(?:\.\d+)?"
-# Signed fractions, with an optional whole part in front (a mixed number:
-# 14\frac{5}{6}, 14 5/6). A sign may sit outside or inside the numerator.
+# Signed fractions with an optional whole part (a mixed number: 14\frac{5}{6},
+# 3\frac12, 14 5/6). A sign may sit outside or inside the numerator.
 _FRAC = re.compile(
-    rf"(?<![\w.])(-\s*)?(?:(\d+)\s*)?\\[dt]?frac\s*\{{\s*(-?{_N})\s*\}}\s*\{{\s*({_N})\s*\}}"
+    rf"(?<![\w.])(-\s*)?(?:(\d+)\s*)?\\[dt]?frac\s*(?:\{{\s*(-?{_N})\s*\}}\s*\{{\s*({_N})\s*\}}|(\d)(\d))"
     rf"|(?<![\w.])(-\s*)?(?:(\d+)\s+)?(-?{_N})\s*/\s*({_N})(?![\d.])",
 )
-_NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.(\d+))?(?!\d)(\s*(?:\\?%))?")
-# Thousands separators: LaTeX's {,} and \, anywhere between digit groups; a
-# bare comma only in a lone number (not a list "40,100,40" or a point "(1,250)").
+_NUMBER = re.compile(r"(?<![\w.])(-\s*)?(\d+)(?:\.(\d+))?(?!\d)")
+# Thousands separators: LaTeX's {,} and \, between digit groups; a bare
+# comma only in a lone number (not a list "40,100,40" or a point "(1,250)").
 _LATEX_THOUSANDS = re.compile(r"(?<=\d)(?:\{,\}|\\,)(?=\d{3}(?!\d))")
-_BARE_THOUSANDS = re.compile(r"(?<![\d,(.])\d{1,3}(?:,\d{3})+(?![\d,])")
-# Where one part of an answer ends and the next begins.
-_PARTS = re.compile(r"\\quad|\\qquad|\\\\|;|,\s|\band\b|\$|\\text\{\s*and\s*\}")
+_BARE_THOUSANDS = re.compile(r"(?<![\d,(.])\d{1,3}(?:,\d{3})+(?!\d|,\d)")
+# Where one part of an answer ends and the next begins (at bracket depth 0).
+_SEPARATOR = re.compile(r"\\quad|\\qquad|\\\\|;|,|\band\b|\bor\b|(?<!\\)\$")
 
 
 @dataclass(frozen=True)
@@ -58,35 +59,30 @@ def _clean(answer: str) -> str | None:
     text = _DEGREES.sub(" ", text)
     if _UNREADABLE.search(text):
         return None
+    text = _MARKUP.sub(" ", text).replace("\\$", " ")
     text = _LATEX_THOUSANDS.sub("", text)
     text = _BARE_THOUSANDS.sub(lambda m: m.group(0).replace(",", ""), text)
-    # Point labels and subscripts carry digits that are names, not values
-    # (m∠1, A_1, x_2): drop them.
-    text = re.sub(r"_\{?\w+\}?", "", text)
-    return re.sub(r"(?:∠|\\angle)\s*\d+", "", text)
+    # Subscripts are names, not values (A_1, x_2).
+    return re.sub(r"_\{?\w+\}?", "", text)
 
 
 def _values(text: str) -> list[Value]:
+    # Digits naming an angle (m∠1) are part of its name.
+    text = re.sub(r"(?:∠|\\angle)\s*\d+", " ", text)
     out: list[Value] = []
 
     def frac(m: re.Match[str]) -> str:
-        sign, whole, num, den = (m.group(1), m.group(2), m.group(3), m.group(4)) if m.group(3) else (
-            m.group(5), m.group(6), m.group(7), m.group(8))
+        g = m.groups()
+        sign, whole, num, den = (g[0], g[1], g[2] or g[4], g[3] or g[5]) if (g[2] or g[4]) else g[6:10]
         if float(den):
             v = abs(float(num)) / float(den) + (float(whole) if whole else 0.0)
-            negative = bool(sign) != num.startswith("-")
-            out.append(Value(-v if negative else v, None))
+            out.append(Value(-v if bool(sign) != num.startswith("-") else v, None))
         return " "
 
     text = _FRAC.sub(frac, text)
     for m in _NUMBER.finditer(text):
-        n = re.match(r"-?\d+(?:\.\d+)?", m.group(0))
-        assert n is not None
-        places = len(m.group(1)) if m.group(1) else None
-        if m.group(2):  # a percent is a hundredth
-            out.append(Value(float(n.group(0)) / 100, None if places is None else places + 2))
-        else:
-            out.append(Value(float(n.group(0)), places))
+        v = float(f"{m.group(2)}.{m.group(3)}" if m.group(3) else m.group(2))
+        out.append(Value(-v if m.group(1) else v, len(m.group(3)) if m.group(3) else None))
     return out
 
 
@@ -97,49 +93,74 @@ def values(answer: str) -> list[Value] | None:
     return None if text is None else _values(text)
 
 
+def _parts(text: str) -> list[str]:
+    """Split at separators outside brackets: "A = (1, 2), B = (3, 4)" is two parts."""
+    out, depth, start, i = [], 0, 0, 0
+    while i < len(text):
+        c = text[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth = max(depth - 1, 0)
+        elif depth == 0 and (m := _SEPARATOR.match(text, i)):
+            out.append(text[start:i])
+            start = i = m.end()
+            continue
+        i += 1
+    return [*out, text[start:]]
+
+
 def _named(answer: str) -> dict[str, list[Value]] | None:
-    """The answer's named parts ("x = 15" → {"x": [15]}), or None when it
-    can't be read. A part with no '=' isn't named."""
+    """Each named part's values after its last '=' ("x = 2(3) + 1 = 7" →
+    {"x": [7]}). A part with no '=' belongs to the named part before it
+    ("x = 2, 3"). None when the answer can't be read."""
     text = _clean(answer)
     if text is None:
         return None
     out: dict[str, list[Value]] = {}
-    for part in _PARTS.split(text):
+    name = ""
+    for part in _parts(text):
         sides = re.split(r"=|\\approx|≈", part)
-        name = re.sub(r"\\(?:m|angle)\b|\bm(?=\s*\\angle|\s*∠)|[\s{}∠\\]", "", sides[0]).lower()
-        if len(sides) > 1 and name and not re.search(r"\d", name):
-            out.setdefault(name, []).extend(v for side in sides[1:] for v in _values(side))
+        if len(sides) > 1:
+            label = re.sub(r"\\angle|∠", "∠", sides[0])
+            label = re.sub(r"\bm(?=\s*∠)|[\s{}\\]", "", label).lower()
+            name = label if label and not re.fullmatch(r"[\d.+\-*/()]*", label) else ""
+            if name:
+                out.setdefault(name, []).extend(_values(sides[-1]))
+        elif name:
+            out[name].extend(_values(part))
     return out
 
 
 def _same(a: Value, b: Value) -> bool:
     """A value written with decimals stands for anything that rounds to it
     (both written with decimals: compared at the coarser one); two exact
-    values must be equal."""
-    if a.places is not None and b.places is not None:
-        p = min(a.places, b.places)
-        return round(a.value, p) == round(b.value, p)
-    for written, other in ((a, b), (b, a)):
-        if written.places is not None:
-            return bool(abs(round(other.value, written.places) - written.value) < 10 ** -(written.places + 3))
-    return abs(a.value - b.value) < 1e-9
+    values must be equal. Half-way values count either way."""
+    places = [v.places for v in (a, b) if v.places is not None]
+    tolerance = 0.5 * 10 ** -min(places) + 1e-9 if places else 1e-9
+    return abs(a.value - b.value) <= tolerance
 
 
-def _match(claimed: list[Value], solved: list[Value]) -> bool:
+def _match(claimed: list[Value], solved: list[Value]) -> bool | None:
+    if not claimed or not solved:
+        return None
+    if len({x.value for x in claimed}) > len({y.value for y in solved}):
+        return None
     return all(any(_same(x, y) for y in solved) for x in claimed)
 
 
 def answers_agree(claimed: str, solved: str) -> bool | None:
     """True when the claimed answer agrees with the solved one, False when
-    a number of the claim isn't the solver's, None when we can't tell (see
-    module doc)."""
+    a number of the claim surely isn't the solver's, None when we can't tell
+    (see module doc)."""
     a, b = values(claimed), values(solved)
-    if a is None or b is None or not a or not b:
+    if a is None or b is None:
         return None
     na, nb = _named(claimed) or {}, _named(solved) or {}
-    shared = [k for k in na if k in nb and na[k] and nb[k]]
-    if shared:
-        return all(_match(na[k], nb[k]) for k in shared)
-    if len({x.value for x in a}) > len({y.value for y in b}):
-        return None
-    return _match(a, b)
+    shared = [k for k in na if k in nb]
+    if not shared:
+        return _match(a, b)
+    verdicts = [_match(na[k], nb[k]) for k in shared]
+    if False in verdicts:
+        return False
+    return True if all(v is True for v in verdicts) else None
