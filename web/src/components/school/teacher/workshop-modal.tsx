@@ -22,6 +22,7 @@ import { InlineTitleEdit } from "./_pieces/inline-title-edit";
 import { CompletionModal } from "./_pieces/workshop-completion";
 import { PracticeVersionBanner, type PracticeOrigin } from "./_pieces/practice-version-banner";
 import { SimilarJobStrip } from "./_pieces/similar-job-strip";
+import { useWorkshopReportContext, WorkshopReportTrigger } from "./_pieces/workshop-report";
 import { AddStepButton, StepControls, StepDraft } from "./_pieces/step-editing";
 
 // Historical data can contain null entries from an early version of the
@@ -133,6 +134,7 @@ export function WorkshopModal({
   const isVariationQueue = isQueueMode && !!queue?.[0]?.parent_question_id;
 
   const { busy, error, setError, run } = useAsyncAction();
+  const reportContext = useWorkshopReportContext(liveItem);
 
   // ── Queue auto-append ────────────────────────────────────────────
   // The /review page polls pending while a gen job is in flight and
@@ -806,14 +808,17 @@ export function WorkshopModal({
               </button>
             )}
           </div>
-          <button
-            onClick={onClose}
-            className="rounded p-1 text-text-muted hover:bg-bg-subtle hover:text-text-primary"
-            title="Close (Esc)"
-            aria-label="Close workshop"
-          >
-            ✕
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <WorkshopReportTrigger context={reportContext} />
+            <button
+              onClick={onClose}
+              className="rounded p-1 text-text-muted hover:bg-bg-subtle hover:text-text-primary"
+              title="Close (Esc)"
+              aria-label="Close workshop"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Lock banner */}

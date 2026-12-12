@@ -185,7 +185,11 @@ export function ReportProblemDialog({
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-text-secondary">
               Goes straight to the Veradic team
-              {onSubmission ? " with this submission attached" : ""}.
+              {onSubmission
+                ? " with this submission attached"
+                : effective.problem_id
+                  ? " with this question and its AI chat attached"
+                  : ""}.
               {onSubmission && " Nothing here is shown to the student."}
             </p>
           </div>
