@@ -7,8 +7,9 @@ import {
 } from "@/lib/api";
 import { Select } from "@/components/ui";
 import {
-  PARAM_OPTIONS,
+  CUSTOMIZE_OPTIONS,
   activeSummary,
+  customizedKeys,
 } from "./generation-params-options";
 
 // localStorage key for the Customize-section selections. Per-teacher
@@ -18,13 +19,16 @@ import {
 const PARAMS_STORAGE_KEY = "veradic.generationParams";
 
 /**
- * Disclosure-style customize section for the Generate-problems and
- * New-homework modals. Hydrates from localStorage on mount and writes
- * back via the parent's `onChange` so the parent can persist on submit.
+ * Disclosure-style customize section (problem type, difficulty,
+ * calculator, format; answer form has its own GenerationAnswersRow).
+ * Also owns hydrating ALL params from localStorage, answer form
+ * included, so every parent that renders the Answers row renders this.
+ * Used by the Generate-problems and New-homework modals; writes back via
+ * the parent's `onChange` so the parent can persist on submit.
  *
- * Yields `params: null` semantics to the parent: when no customization
- * is active (`customizationCount === 0`), the parent should send
- * `params: null` on the API request so the audit log stays clean.
+ * `persistGenerationParams` (below) yields `params: null` when nothing
+ * at all is customized, answer form included, so the audit log stays
+ * clean.
  *
  * Stateless w.r.t. localStorage writes — the parent decides when to
  * persist (typically just before firing the request).
@@ -58,8 +62,11 @@ export function GenerationParamsCustomize({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const customizationCount = Object.entries(params).filter(
-    ([k, v]) => v !== DEFAULT_GENERATION_PARAMS[k as keyof GenerationParams],
+  // Answer form is the Answers row's (GenerationAnswersRow), so it is
+  // neither counted, summarized nor reset here.
+  const customizationCount = customizedKeys(
+    params,
+    DEFAULT_GENERATION_PARAMS,
   ).length;
 
   return (
@@ -101,7 +108,7 @@ export function GenerationParamsCustomize({
             <span className="mt-0.5 block truncate text-[11px] font-normal text-text-muted">
               {customizationCount > 0
                 ? activeSummary(params, DEFAULT_GENERATION_PARAMS)
-                : "AI picks difficulty, answer form and format — set any of them yourself here."}
+                : "AI picks problem type, difficulty and format — set any of them yourself here."}
             </span>
           )}
         </span>
@@ -112,7 +119,7 @@ export function GenerationParamsCustomize({
       {open && (
         <div className="border-t border-border-light p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {PARAM_OPTIONS.map(({ key, label, help, options }) => (
+            {CUSTOMIZE_OPTIONS.map(({ key, label, help, options }) => (
               <div key={key}>
                 <label
                   htmlFor={`gen-param-${key}`}
@@ -145,7 +152,12 @@ export function GenerationParamsCustomize({
           {customizationCount > 0 && (
             <button
               type="button"
-              onClick={() => onChange(DEFAULT_GENERATION_PARAMS)}
+              onClick={() =>
+                onChange({
+                  ...DEFAULT_GENERATION_PARAMS,
+                  answer_form: params.answer_form,
+                })
+              }
               disabled={disabled}
               className="mt-3 text-[11px] text-text-muted hover:text-text-primary disabled:opacity-50"
             >

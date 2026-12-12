@@ -19,6 +19,7 @@ import {
   GenerationParamsCustomize,
   persistGenerationParams,
 } from "../_pieces/generation-params-customize";
+import { GenerationAnswersRow } from "../_pieces/generation-answers-row";
 import { QUANTITY_CHIPS } from "./constants";
 
 /**
@@ -263,6 +264,12 @@ export function GenerateQuestionsModal({
               />
             </div>
           </div>
+
+          <GenerationAnswersRow
+            params={params}
+            onChange={setParams}
+            disabled={submitting}
+          />
 
           <div>
             <label

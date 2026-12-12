@@ -41,6 +41,7 @@ import {
   GenerationParamsCustomize,
   persistGenerationParams,
 } from "./generation-params-customize";
+import { GenerationAnswersRow } from "./generation-answers-row";
 
 /**
  * One-sitting create-homework wizard.
@@ -540,6 +541,13 @@ export function NewHomeworkModal({
                         onDismissPending={uploads.dismissPending}
                         disabled={busy}
                         helperText="The AI writes fresh problems from your unit and any materials you point it at. They land in a review queue for your approval."
+                        answerControls={
+                          <GenerationAnswersRow
+                            params={params}
+                            onChange={setParams}
+                            disabled={busy}
+                          />
+                        }
                         extraControls={
                           <GenerationParamsCustomize
                             params={params}

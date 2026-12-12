@@ -87,12 +87,90 @@ export const PARAM_OPTIONS: {
   },
 ];
 
+// ── Answers row ──────────────────────────────────────────────────────
+// Answer form lives in its own always-visible row, not in Customize:
+// no teacher ever opened Customize (0 of 23 prod generation jobs set any
+// param) while one typed "no fractions for answers" into Focus and asked
+// the Workshop four times for whole numbers. The choice has to be in
+// sight at the moment she picks how many.
+
+const ANSWER_FORM = PARAM_OPTIONS.find((p) => p.key === "answer_form")!;
+
+/** Short chip labels. Values must be answer_form options; the
+ *  dropdown labels stay the source of truth for anything not listed. */
+const CHIP_LABELS: Record<string, string> = {
+  auto: "Auto",
+  integer: "Whole numbers",
+  exact: "Exact",
+  decimal_2: "Decimals",
+  radical: "Radical form",
+  rational_exponent: "Rational exponent",
+  decimal_3: "Decimals (3 sig figs)",
+};
+
+/** Always shown. The rest sit behind "More". */
+const PRIMARY_ANSWER_FORMS = ["auto", "integer", "exact", "decimal_2"];
+
+/** One plain line under the chips saying what the current choice does.
+ *  Whole numbers names its limit because the topic wins when it can't
+ *  yield them (see the dropdown's help). */
+const ANSWER_HINTS: Record<string, string> = {
+  auto: "The AI picks whatever fits the topic.",
+  integer:
+    "Problems are built so answers come out as whole numbers (negatives allowed). Topics that can't, like radicals, give exact answers instead.",
+  exact: "Fractions and radicals, no decimals.",
+  decimal_2: "Decimal answers to 2 significant figures.",
+  radical: "Answers in simplified radical form.",
+  rational_exponent: "Answers written with rational exponents.",
+  decimal_3: "Decimal answers to 3 significant figures.",
+};
+
+export type AnswerChip = { value: string; label: string };
+
+function chip(value: string): AnswerChip {
+  const fallback = ANSWER_FORM.options.find((o) => o.value === value)?.label;
+  return { value, label: CHIP_LABELS[value] ?? fallback ?? value };
+}
+
+export const ANSWER_CHIPS_PRIMARY: AnswerChip[] = ANSWER_FORM.options
+  .filter((o) => PRIMARY_ANSWER_FORMS.includes(o.value))
+  .map((o) => chip(o.value));
+
+export const ANSWER_CHIPS_MORE: AnswerChip[] = ANSWER_FORM.options
+  .filter((o) => !PRIMARY_ANSWER_FORMS.includes(o.value))
+  .map((o) => chip(o.value));
+
+export function answerHint(value: string): string {
+  return ANSWER_HINTS[value] ?? "";
+}
+
+/** "More" starts open when the saved choice lives behind it, so a
+ *  remembered Radical form is never hidden. */
+export function answerMoreOpenInitially(value: string): boolean {
+  return ANSWER_CHIPS_MORE.some((c) => c.value === value);
+}
+
+/** What Customize still holds: everything except answer form. */
+export const CUSTOMIZE_OPTIONS = PARAM_OPTIONS.filter(
+  (p) => p.key !== "answer_form",
+);
+
+/** Keys Customize counts and resets. Answer form is the Answers row's. */
+export function customizedKeys(
+  params: GenerationParams,
+  defaults: GenerationParams,
+): (keyof GenerationParams)[] {
+  return CUSTOMIZE_OPTIONS.filter(({ key }) => params[key] !== defaults[key]).map(
+    ({ key }) => key,
+  );
+}
+
 // How many applied settings to name before collapsing the rest into
 // "+N more". Two keeps the closed header to one line at the narrowest
 // width we support; the badge still carries the true count.
 const SUMMARY_LIMIT = 2;
 
-/** Human summary of what is currently applied, e.g. "All hard · Multiple
+/** Human summary of what Customize currently applies, e.g. "All hard · Multiple
  *  choice +1 more". Reads its words straight out of PARAM_OPTIONS so the
  *  closed header can never disagree with the dropdowns it summarizes.
  *
@@ -104,7 +182,8 @@ export function activeSummary(
   params: GenerationParams,
   defaults: GenerationParams,
 ): string {
-  const applied = PARAM_OPTIONS.filter(
+  // Customize's own settings only: answer form shows in its own row.
+  const applied = CUSTOMIZE_OPTIONS.filter(
     ({ key }) => params[key] !== defaults[key],
   ).map(
     ({ key, options }) =>
