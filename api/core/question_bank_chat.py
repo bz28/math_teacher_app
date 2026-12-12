@@ -342,16 +342,28 @@ async def _call_chat(system_prompt: str, seed: str, images: list[Any], *, user_i
     most of a call's cost). Thinks first (CHAT_THINKING_BUDGET)."""
     if images:
         content = build_vision_content(images, f"{system_prompt}\n\n{_SOURCE_PREAMBLE}\n\n{seed}")
-        return await call_claude_vision(
-            content,
-            mode=LLMMode.BANK_CHAT,
-            tool_schema=BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA,
-            user_id=str(user_id),
-            model=MODEL_REASON,
-            max_tokens=CHAT_MAX_TOKENS,
-            thinking_budget=CHAT_THINKING_BUDGET,
-            prompt_ids=_CHAT_PROMPT_IDS,
-        )
+        # Thinking can't be combined with a forced tool call, so the model
+        # may answer without calling the tool (the solver, on the same
+        # setup: 12 of 353 text calls in prod). call_claude_json retries
+        # that; call_claude_vision makes one attempt, so an unusable answer
+        # gets one more here rather than a failed chat turn. API errors are
+        # not retried (the SDK already has).
+        for attempt in range(2):
+            try:
+                return await call_claude_vision(
+                    content,
+                    mode=LLMMode.BANK_CHAT,
+                    tool_schema=BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA,
+                    user_id=str(user_id),
+                    model=MODEL_REASON,
+                    max_tokens=CHAT_MAX_TOKENS,
+                    thinking_budget=CHAT_THINKING_BUDGET,
+                    prompt_ids=_CHAT_PROMPT_IDS,
+                )
+            except RuntimeError as e:
+                if attempt or not isinstance(e.__cause__, ValueError):
+                    raise
+                logger.warning("Bank chat answer unusable (%s); asking once more", e.__cause__)
     return await call_claude_json(
         system_prompt,
         seed,

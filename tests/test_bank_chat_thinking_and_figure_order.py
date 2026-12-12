@@ -145,6 +145,39 @@ async def test_the_chat_with_source_documents_thinks(monkeypatch: pytest.MonkeyP
     assert "SOURCE MATERIALS" in sent and "NOT the question you are revising" in sent
 
 
+def _unusable() -> RuntimeError:
+    err = RuntimeError("Failed to parse Claude Vision response: No tool_use block in response")
+    err.__cause__ = ValueError("No tool_use block in response")
+    return err
+
+
+async def test_an_unusable_answer_with_documents_is_asked_once_more(monkeypatch: pytest.MonkeyPatch) -> None:
+    # With thinking the tool can't be forced, and the vision call makes one
+    # attempt: a reply without the tool call gets one more try.
+    vision = AsyncMock(side_effect=[_unusable(), {"reply": "Sure.", "proposal": None}])
+    monkeypatch.setattr(qbc, "call_claude_vision", vision)
+    monkeypatch.setattr(qbc, "build_vision_content", lambda images, text: [{"type": "text", "text": text}])
+
+    msg = await _chat(monkeypatch, AsyncMock(), AsyncMock(), images=[object()])
+
+    assert vision.await_count == 2 and msg["text"] == "Sure."
+
+
+async def test_documents_are_asked_at_most_twice_and_api_errors_not_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(qbc, "build_vision_content", lambda images, text: [{"type": "text", "text": text}])
+    vision = AsyncMock(side_effect=[_unusable(), _unusable(), {"reply": "never", "proposal": None}])
+    monkeypatch.setattr(qbc, "call_claude_vision", vision)
+    with pytest.raises(RuntimeError, match="AI chat failed"):
+        await _chat(monkeypatch, AsyncMock(), AsyncMock(), images=[object()])
+    assert vision.await_count == 2
+
+    api_down = AsyncMock(side_effect=RuntimeError("Claude Vision API error: overloaded"))
+    monkeypatch.setattr(qbc, "call_claude_vision", api_down)
+    with pytest.raises(RuntimeError, match="AI chat failed"):
+        await _chat(monkeypatch, AsyncMock(), AsyncMock(), images=[object()])
+    assert api_down.await_count == 1
+
+
 # ── A rewrite's figure is held to the solver's answer ─────────────────
 
 
