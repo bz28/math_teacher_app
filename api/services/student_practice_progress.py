@@ -127,8 +127,11 @@ async def waiting_practice(
 
     Visibility mirrors the course Practice list: published, type practice,
     pushed to a section the student is enrolled in. A set with no approved
-    problems is skipped (nothing to do there)."""
-    published = func.coalesce(AssignmentSection.published_at, Assignment.created_at)
+    problems is skipped (nothing to do there).
+
+    The window runs from when the set reached one of the student's
+    sections: AssignmentSection.published_at, stamped on Publish."""
+    published = AssignmentSection.published_at
     rows = (await db.execute(
         select(
             Assignment.id,

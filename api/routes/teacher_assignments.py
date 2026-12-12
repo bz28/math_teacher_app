@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal, Protocol
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
-from sqlalchemy import Integer, case, func, select
+from sqlalchemy import Integer, case, func, select, update
 from sqlalchemy import delete as sql_delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -838,6 +838,17 @@ async def publish_assignment(
                 index_elements=["assignment_id", "section_id"],
             )
         )
+    # Sections attached while drafting carry no publish time; they go
+    # live now. A republish keeps the stamp each section already has:
+    # published_at is when that section first got the assignment.
+    await db.execute(
+        update(AssignmentSection)
+        .where(
+            AssignmentSection.assignment_id == a.id,
+            AssignmentSection.published_at.is_(None),
+        )
+        .values(published_at=datetime.now(UTC))
+    )
     a.status = "published"
     await db.flush()
     await recompute_bank_locks(db, a.course_id)
@@ -910,13 +921,13 @@ async def assign_to_sections(
     existing_ids = {r.section_id for r in existing_rows}
     desired_ids = set(body.section_ids)
 
-    now = datetime.now(UTC)
     for row in existing_rows:
         if row.section_id not in desired_ids:
             await db.delete(row)
+    # Still a draft: the section has no publish time until Publish.
     for sid in desired_ids - existing_ids:
         db.add(AssignmentSection(
-            assignment_id=a.id, section_id=sid, published_at=now, due_at=a.due_at,
+            assignment_id=a.id, section_id=sid, due_at=a.due_at,
         ))
     await db.flush()
     # Dropping the earliest section leaves the homework's date on a day
