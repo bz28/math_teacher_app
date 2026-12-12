@@ -2928,3 +2928,65 @@ table.dt tr:last-child td { border-bottom: none; }
   line-height: 1.5;
   max-width: 72ch;
 }
+
+/* ── Workshop report evidence (WorkshopEvidence.tsx) ── */
+.ws-meta { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+.ws-question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 28px;
+}
+.ws-figure {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 6px;
+}
+.ws-answer { margin: 10px 0 0; font-size: 14px; color: var(--ink); }
+.ws-chat-title { margin-bottom: 8px; }
+.ws-chat {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 72ch;
+}
+.ws-msg { padding-left: 14px; border-left: 2px solid var(--rule); }
+.ws-msg-teacher { border-left-color: var(--warn); }
+.ws-msg-head { display: flex; gap: 10px; align-items: baseline; font-size: 11.5px; }
+.ws-msg-text { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
+.ws-msg-teacher .ws-msg-text { color: var(--ink); font-weight: 500; }
+.ws-proposal {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--surface);
+}
+.ws-proposal-discarded,
+.ws-proposal-superseded { opacity: 0.85; }
+.ws-proposal-state {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.ws-proposal-accepted .ws-proposal-state { color: var(--ok); }
+.ws-proposal-pending .ws-proposal-state { color: var(--accent); }
+.ws-proposal-q { font-size: 14px; line-height: 1.5; color: var(--ink); }
+.ws-proposal .ws-figure { margin-top: 8px; }
+.ws-steps { margin-top: 8px; font-size: 12.5px; color: var(--ink-soft); }
+.ws-steps summary { cursor: pointer; color: var(--muted); }
+.ws-steps ol { margin: 6px 0 0; padding-left: 18px; }

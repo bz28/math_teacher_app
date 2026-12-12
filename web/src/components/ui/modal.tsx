@@ -54,6 +54,11 @@ export function Modal({
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape" && dismissible) {
+        // Mark it handled: this listener is on document, so window-level
+        // shortcut handlers (the Workshop's Escape closes it) run after,
+        // possibly once the dialog is already gone. They check
+        // defaultPrevented. Escape has no default action to lose.
+        e.preventDefault();
         onClose();
         return;
       }

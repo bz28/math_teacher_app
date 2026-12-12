@@ -22,6 +22,8 @@ import { InlineTitleEdit } from "./_pieces/inline-title-edit";
 import { CompletionModal } from "./_pieces/workshop-completion";
 import { PracticeVersionBanner, type PracticeOrigin } from "./_pieces/practice-version-banner";
 import { SimilarJobStrip } from "./_pieces/similar-job-strip";
+import { useWorkshopReportContext, WorkshopReportTrigger } from "./_pieces/workshop-report";
+import { isWorkshopShortcut } from "./_pieces/workshop-keys";
 import { AddStepButton, StepControls, StepDraft } from "./_pieces/step-editing";
 
 // Historical data can contain null entries from an early version of the
@@ -133,6 +135,9 @@ export function WorkshopModal({
   const isVariationQueue = isQueueMode && !!queue?.[0]?.parent_question_id;
 
   const { busy, error, setError, run } = useAsyncAction();
+  const reportContext = useWorkshopReportContext(liveItem);
+  // The Workshop's outermost element, for the stacked-dialog key guard.
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   // ── Queue auto-append ────────────────────────────────────────────
   // The /review page polls pending while a gen job is in flight and
@@ -623,20 +628,16 @@ export function WorkshopModal({
     if (allResolved) return;
     const handler = (e: KeyboardEvent) => {
       if (busy) return;
-      const target = e.target as HTMLElement;
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
-      // Keys pressed on a focused editing control belong to that control:
-      // Enter on "Move step up" must move the step and Enter on a
-      // click-to-edit field (question, step, final answer, distractor) must
-      // open it — not approve the question. ↑↓ inside the steps list
-      // mustn't collapse it out from under the teacher. Scoped to those
-      // controls on purpose: footer buttons keep focus after a mouse click,
-      // and Enter there must still approve.
-      const inSteps = stepsRef.current?.contains(target) ?? false;
-      const inEditable = target.closest("[data-click-to-edit]") !== null;
       if (
-        (["Enter", " "].includes(e.key) && (inSteps || inEditable)) ||
-        (["ArrowUp", "ArrowDown"].includes(e.key) && inSteps)
+        !isWorkshopShortcut({
+          key: e.key,
+          defaultPrevented: e.defaultPrevented,
+          target: e.target as HTMLElement,
+          body: document.body,
+          root: rootRef.current,
+          steps: stepsRef.current,
+          dialogs: document.querySelectorAll<HTMLElement>('[aria-modal="true"]'),
+        })
       ) {
         return;
       }
@@ -820,14 +821,17 @@ export function WorkshopModal({
               </button>
             )}
           </div>
-          <button
-            onClick={onClose}
-            className="rounded p-1 text-text-muted hover:bg-bg-subtle hover:text-text-primary"
-            title="Close (Esc)"
-            aria-label="Close workshop"
-          >
-            ✕
-          </button>
+          <div className="flex shrink-0 items-center gap-1" data-workshop-header>
+            <WorkshopReportTrigger context={reportContext} />
+            <button
+              onClick={onClose}
+              className="rounded p-1 text-text-muted hover:bg-bg-subtle hover:text-text-primary"
+              title="Close (Esc)"
+              aria-label="Close workshop"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Lock banner */}
@@ -1243,9 +1247,10 @@ export function WorkshopModal({
   );
 
   return renderAsPage ? (
-    <div className="mx-auto max-w-6xl px-4 pb-10">{card}</div>
+    <div ref={rootRef} className="mx-auto max-w-6xl px-4 pb-10">{card}</div>
   ) : (
     <div
+      ref={rootRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       onClick={onClose}
       role="dialog"

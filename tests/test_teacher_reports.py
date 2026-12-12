@@ -343,3 +343,181 @@ async def test_malformed_page_url_never_breaks_the_inbox(
     assert detail.json()["page_label"] == "Unknown page"
     listed = await client.get("/v1/admin/reports?status=all", headers=auth_headers(world["admin"]))
     assert listed.status_code == 200, listed.text
+
+
+# ── Workshop reports ────────────────────────────────────────────────
+
+
+async def _set_chat(problem_id: str, chat: list[dict[str, Any]], **fields: Any) -> None:
+    async with get_session_factory()() as s:
+        item = await s.get(QuestionBankItem, uuid.UUID(problem_id))
+        assert item is not None
+        item.chat_messages = chat
+        for k, v in fields.items():
+            setattr(item, k, v)
+        await s.commit()
+
+
+_CHAT = [
+    {"role": "teacher", "text": "make x an integer", "ts": "2026-12-06T18:36:00Z"},
+    {"role": "ai", "text": "I've rewritten the problem.", "ts": "2026-12-06T18:37:00Z", "discarded": True,
+     "proposal": {"question": "(8x-5) and (4x+7)", "final_answer": "x = 89/6",
+                  "solution_steps": [{"title": "Set equal", "description": "8x-5=4x+7",
+                                      "figure_svg": "<svg>step</svg>"}],
+                  "figure_spec": {"type": "geometry"}}},
+    {"role": "teacher", "text": "still a fraction, try again", "ts": "2026-12-06T18:54:00Z"},
+    {"role": "ai", "text": "I've rewritten the problem.", "ts": "2026-12-06T18:55:00Z",
+     "proposal": {"question": "(9x+7) and (4x+3)", "final_answer": "x = 170/13",
+                  "figure_svg": "<svg>pending</svg>"}},
+]
+
+
+async def test_workshop_report_snapshots_item_and_chat(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """The Dec 6 report arrived with nothing attached. From the Workshop
+    the report carries the question, course, homework and the whole chat
+    — the discarded proposal included — read from the database."""
+    await _set_chat(world["problem_id"], _CHAT, figure_svg="<svg>q</svg>")
+    r = await client.post(
+        "/v1/teacher/reports", headers=auth_headers(world["teacher"]),
+        json={"kind": "broken", "note": "asked 3 times, still a fraction",
+              "page_url": "https://veradicai.com/x", "problem_id": world["problem_id"]},
+    )
+    assert r.status_code == 201, r.text
+    d = (await client.get(f"/v1/admin/reports/{r.json()['id']}", headers=auth_headers(world["admin"]))).json()
+    assert d["problem_id"] == world["problem_id"]
+    assert d["problem_question"] == "Solve the system by graphing."
+    assert d["course_id"] == world["course_id"] and d["course_name"] == "Algebra 1"
+    # No homework on the page → the one the question was written for.
+    assert d["assignment_id"] == world["assignment_id"] and d["assignment_title"] == "Solving Systems"
+    assert d["submission_id"] is None and d["student_id"] is None
+    ws = d["workshop_snapshot"]
+    assert ws["title"] == "Graphing" and ws["final_answer"] == "(2, 3)"
+    assert ws["unit_name"] == "Systems" and ws["figure_svg"] == "<svg>q</svg>"
+    assert [m["role"] for m in ws["chat"]] == ["teacher", "ai", "teacher", "ai"]
+    first, last = ws["chat"][1]["proposal"], ws["chat"][3]["proposal"]
+    assert first["state"] == "discarded" and first["final_answer"] == "x = 89/6"
+    assert first["has_figure"] is True and first["figure_svg"] is None
+    # Step text kept, step figures left out.
+    assert first["solution_steps"] == [{"title": "Set equal", "description": "8x-5=4x+7"}]
+    assert last["state"] == "pending" and last["figure_svg"] == "<svg>pending</svg>"
+    assert ws["chat_earlier_omitted"] == 0
+
+
+async def test_workshop_snapshot_survives_later_edits(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """The point of a copy: clearing the chat and rewriting the question
+    after the report doesn't change what the report shows."""
+    await _set_chat(world["problem_id"], _CHAT)
+    rid = (await client.post(
+        "/v1/teacher/reports", headers=auth_headers(world["teacher"]),
+        json={"kind": "broken", "problem_id": world["problem_id"]},
+    )).json()["id"]
+    await _set_chat(world["problem_id"], [], question="Something else entirely.", final_answer="7")
+    d = (await client.get(f"/v1/admin/reports/{rid}", headers=auth_headers(world["admin"]))).json()
+    assert d["problem_question"] == "Solve the system by graphing."
+    assert d["workshop_snapshot"]["final_answer"] == "(2, 3)"
+    assert len(d["workshop_snapshot"]["chat"]) == 4
+
+
+async def test_workshop_report_uses_the_pages_homework_only_from_this_course(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    h = auth_headers(world["teacher"])
+    # The practice set is on the same course: the page's homework wins.
+    r = await client.post("/v1/teacher/reports", headers=h, json={
+        "kind": "broken", "problem_id": world["problem_id"], "assignment_id": world["practice_id"],
+    })
+    d = (await client.get(f"/v1/admin/reports/{r.json()['id']}", headers=auth_headers(world["admin"]))).json()
+    assert d["assignment_id"] == world["practice_id"] and d["assignment_title"] == "Parallel Lines"
+    # An id that isn't this course's homework falls back, never stored.
+    r = await client.post("/v1/teacher/reports", headers=h, json={
+        "kind": "broken", "problem_id": world["problem_id"], "assignment_id": str(uuid.uuid4()),
+    })
+    d = (await client.get(f"/v1/admin/reports/{r.json()['id']}", headers=auth_headers(world["admin"]))).json()
+    assert d["assignment_id"] == world["assignment_id"]
+
+
+async def test_other_teacher_cannot_report_my_bank_item(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    r = await client.post("/v1/teacher/reports", headers=auth_headers(world["other"]),
+                          json={"kind": "broken", "problem_id": world["problem_id"]})
+    assert r.status_code == 404, r.text
+    lst = (await client.get("/v1/admin/reports?status=all", headers=auth_headers(world["admin"]))).json()
+    assert lst["reports"] == []
+
+
+async def test_deleted_bank_item_still_files_the_report(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """Deleted while the dialog was open: the teacher's message lands,
+    just without the item."""
+    r = await client.post("/v1/teacher/reports", headers=auth_headers(world["teacher"]),
+                          json={"kind": "broken", "note": "it vanished", "problem_id": str(uuid.uuid4())})
+    assert r.status_code == 201, r.text
+    d = (await client.get(f"/v1/admin/reports/{r.json()['id']}", headers=auth_headers(world["admin"]))).json()
+    assert d["problem_id"] is None and d["workshop_snapshot"] is None and d["note"] == "it vanished"
+
+
+async def test_long_chat_keeps_the_latest_messages(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    from api.services.workshop_report import MAX_CHAT_MESSAGES
+
+    chat = [{"role": "teacher", "text": f"ask {i}", "ts": None} for i in range(MAX_CHAT_MESSAGES + 5)]
+    await _set_chat(world["problem_id"], chat)
+    rid = (await client.post("/v1/teacher/reports", headers=auth_headers(world["teacher"]),
+                             json={"kind": "broken", "problem_id": world["problem_id"]})).json()["id"]
+    d = (await client.get(f"/v1/admin/reports/{rid}", headers=auth_headers(world["admin"]))).json()
+    ws = d["workshop_snapshot"]
+    assert ws["chat_earlier_omitted"] == 5
+    assert ws["chat"][0]["text"] == "ask 5" and ws["chat"][-1]["text"] == f"ask {MAX_CHAT_MESSAGES + 4}"
+
+
+async def test_inbox_list_leaves_the_snapshot_out(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    await _set_chat(world["problem_id"], _CHAT)
+    (await client.post("/v1/teacher/reports", headers=auth_headers(world["teacher"]),
+                       json={"kind": "broken", "problem_id": world["problem_id"]})).raise_for_status()
+    lst = (await client.get("/v1/admin/reports?status=all", headers=auth_headers(world["admin"]))).json()
+    assert "workshop_snapshot" not in lst["reports"][0]
+    assert lst["reports"][0]["problem_id"] == world["problem_id"]
+
+
+async def test_workshop_email_names_the_question_and_chat(
+    client: AsyncClient, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await _set_chat(world["problem_id"], _CHAT, title="<b>Graphing</b>")
+    _, html = await _capture_email(client, world, monkeypatch,
+                                   {"kind": "broken", "problem_id": world["problem_id"]})
+    assert "From the Workshop:" in html and "&lt;b&gt;Graphing&lt;/b&gt;" in html
+    assert "answer (2, 3)" in html and "2 chat requests attached" in html
+    assert "Open in admin console" in html
+
+
+async def test_orphaned_grading_report_is_not_flagged_workshop(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """A grading report keeps problem_id when its submission is deleted
+    (submission_id → NULL): the same pointer pair a Workshop report has.
+    Only the snapshot says Workshop, and both endpoints say so."""
+    h_t, h_a = auth_headers(world["teacher"]), auth_headers(world["admin"])
+    grading = (await client.post("/v1/teacher/reports", headers=h_t, json=_payload(world))).json()["id"]
+    workshop = (await client.post("/v1/teacher/reports", headers=h_t,
+                                  json={"kind": "broken", "problem_id": world["problem_id"]})).json()["id"]
+    async with get_session_factory()() as s:
+        await s.execute(text("DELETE FROM submissions WHERE id = :id"), {"id": world["submission_id"]})
+        await s.commit()
+
+    g = (await client.get(f"/v1/admin/reports/{grading}", headers=h_a)).json()
+    assert g["submission_id"] is None and g["problem_id"] == world["problem_id"]
+    assert g["has_workshop_snapshot"] is False
+    w = (await client.get(f"/v1/admin/reports/{workshop}", headers=h_a)).json()
+    assert w["has_workshop_snapshot"] is True
+    listed = {r["id"]: r for r in (await client.get("/v1/admin/reports?status=all", headers=h_a)).json()["reports"]}
+    assert listed[grading]["has_workshop_snapshot"] is False
+    assert listed[workshop]["has_workshop_snapshot"] is True

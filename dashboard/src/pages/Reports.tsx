@@ -11,6 +11,7 @@ import {
   gradeGap,
   gradeValue,
   pagePath,
+  isWorkshopReport,
   whereLabel,
 } from "../lib/reports";
 import DataTable, { type Column } from "../components/DataTable";
@@ -94,7 +95,9 @@ export default function Reports() {
             {/* The sienna rule is the open signal; say it for screen readers. */}
             {r.status === "open" && <span className="sr-only">Open. </span>}
             <span className="rpt-where-main" title={r.submission_id ? undefined : (pagePath(r.page_url) ?? undefined)}>
-              {!r.submission_id && <span className="rpt-where-tag">Sidebar</span>}
+              {!r.submission_id && (
+                <span className="rpt-where-tag">{isWorkshopReport(r) ? "Workshop" : "Sidebar"}</span>
+              )}
               {whereLabel(r)}
             </span>
             {r.note && <span className="rpt-where-note">{r.note}</span>}
