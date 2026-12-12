@@ -105,6 +105,16 @@ export function PracticeListScreen({ onOpenPractice }: Props) {
                       {s.problem_count} {s.problem_count === 1 ? "problem" : "problems"}
                       {s.source_homework_title ? ` · from ${s.source_homework_title}` : ""}
                     </Text>
+                    {s.status === "practiced" && s.last_run_total ? (
+                      <Text style={styles.rowMeta} numberOfLines={1}>
+                        Last time: {s.last_run_first_try ?? 0} of {s.last_run_total} right on the first try
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={[styles.chip, s.status === "practiced" ? styles.chipDone : s.status === "learned" ? styles.chipLearned : styles.chipNew]}>
+                    <Text style={[styles.chipText, s.status === "practiced" ? styles.chipTextDone : s.status === "learned" ? styles.chipTextLearned : styles.chipTextNew]}>
+                      {s.status === "practiced" ? "Done" : s.status === "learned" ? "Try the problems" : "New"}
+                    </Text>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </AnimatedPressable>
@@ -147,6 +157,15 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   rowMain: { flex: 1, gap: 2 },
   rowTitle: { ...typography.body, fontSize: 15, color: colors.text },
   rowMeta: { ...typography.caption, color: colors.textMuted, fontSize: 12 },
+  // Same three states as the web Practice list (practice-status.ts).
+  chip: { borderRadius: 999, paddingHorizontal: spacing.sm, paddingVertical: 2 },
+  chipNew: { backgroundColor: colors.primaryBg },
+  chipLearned: { backgroundColor: colors.warningBg },
+  chipDone: { backgroundColor: colors.successLight },
+  chipText: { ...typography.caption, fontSize: 12, fontWeight: "600" },
+  chipTextNew: { color: colors.primary },
+  chipTextLearned: { color: colors.warningDark },
+  chipTextDone: { color: colors.success },
   centered: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing.xxxl, gap: spacing.md },
   emptyTitle: { ...typography.displaySerifItalic, fontSize: 22, lineHeight: 26, color: colors.text, marginTop: spacing.md },
   emptyText: { ...typography.body, color: colors.textSecondary, textAlign: "center", fontSize: 14 },
