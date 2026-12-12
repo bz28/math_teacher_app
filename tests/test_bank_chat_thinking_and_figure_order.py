@@ -1,0 +1,235 @@
+"""The workshop chat thinks before it answers, and a rewrite's figure is held
+to the solver's answer, never the chat's unchecked claim.
+
+Both from the same prod report (2026-12-06): asked to make x an integer, the
+chat wrote numbers before doing their arithmetic (x = 89/6 claimed as 15),
+and the figure was then checked against that wrong claim — "the answer makes
+∠AEB 102°, but the figure has it at 108°" — so three of five replies lost a
+correct diagram as well.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+import api.core.assignment_generation as assignment_generation
+import api.core.question_bank_chat as qbc
+import api.core.question_bank_generation as qbg
+from api.core.geometry.facts import FigureFacts
+from api.core.question_bank_chat import (
+    CHAT_MAX_TOKENS,
+    CHAT_THINKING_BUDGET,
+    CHAT_TIMEOUT_S,
+    chat_with_bank_item,
+)
+
+# The prod problem and its figure, which is right: ∠AEB is drawn at 107.7°,
+# the true answer's (x = 174/11).
+PROBLEM = (
+    r"$\overline{AC}$ and $\overline{BD}$ intersect at $E$. $m\angle AEB = (7x - 3)^\circ$. "
+    r"$m\angle BEC = (4x + 9)^\circ$. Find $x$, $m\angle AEB$, and $m\angle CED$."
+)
+FIGURE = {
+    "type": "geometry", "shape": "construction",
+    "points": {"A": [0.0, 0.0], "B": [5.217, 3.811], "C": [8.0, 0.0], "D": [2.783, -3.811], "E": [4.0, 0.0]},
+    "segments": ["AC", "BD"], "angle_labels": {"AEB": "7x − 3", "BEC": "4x + 9"},
+}
+READING = FigureFacts.model_validate({
+    "points": ["A", "B", "C", "D", "E"], "segments": ["AC", "BD"],
+    "givens": [
+        {"kind": "intersect", "items": ["AC", "BD"], "point": "E"},
+        {"kind": "angle_measure", "items": ["AEB"], "expr": "7x - 3"},
+        {"kind": "angle_measure", "items": ["BEC"], "expr": "4x + 9"},
+    ],
+    "find": [{"kind": "other", "item": "x"}, {"kind": "angle", "item": "AEB"}, {"kind": "angle", "item": "CED"}],
+})
+SOLVED = r"$x = \dfrac{174}{11}$"
+
+
+def _item(*, question: str = "Old question.", final_answer: str | None = "$1$") -> MagicMock:
+    item = MagicMock()
+    item.chat_messages = []
+    item.source_doc_ids = []
+    item.unit_id = None
+    item.course_id = uuid.uuid4()
+    item.question = question
+    item.solution_steps = None
+    item.final_answer = final_answer
+    item.figure_spec = None
+    item.figure_svg = None
+    item.figure_facts = None
+    item.generation_prompt = None
+    return item
+
+
+def _course() -> MagicMock:
+    course = MagicMock()
+    course.subject = "math"
+    course.name = "Geometry"
+    return course
+
+
+def _db() -> MagicMock:
+    db = MagicMock()
+    db.commit = AsyncMock()
+    return db
+
+
+def _rewrite(claimed: str) -> dict[str, Any]:
+    return {"reply": "x is an integer now.", "proposal": {
+        "question": PROBLEM, "final_answer": claimed, "solution_steps": None, "figure_spec": FIGURE,
+    }}
+
+
+async def _chat(monkeypatch: pytest.MonkeyPatch, chat: AsyncMock, solver: AsyncMock,
+                *, item: MagicMock | None = None, images: list[Any] | None = None) -> dict[str, Any]:
+    monkeypatch.setattr(qbc, "fetch_source_documents", AsyncMock(return_value=images or []))
+    monkeypatch.setattr(qbc, "call_claude_json", chat)
+    monkeypatch.setattr(assignment_generation, "generate_solutions", solver)
+    return await chat_with_bank_item(
+        _db(), item or _item(), _course(), teacher_message="make x an integer", user_id=uuid.uuid4(),
+    )
+
+
+@pytest.fixture
+def reading() -> Any:
+    with patch.object(qbg, "read_figure_facts", AsyncMock(return_value=(READING, []))) as m:
+        yield m
+
+
+@pytest.fixture
+def redraw() -> Any:
+    with patch.object(qbg, "redraw_figure", AsyncMock(return_value=None)) as m:
+        yield m
+
+
+# ── Thinking ───────────────────────────────────────────────────────────
+
+
+def test_the_budget_leaves_room_for_the_reply() -> None:
+    # The reply ran to 3,595 tokens in prod with no thinking at all.
+    assert CHAT_THINKING_BUDGET >= 1024 and CHAT_MAX_TOKENS - CHAT_THINKING_BUDGET >= 4096
+    # ~70 tokens/s: a full answer must fit inside the timeout.
+    assert CHAT_TIMEOUT_S >= CHAT_MAX_TOKENS / 70
+
+
+async def test_the_chat_thinks_and_so_does_its_retry(monkeypatch: pytest.MonkeyPatch) -> None:
+    chat = AsyncMock(return_value={"reply": "x = 15 now.", "proposal": {
+        "question": "$(8x - 5)$ and $(4x + 7)$ form a linear pair. Find $x$.", "final_answer": "$x = 15$",
+    }})
+    solver = AsyncMock(return_value=[{"question_text": "", "steps": [], "final_answer": r"$x = \frac{89}{6}$"}])
+
+    await _chat(monkeypatch, chat, solver)
+
+    assert chat.await_count == 2  # the first try missed its answer: one retry
+    for call in chat.await_args_list:
+        assert call.kwargs["thinking_budget"] == CHAT_THINKING_BUDGET
+        assert call.kwargs["max_tokens"] == CHAT_MAX_TOKENS
+        assert call.kwargs["timeout"] == CHAT_TIMEOUT_S
+
+
+async def test_the_chat_with_source_documents_thinks(monkeypatch: pytest.MonkeyPatch) -> None:
+    vision = AsyncMock(return_value={"reply": "Sure.", "proposal": None})
+    monkeypatch.setattr(qbc, "call_claude_vision", vision)
+    monkeypatch.setattr(qbc, "build_vision_content", lambda images, text: [{"type": "text", "text": text}])
+
+    await _chat(monkeypatch, AsyncMock(), AsyncMock(), images=[object()])
+
+    kwargs = vision.await_args.kwargs
+    assert kwargs["thinking_budget"] == CHAT_THINKING_BUDGET and kwargs["max_tokens"] == CHAT_MAX_TOKENS
+    sent = vision.await_args.args[0][0]["text"]
+    assert "SOURCE MATERIALS" in sent and "NOT the question you are revising" in sent
+
+
+# ── A rewrite's figure is held to the solver's answer ─────────────────
+
+
+async def test_a_wrong_claim_no_longer_costs_a_right_figure(
+    monkeypatch: pytest.MonkeyPatch, reading: AsyncMock, redraw: AsyncMock,
+) -> None:
+    # The prod reply: the chat claims x = 15, the numbers give 174/11. The
+    # figure is right; before, it was checked against 15 and dropped.
+    chat = AsyncMock(return_value=_rewrite("$x = 15$"))
+    solver = AsyncMock(return_value=[{"question_text": PROBLEM, "steps": [], "final_answer": SOLVED}])
+
+    msg = await _chat(monkeypatch, chat, solver)
+
+    proposal = msg["proposal"]
+    assert proposal["final_answer"] == SOLVED
+    assert proposal["figure_svg"] and proposal["figure_spec"] == FIGURE
+    redraw.assert_not_awaited()  # nothing for a redraw to fix
+    assert "couldn't draw" not in msg["text"]
+    # The reading isn't shown the unchecked claim either.
+    assert all(c.kwargs["final_answer"] == "" for c in reading.await_args_list)
+
+
+async def test_a_figure_that_contradicts_the_solvers_answer_gets_its_redraw(
+    monkeypatch: pytest.MonkeyPatch, reading: AsyncMock, redraw: AsyncMock,
+) -> None:
+    # The solver says x = 15 (∠AEB = 102°); the figure has ∠AEB at 108°.
+    chat = AsyncMock(return_value=_rewrite("$x = 15$"))
+    solver = AsyncMock(return_value=[{"question_text": PROBLEM, "steps": [], "final_answer": "$x = 15$"}])
+
+    msg = await _chat(monkeypatch, chat, solver)
+
+    assert redraw.await_count == 1
+    issues = redraw.await_args.args[2]
+    assert any("the answer makes ∠AEB 102°" in i for i in issues), issues
+    assert msg["proposal"]["figure_svg"] is None and msg["proposal"]["figure_spec"] is None
+
+
+async def test_the_solver_answer_is_checked_after_the_solve(
+    monkeypatch: pytest.MonkeyPatch, reading: AsyncMock,
+) -> None:
+    order: list[str] = []
+    real = qbg._resolve_figure_with_retry
+
+    async def resolve(*args: Any, **kwargs: Any) -> Any:
+        order.append(f"figure:{kwargs.get('final_answer')}")
+        return await real(*args, **kwargs)
+
+    async def solve(*_a: Any, **_k: Any) -> list[dict[str, Any]]:
+        order.append("solve")
+        return [{"question_text": PROBLEM, "steps": [], "final_answer": SOLVED}]
+
+    monkeypatch.setattr(qbg, "_resolve_figure_with_retry", resolve)
+    await _chat(monkeypatch, AsyncMock(return_value=_rewrite("$x = 15$")), AsyncMock(side_effect=solve))
+
+    # Checked without an answer, solved, then held to the solver's answer.
+    assert order[:3] == ["figure:", "solve", f"figure:{SOLVED}"]
+
+
+async def test_a_figure_only_edit_is_still_held_to_the_stored_answer(
+    monkeypatch: pytest.MonkeyPatch, reading: AsyncMock, redraw: AsyncMock,
+) -> None:
+    # Question unchanged: its stored answer is the trusted one (x = 15 here,
+    # which the figure contradicts), and no solve runs.
+    chat = AsyncMock(return_value={"reply": "Drew it.", "proposal": {"figure_spec": FIGURE}})
+    solver = AsyncMock()
+
+    msg = await _chat(monkeypatch, chat, solver, item=_item(question=PROBLEM, final_answer="$x = 15$"))
+
+    solver.assert_not_awaited()
+    assert reading.await_args.kwargs["final_answer"] == "$x = 15$"
+    assert redraw.await_count == 1
+    assert "proposal" not in msg or not msg["proposal"].get("figure_svg")
+
+
+async def test_a_rewrite_that_cant_be_solved_is_still_checked_against_the_answer_shown(
+    monkeypatch: pytest.MonkeyPatch, reading: AsyncMock, redraw: AsyncMock,
+) -> None:
+    # No solver answer: the chat's own is the one shown, so the figure must
+    # still agree with it (and never print it).
+    chat = AsyncMock(return_value=_rewrite("$x = 15$"))
+    solver = AsyncMock(side_effect=RuntimeError("solver down"))
+
+    msg = await _chat(monkeypatch, chat, solver)
+
+    proposal = msg["proposal"]
+    assert proposal["final_answer"] == "$x = 15$"
+    assert proposal["figure_svg"] is None and proposal["figure_spec"] is None
+    redraw.assert_not_awaited()

@@ -113,7 +113,15 @@ async def build_outcome(
         stored = None if rewrites_question else getattr(item, "figure_facts", None)
         author_card = stored if isinstance(stored, dict) and stored.get("source") == "author" else None
         if top_construction:
-            answer = str(proposal_raw.get("final_answer") or ("" if rewrites_question else item.final_answer or ""))
+            # The figure is held to an answer only when that answer is one we
+            # trust. A rewrite's answer is the chat's own claim until the
+            # solver has checked it (below), and a wrong claim made the
+            # figure fail ("the answer makes ∠AEB 130°, but the figure has it
+            # at 116°") and spent its one redraw on it: three of the five
+            # replies in the prod report (2026-12-06) lost their diagram that
+            # way. So a rewrite's figure is checked here without an answer,
+            # and against the solver's answer once there is one.
+            answer = "" if rewrites_question else str(item.final_answer or "")
             top_figure_spec, top_figure_svg, top_issues, top_facts = await _resolve_figure_with_retry(
                 top_spec_raw, top_text, mode=LLMMode.BANK_CHAT, user_id=str(user_id),
                 final_answer=answer, request=teacher_message, facts=author_card,
@@ -225,13 +233,14 @@ async def build_outcome(
             else:
                 proposal["solution_steps"] = None
             proposal["final_answer"] = str(sol.get("final_answer") or "") or None
-            # The answer is the solver's now: a construction figure must
-            # not print it.
+            # The answer is the solver's now, so the figure is held to it:
+            # it must not print it, nor contradict it. A figure that does gets
+            # its one redraw against this answer.
             if _is_construction(proposal["figure_spec"]):
-                spec, svg, issues = _check_figure(
-                    proposal["figure_spec"], proposal["question"],
-                    final_answer=proposal["final_answer"] or "", request=teacher_message,
-                    facts=proposal.get("figure_facts"),
+                spec, svg, issues, _ = await _resolve_figure_with_retry(
+                    proposal["figure_spec"], proposal["question"], mode=LLMMode.BANK_CHAT,
+                    user_id=str(user_id), final_answer=proposal["final_answer"] or "",
+                    request=teacher_message, facts=proposal.get("figure_facts"),
                 )
                 proposal["figure_spec"], proposal["figure_svg"] = spec, svg
                 if not svg:
@@ -252,6 +261,19 @@ async def build_outcome(
             solved_answer = proposal["final_answer"] or ""
             step_drops = []  # the chat's steps (and their figures) were replaced
             construction_step_drops = resolved_step_drops
+
+    if proposal and proposal.get("question") and not resolved and _is_construction(proposal.get("figure_spec")):
+        # The rewrite couldn't be re-solved, so the answer shown is the
+        # chat's own. Its figure was checked without one (above): it must
+        # still not print the answer shown with it.
+        spec, svg, issues = _check_figure(
+            proposal["figure_spec"], proposal["question"], final_answer=proposal.get("final_answer") or "",
+            request=teacher_message, facts=proposal.get("figure_facts"),
+        )
+        proposal["figure_spec"], proposal["figure_svg"] = spec, svg
+        if not svg:
+            proposal.pop("figure_facts", None)
+        top_issues = issues
 
     return ChatOutcome(
         reply=reply,
