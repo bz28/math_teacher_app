@@ -88,6 +88,13 @@ class TeacherReport(Base):
     ai_grade: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     # {"score_status", "percent"} — the teacher's grade at that moment.
     teacher_grade: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # A report filed from the Workshop: the question as it stood and the
+    # AI chat behind it — every request and proposal, discarded ones
+    # included — copied at filing time (api/services/workshop_report.py).
+    # The chat can be cleared and the question edited after the report;
+    # without this copy the report points at a row that no longer shows
+    # what the teacher was complaining about. Null on grading reports.
+    workshop_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     status: Mapped[str] = mapped_column(String(20), nullable=False, default=REPORT_STATUS_OPEN, index=True)
     resolution_note: Mapped[str | None] = mapped_column(Text, nullable=True)

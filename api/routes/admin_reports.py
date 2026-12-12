@@ -161,6 +161,8 @@ async def _page_labels(db: AsyncSession, reports: list[TeacherReport]) -> dict[u
 
 
 def _serialize(r: TeacherReport, page_label: str | None = None) -> dict[str, Any]:
+    """One report for the inbox. The Workshop snapshot (question, figure
+    SVGs, the whole chat) is detail-only — see `_serialize_detail`."""
     return {
         "page_label": page_label,
         "id": str(r.id),
@@ -189,6 +191,10 @@ def _serialize(r: TeacherReport, page_label: str | None = None) -> dict[str, Any
         "resolution_note": r.resolution_note,
         "resolved_at": r.resolved_at.isoformat() if r.resolved_at else None,
     }
+
+
+def _serialize_detail(r: TeacherReport, page_label: str | None = None) -> dict[str, Any]:
+    return {**_serialize(r, page_label), "workshop_snapshot": r.workshop_snapshot}
 
 
 @router.get("/reports")
@@ -229,7 +235,7 @@ async def get_report(
     r = (await db.execute(select(TeacherReport).where(TeacherReport.id == report_id))).scalar_one_or_none()
     if not r:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
-    return _serialize(r, (await _page_labels(db, [r]))[r.id])
+    return _serialize_detail(r, (await _page_labels(db, [r]))[r.id])
 
 
 @router.patch("/reports/{report_id}")
@@ -255,4 +261,4 @@ async def update_report(
         r.resolved_by_id = None
     await db.commit()
     await db.refresh(r)
-    return _serialize(r, (await _page_labels(db, [r]))[r.id])
+    return _serialize_detail(r, (await _page_labels(db, [r]))[r.id])

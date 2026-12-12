@@ -30,9 +30,11 @@ from api.models.assignment import Assignment, Submission
 from api.models.course import Course
 from api.models.question_bank import QuestionBankItem
 from api.models.teacher_report import REPORT_KINDS, TeacherReport
+from api.models.unit import Unit
 from api.models.user import User
 from api.routes.teacher_courses import get_teacher_course
 from api.services.bank import problem_ids_in_content
+from api.services.workshop_report import workshop_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -173,6 +175,14 @@ def _notify(report: TeacherReport) -> None:
         f"<p><strong>Problem:</strong> {html.escape(report.problem_question)}</p>"
         if report.problem_question else ""
     )
+    ws = report.workshop_snapshot or {}
+    if ws:
+        asks = sum(1 for m in ws.get("chat") or [] if m.get("role") == "teacher")
+        answer = f" · answer {html.escape(ws['final_answer'])}" if ws.get("final_answer") else ""
+        question += (
+            f"<p><strong>From the Workshop:</strong> {html.escape(ws.get('title') or 'Untitled')}"
+            f"{answer} · {asks} chat request{'' if asks == 1 else 's'} attached</p>"
+        )
     subject_where = " · ".join(x for x in (
         report.assignment_title, f"Problem {report.problem_position}" if report.problem_position else None,
     ) if x)
@@ -199,6 +209,52 @@ def _notify(report: TeacherReport) -> None:
     task = asyncio.create_task(_send())
     _notify_tasks.add(task)
     task.add_done_callback(_notify_tasks.discard)
+
+
+async def _attach_workshop_item(
+    db: AsyncSession, report: TeacherReport, body: CreateReportRequest, current_user: CurrentUser,
+) -> None:
+    """A report about a bank item with no submission: one filed from the
+    Workshop. Attaches the item, its course and homework, and a copy of
+    the question and its AI chat as they are now.
+
+    The item must be on one of the teacher's own courses (404 otherwise,
+    the same as a guessed submission id). An item deleted while the
+    dialog was open is simply not attached: the report still lands, with
+    its note and URL, rather than failing the teacher's message.
+    """
+    item = (await db.execute(
+        select(QuestionBankItem).where(QuestionBankItem.id == body.problem_id)
+    )).scalar_one_or_none()
+    if not item:
+        return
+    course = await get_teacher_course(db, item.course_id, current_user.user_id)
+    # The page's homework when it is one of this course's (a reused
+    # question opened from another homework), else the one the question
+    # was written for. Never an id from another course.
+    assignment = None
+    if body.assignment_id:
+        assignment = (await db.execute(
+            select(Assignment).where(
+                Assignment.id == body.assignment_id, Assignment.course_id == course.id,
+            )
+        )).scalar_one_or_none()
+    if assignment is None:
+        assignment = (await db.execute(
+            select(Assignment).where(Assignment.id == item.originating_assignment_id)
+        )).scalar_one_or_none()
+    unit_name = (await db.execute(
+        select(Unit.name).where(Unit.id == item.unit_id)
+    )).scalar_one_or_none()
+
+    report.problem_id = item.id
+    report.problem_question = item.question
+    report.course_id = course.id
+    report.course_name = course.name
+    if assignment is not None:
+        report.assignment_id = assignment.id
+        report.assignment_title = assignment.title
+    report.workshop_snapshot = workshop_snapshot(item, unit_name)
 
 
 @router.post("/reports", status_code=status.HTTP_201_CREATED)
@@ -252,6 +308,8 @@ async def create_report(
             if item:
                 report.problem_id = item.id
                 report.problem_question = item.question
+    elif body.problem_id:
+        await _attach_workshop_item(db, report, body, current_user)
 
     db.add(report)
     await db.commit()
