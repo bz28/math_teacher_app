@@ -5,8 +5,6 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   teacher,
   EntitlementError,
-  DEFAULT_GENERATION_PARAMS,
-  type GenerationParams,
   type TeacherDocument,
   type TeacherRubric,
   type TeacherUnit,
@@ -40,6 +38,7 @@ import { CopyPastHomeworkDialog } from "./past-homework-list";
 import {
   GenerationParamsCustomize,
   persistGenerationParams,
+  useGenerationParams,
 } from "./generation-params-customize";
 import { GenerationAnswersRow } from "./generation-answers-row";
 
@@ -126,7 +125,7 @@ export function NewHomeworkModal({
   // Customize-section selections for generation. Same shape + storage
   // as the in-HW Generate-more modal; selection persists across both
   // entry points so AP teachers don't reselect.
-  const [params, setParams] = useState<GenerationParams>(DEFAULT_GENERATION_PARAMS);
+  const [params, setParams] = useGenerationParams();
   const [docs, setDocs] = useState<TeacherDocument[]>([]);
   const [docsLoaded, setDocsLoaded] = useState(false);
   const [selectedDocs, setSelectedDocs] = useState<Set<string>>(new Set());

@@ -102,7 +102,7 @@ const CHIP_LABELS: Record<string, string> = {
   auto: "Auto",
   integer: "Whole numbers",
   exact: "Exact",
-  decimal_2: "Decimals",
+  decimal_2: "Decimals (2 sig figs)",
   radical: "Radical form",
   rational_exponent: "Rational exponent",
   decimal_3: "Decimals (3 sig figs)",
@@ -148,6 +148,65 @@ export function answerHint(value: string): string {
  *  remembered Radical form is never hidden. */
 export function answerMoreOpenInitially(value: string): boolean {
   return ANSWER_CHIPS_MORE.some((c) => c.value === value);
+}
+
+/** Where a radio's arrow keys land: the next/previous chip, wrapping
+ *  (Right/Down forward, Left/Up back, Home/End to the ends). Null for
+ *  any other key, which the radio group leaves alone. Standard
+ *  radiogroup behavior: moving also selects. */
+export function radioKeyTarget(
+  key: string,
+  index: number,
+  count: number,
+): number | null {
+  if (count <= 0) return null;
+  switch (key) {
+    case "ArrowRight":
+    case "ArrowDown":
+      return (index + 1) % count;
+    case "ArrowLeft":
+    case "ArrowUp":
+      return (index - 1 + count) % count;
+    case "Home":
+      return 0;
+    case "End":
+      return count - 1;
+    default:
+      return null;
+  }
+}
+
+/** The chips on screen: the primary four, plus the More forms set when
+ *  it's open or when the current choice lives there. */
+export function visibleAnswerChips(value: string, moreOpen: boolean): AnswerChip[] {
+  return moreOpen || answerMoreOpenInitially(value)
+    ? [...ANSWER_CHIPS_PRIMARY, ...ANSWER_CHIPS_MORE]
+    : ANSWER_CHIPS_PRIMARY;
+}
+
+/** The generation settings saved in this browser, laid over the
+ *  defaults. Only known keys with a value their dropdown offers are
+ *  taken, so stale or hand-edited storage can neither break the form
+ *  nor send an unknown setting. Corrupt JSON reads as nothing saved. */
+export function mergeSavedParams(
+  raw: string | null,
+  defaults: GenerationParams,
+): GenerationParams {
+  if (!raw) return defaults;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return defaults;
+  }
+  if (!parsed || typeof parsed !== "object") return defaults;
+  const saved = parsed as Record<string, unknown>;
+  const out: Record<string, string> = { ...defaults };
+  for (const { key, options } of PARAM_OPTIONS) {
+    const v = saved[key];
+    if (typeof v === "string" && options.some((o) => o.value === v)) out[key] = v;
+  }
+  return out as unknown as GenerationParams;
 }
 
 /** What Customize still holds: everything except answer form. */
