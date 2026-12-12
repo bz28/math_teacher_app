@@ -852,6 +852,8 @@ export interface TeacherReportData {
   teacher_grade: { score_status: string | null; percent: number | null } | null;
   resolution_note: string | null;
   resolved_at: string | null;
+  /** Filed from the Workshop (it carries a snapshot). On list and detail. */
+  has_workshop_snapshot: boolean;
   /** Detail endpoint only: the question and its AI chat as they were when
    *  a Workshop report was filed. Null on grading and sidebar reports. */
   workshop_snapshot?: WorkshopSnapshot | null;

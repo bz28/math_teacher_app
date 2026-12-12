@@ -190,6 +190,10 @@ def _serialize(r: TeacherReport, page_label: str | None = None) -> dict[str, Any
         "teacher_grade": r.teacher_grade,
         "resolution_note": r.resolution_note,
         "resolved_at": r.resolved_at.isoformat() if r.resolved_at else None,
+        # Filed from the Workshop. Not inferable from the pointers: a
+        # grading report whose submission was deleted keeps its problem_id
+        # with submission_id NULL, the same pair a Workshop report has.
+        "has_workshop_snapshot": r.workshop_snapshot is not None,
     }
 
 

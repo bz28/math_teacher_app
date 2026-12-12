@@ -497,3 +497,27 @@ async def test_workshop_email_names_the_question_and_chat(
     assert "From the Workshop:" in html and "&lt;b&gt;Graphing&lt;/b&gt;" in html
     assert "answer (2, 3)" in html and "2 chat requests attached" in html
     assert "Open in admin console" in html
+
+
+async def test_orphaned_grading_report_is_not_flagged_workshop(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """A grading report keeps problem_id when its submission is deleted
+    (submission_id → NULL): the same pointer pair a Workshop report has.
+    Only the snapshot says Workshop, and both endpoints say so."""
+    h_t, h_a = auth_headers(world["teacher"]), auth_headers(world["admin"])
+    grading = (await client.post("/v1/teacher/reports", headers=h_t, json=_payload(world))).json()["id"]
+    workshop = (await client.post("/v1/teacher/reports", headers=h_t,
+                                  json={"kind": "broken", "problem_id": world["problem_id"]})).json()["id"]
+    async with get_session_factory()() as s:
+        await s.execute(text("DELETE FROM submissions WHERE id = :id"), {"id": world["submission_id"]})
+        await s.commit()
+
+    g = (await client.get(f"/v1/admin/reports/{grading}", headers=h_a)).json()
+    assert g["submission_id"] is None and g["problem_id"] == world["problem_id"]
+    assert g["has_workshop_snapshot"] is False
+    w = (await client.get(f"/v1/admin/reports/{workshop}", headers=h_a)).json()
+    assert w["has_workshop_snapshot"] is True
+    listed = {r["id"]: r for r in (await client.get("/v1/admin/reports?status=all", headers=h_a)).json()["reports"]}
+    assert listed[grading]["has_workshop_snapshot"] is False
+    assert listed[workshop]["has_workshop_snapshot"] is True

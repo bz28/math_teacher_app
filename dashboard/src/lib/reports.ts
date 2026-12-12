@@ -33,11 +33,12 @@ export function creditLabel(
 
 /** "Solving Systems · Problem 4 · D. Park", or — for a sidebar report —
  *  the page it was filed from ("Class page · Algebra I"). */
-/** Filed from the Workshop: a question attached with no submission. Only
- *  the Workshop sends that pair (grading reports always carry a
- *  submission), so the list can tell without the detail-only snapshot. */
-export function isWorkshopReport(r: TeacherReportData): boolean {
-  return !r.submission_id && !!r.problem_id;
+/** Filed from the Workshop. Read from the server's flag, never from the
+ *  pointers: a grading report whose submission was later deleted keeps
+ *  its problem_id with submission_id null — the same pair a Workshop
+ *  report has — and is still a grading report. */
+export function isWorkshopReport(r: Pick<TeacherReportData, "has_workshop_snapshot">): boolean {
+  return r.has_workshop_snapshot;
 }
 
 export function whereLabel(r: TeacherReportData): string {
