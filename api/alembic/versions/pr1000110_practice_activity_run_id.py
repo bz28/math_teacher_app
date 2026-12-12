@@ -1,7 +1,7 @@
 """practice_activity rows belong to a run
 
 Revision ID: pr1000110
-Revises: fx1000108
+Revises: ws1000109
 Create Date: 2026-12-12 00:00:00.000000
 
 Practice used to record a run's rows in one POST when the student
@@ -25,7 +25,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import UUID
 
 revision = "pr1000110"
-down_revision = "fx1000108"
+down_revision = "ws1000109"
 branch_labels = None
 depends_on = None
 
