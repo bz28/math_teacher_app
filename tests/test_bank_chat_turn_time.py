@@ -27,21 +27,21 @@ import api.core.question_bank_chat as qbc
 from api.core.llm_client import LLMMode
 from api.core.question_bank_chat import (
     CHAT_ATTEMPTS,
-    AlreadyAnsweredError,
     CHAT_OPTIONAL_NEEDS_S,
     CHAT_TIMEOUT_S,
     CHAT_TURN_DEADLINE_S,
+    AlreadyAnsweredError,
     chat_with_bank_item,
 )
 from tests.test_bank_chat_thinking_and_figure_order import (
     PROBLEM,
     SOLVED,
     _course,
-    _no_pause,  # noqa: F401 — autouse fixture
-    api_error,
     _item,
+    _no_pause,  # noqa: F401 — autouse fixture
     _rewrite,
     _unusable,
+    api_error,
     reading,  # noqa: F401 — fixture
     redraw,  # noqa: F401 — fixture
 )
