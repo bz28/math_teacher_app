@@ -2132,6 +2132,55 @@
         "title": "DashboardGrade",
         "type": "object"
       },
+      "DashboardPractice": {
+        "description": "A practice set waiting on the dashboard: published to the student,\nnot practiced yet. Ungraded, so no due date or score.",
+        "properties": {
+          "assignment_id": {
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "course_id": {
+            "title": "Course Id",
+            "type": "string"
+          },
+          "course_name": {
+            "title": "Course Name",
+            "type": "string"
+          },
+          "problem_count": {
+            "title": "Problem Count",
+            "type": "integer"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "learned"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "course_id",
+          "course_name",
+          "title",
+          "problem_count",
+          "status",
+          "published_at"
+        ],
+        "title": "DashboardPractice",
+        "type": "object"
+      },
       "Deduction": {
         "description": "One line in a problem's itemized grade receipt \u2014 the AI's\njustification for a single point change. Threaded through the teacher\nsave so the receipt survives an edit that *doesn't* touch the score\n(e.g. confirming the AI grade, or editing only the feedback).",
         "properties": {
@@ -5361,6 +5410,13 @@
             "title": "Overdue",
             "type": "array"
           },
+          "practice_waiting": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardPractice"
+            },
+            "title": "Practice Waiting",
+            "type": "array"
+          },
           "recently_graded": {
             "items": {
               "$ref": "#/components/schemas/DashboardGrade"
@@ -5375,7 +5431,8 @@
           "overdue",
           "closed",
           "in_review",
-          "recently_graded"
+          "recently_graded",
+          "practice_waiting"
         ],
         "title": "StudentDashboardResponse",
         "type": "object"
@@ -5929,6 +5986,28 @@
             "title": "Assignment Id",
             "type": "string"
           },
+          "last_run_first_try": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run First Try"
+          },
+          "last_run_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run Total"
+          },
           "problem_count": {
             "title": "Problem Count",
             "type": "integer"
@@ -5955,6 +6034,15 @@
             ],
             "title": "Source Homework Title"
           },
+          "status": {
+            "enum": [
+              "new",
+              "learned",
+              "practiced"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -5965,7 +6053,10 @@
           "title",
           "problem_count",
           "source_homework_id",
-          "source_homework_title"
+          "source_homework_title",
+          "status",
+          "last_run_first_try",
+          "last_run_total"
         ],
         "title": "StudentPracticeSummary",
         "type": "object"
