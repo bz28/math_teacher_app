@@ -23,7 +23,7 @@ import { CompletionModal } from "./_pieces/workshop-completion";
 import { PracticeVersionBanner, type PracticeOrigin } from "./_pieces/practice-version-banner";
 import { SimilarJobStrip } from "./_pieces/similar-job-strip";
 import { useWorkshopReportContext, WorkshopReportTrigger } from "./_pieces/workshop-report";
-import { dialogAboveWorkshop, isWorkshopShortcut } from "./_pieces/workshop-keys";
+import { isWorkshopShortcut } from "./_pieces/workshop-keys";
 import { AddStepButton, StepControls, StepDraft } from "./_pieces/step-editing";
 
 // Historical data can contain null entries from an early version of the
@@ -614,17 +614,15 @@ export function WorkshopModal({
     if (allResolved) return;
     const handler = (e: KeyboardEvent) => {
       if (busy) return;
-      const target = e.target as HTMLElement;
-      // What owns this key (a dialog above, a text field, a focused
-      // control Enter must press) is decided in isWorkshopShortcut.
       if (
         !isWorkshopShortcut({
           key: e.key,
-          tagName: target.tagName,
-          dialogAbove: dialogAboveWorkshop(rootRef.current, document.querySelectorAll('[aria-modal="true"]')),
-          inSteps: stepsRef.current?.contains(target) ?? false,
-          inEditable: target.closest("[data-click-to-edit]") !== null,
-          inHeader: target.closest("[data-workshop-header]") !== null,
+          defaultPrevented: e.defaultPrevented,
+          target: e.target as HTMLElement,
+          body: document.body,
+          root: rootRef.current,
+          steps: stepsRef.current,
+          dialogs: document.querySelectorAll<HTMLElement>('[aria-modal="true"]'),
         })
       ) {
         return;

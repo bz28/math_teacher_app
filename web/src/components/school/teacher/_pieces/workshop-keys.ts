@@ -27,43 +27,65 @@ export function dialogAboveWorkshop<T>(root: (T & Containing<T>) | null, dialogs
   return false;
 }
 
-/** Where a keydown landed, as the Workshop's handler reads it off the event. */
-export interface WorkshopKey {
-  key: string;
-  /** The focused element's tagName ("BUTTON", "INPUT", …). */
+/** The part of a DOM element the key decision reads. */
+export interface KeyNode<T> extends Containing<T> {
   tagName: string;
-  /** A dialog that isn't the Workshop's own is open (dialogAboveWorkshop). */
-  dialogAbove: boolean;
-  /** Focus is inside the solution steps list. */
-  inSteps: boolean;
-  /** Focus is on a click-to-edit field (`[data-click-to-edit]`). */
-  inEditable: boolean;
-  /** Focus is on a header control (`[data-workshop-header]`): the report flag or ✕. */
-  inHeader: boolean;
+  closest(selector: string): unknown;
+}
+
+/** A keydown, as the Workshop's window handler sees it. */
+export interface WorkshopKeyEvent<T> {
+  key: string;
+  /** Something already handled it (Modal marks the Escape it consumes). */
+  defaultPrevented: boolean;
+  /** The focused element (or document.body when nothing is). */
+  target: T & KeyNode<T>;
+  body: T;
+  /** The Workshop's outermost element. */
+  root: (T & Containing<T>) | null;
+  /** The solution steps list. */
+  steps: (T & Containing<T>) | null;
+  /** Every open `[aria-modal="true"]`. */
+  dialogs: Iterable<T>;
 }
 
 const ACTIVATE = ["Enter", " "];
 const ARROWS = ["ArrowUp", "ArrowDown"];
 
 /**
- * Should the Workshop's window-level shortcuts handle this key? False when
- * the key belongs to something else:
+ * Should the Workshop's window-level shortcuts handle this key? The whole
+ * decision lives here so the handler is one call. False when the key
+ * belongs to something else:
+ * - something already handled it (defaultPrevented): Modal's Escape runs
+ *   first, on document, and by the time the window sees it the dialog may
+ *   already be gone, so "is a dialog open?" alone let one Escape close
+ *   both the report dialog and the Workshop;
  * - a dialog stacked above the Workshop (its Enter sends, its Escape
  *   closes only itself);
  * - a text field;
- * - Enter/Space on a focused control that Enter must press: a steps-list
- *   button, a click-to-edit field, or a header button (the report flag,
- *   ✕). Without the header case, Enter on the flag — or the next Enter
- *   after the report dialog closes and hands focus back to the flag —
- *   approved the question instead.
+ * - Enter/Space on a focused control that Enter must press:
+ *   - anything outside the Workshop (the sidebar's "Report a problem",
+ *     which gets focus back when its dialog closes);
+ *   - a steps-list button or a click-to-edit field;
+ *   - a header button (the report flag, ✕), where Enter used to approve,
+ *     including the next Enter after the report dialog hands focus back.
  * - ↑↓ inside the steps list, which mustn't collapse it.
  * Footer buttons are deliberately not exempt: they keep focus after a
- * mouse click, and Enter there must still approve.
+ * mouse click, and Enter there must still approve. So does Enter with
+ * nothing focused (target is body).
  */
-export function isWorkshopShortcut(k: WorkshopKey): boolean {
-  if (k.dialogAbove) return false;
-  if (k.tagName === "INPUT" || k.tagName === "TEXTAREA") return false;
-  if (ACTIVATE.includes(k.key) && (k.inSteps || k.inEditable || k.inHeader)) return false;
-  if (ARROWS.includes(k.key) && k.inSteps) return false;
+export function isWorkshopShortcut<T>(e: WorkshopKeyEvent<T>): boolean {
+  if (e.defaultPrevented) return false;
+  if (dialogAboveWorkshop(e.root, e.dialogs)) return false;
+  const t = e.target;
+  if (t.tagName === "INPUT" || t.tagName === "TEXTAREA") return false;
+  const inSteps = e.steps?.contains(t) ?? false;
+  if (ACTIVATE.includes(e.key)) {
+    const outside = t !== e.body && !(e.root?.contains(t) ?? false);
+    if (outside || inSteps) return false;
+    if (t.closest("[data-click-to-edit]") !== null) return false;
+    if (t.closest("[data-workshop-header]") !== null) return false;
+  }
+  if (ARROWS.includes(e.key) && inSteps) return false;
   return true;
 }

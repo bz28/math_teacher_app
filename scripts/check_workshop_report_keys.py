@@ -9,7 +9,11 @@ dialog. It asserts the question was neither approved nor rejected, the
 Workshop is still open, the report landed, and Escape closed only the
 dialog. It also presses Enter on the focused report flag (opens the
 report, doesn't approve), again after Escape hands focus back to the flag,
-and on the header ✕ (closes the Workshop). Exits non-zero on any failure; captures
+and on the header ✕ (closes the Workshop). Escape with focus on Cancel,
+on Send report, and on the page body on the "sent" screen closes only
+the dialog. On the review page, a report opened from the sidebar and
+cancelled hands focus back to the sidebar button, and Enter there must
+not approve. Exits non-zero on any failure; captures
 docs/design/workshop-report-dialog-over-popup.png.
 
     .venv/bin/python -m scripts.check_workshop_report_keys
@@ -128,6 +132,82 @@ async def _drive(page: Any, item_id: uuid.UUID, expected_status: str, label: str
     return failures
 
 
+async def _reload(page: Any) -> None:
+    await page.reload(wait_until="networkidle", timeout=90000)
+    await page.wait_for_timeout(2000)
+
+
+async def _open_popup(page: Any) -> None:
+    await page.get_by_role("button", name="Edit question").first.click()
+    await page.get_by_label("Close workshop").wait_for()
+    await page.wait_for_timeout(800)
+
+
+async def _escape_cases(page: Any, item_id: uuid.UUID, expected_status: str, label: str) -> list[str]:
+    """Escape in the report dialog closes only the dialog, wherever focus is."""
+    failures: list[str] = []
+    header = page.get_by_role("button", name="Report a problem with this question")
+    dialog = page.get_by_role("dialog", name="Report a problem")
+    close = page.get_by_label("Close workshop")
+
+    async def escape_with(focus: str) -> bool:
+        await page.keyboard.press("Escape")
+        await page.wait_for_timeout(800)
+        if await dialog.is_visible():
+            failures.append(f"{label}: Escape with focus on {focus} didn't close the report dialog")
+        if not await close.is_visible():
+            failures.append(f"{label}: Escape with focus on {focus} closed the Workshop too")
+            return False
+        return True
+
+    for name in ("Cancel", "Send report"):
+        await header.click()
+        await dialog.wait_for()
+        await page.wait_for_timeout(300)
+        await dialog.get_by_role("button", name=name).focus()
+        if not await escape_with(name):
+            return failures
+    # The "it's on its way" screen after sending, with focus on the page body.
+    await header.click()
+    await dialog.wait_for()
+    await dialog.get_by_role("radio", name="Something's broken").check()
+    await dialog.get_by_placeholder("What were you trying to do").fill(f"{label}: escape check")
+    await dialog.get_by_role("button", name="Send report").click()
+    await page.get_by_role("button", name="Done", exact=True).wait_for()
+    await page.evaluate("() => document.activeElement?.blur?.()")
+    if not await escape_with("the page body, on the sent screen"):
+        return failures
+    if (status := await _item_status(item_id)) != expected_status:
+        failures.append(f"{label}: the Escape checks moved the question {expected_status} -> {status}")
+    return failures
+
+
+async def _sidebar_report(page: Any, item_id: uuid.UUID) -> list[str]:
+    """Page mode: a report opened from the sidebar, cancelled, hands focus
+    back to the sidebar button; the next Enter is that button's, not approve."""
+    failures: list[str] = []
+    side = page.get_by_role("button", name="Report a problem", exact=True)
+    dialog = page.get_by_role("dialog", name="Report a problem")
+    await side.click()
+    await dialog.wait_for()
+    await dialog.get_by_role("button", name="Cancel").click()
+    await page.wait_for_timeout(800)
+    on_side = await page.evaluate("() => document.activeElement?.textContent ?? ''")
+    if "Report a problem" not in on_side:
+        failures.append(f"sidebar report: focus didn't return to the sidebar button (got {on_side!r})")
+    await page.keyboard.press("Enter")
+    await page.wait_for_timeout(1200)
+    if (status := await _item_status(item_id)) != "pending":
+        failures.append(f"sidebar report: Enter on the sidebar button moved the question pending -> {status}")
+        return failures
+    if await dialog.is_visible():
+        await page.keyboard.press("Escape")
+        await page.wait_for_timeout(600)
+    if not await page.get_by_label("Close workshop").is_visible():
+        failures.append("sidebar report: the Workshop closed")
+    return failures
+
+
 async def main() -> None:
     w = await seed()
     async with get_session_factory()() as s:
@@ -151,6 +231,12 @@ async def main() -> None:
             await page.goto(f"{WEB_BASE}{w['review_path']}", wait_until="networkidle", timeout=90000)
             await page.wait_for_timeout(2000)
             failures += await _drive(page, item_id, "pending", "review page", None)
+            # A filed report turns the flag into a "Reported" pill until the
+            # page reloads, so each case starts from a fresh load.
+            await _reload(page)
+            failures += await _escape_cases(page, item_id, "pending", "review page")
+            await _reload(page)
+            failures += await _sidebar_report(page, item_id)
 
             # 2. Homework page: the Workshop as a popup over the page. An
             # approved question, so the popup's x (reject) would show.
@@ -162,11 +248,12 @@ async def main() -> None:
             await page.goto(f"{WEB_BASE}{w['review_path'].removesuffix('/review')}",
                             wait_until="networkidle", timeout=90000)
             await page.wait_for_timeout(2000)
-            await page.get_by_role("button", name="Edit question").first.click()
-            await page.get_by_label("Close workshop").wait_for()
-            await page.wait_for_timeout(800)
+            await _open_popup(page)
             failures += await _drive(page, item_id, "approved", "homework popup",
                                      "workshop-report-dialog-over-popup.png")
+            await _reload(page)
+            await _open_popup(page)
+            failures += await _escape_cases(page, item_id, "approved", "homework popup")
             # With no dialog open, the Workshop's own shortcuts still work:
             # c toggles the chat panel. (Reopen it if a bug above closed it.)
             if not await page.get_by_label("Close workshop").is_visible():
@@ -202,7 +289,8 @@ async def main() -> None:
     if failures:
         raise SystemExit("FAIL\n  " + "\n  ".join(failures))
     print("PASS: shortcuts inert under the report dialog on both paths; reports filed; "
-          "Escape closes only the dialog; Enter on the flag and ✕ presses them; "
+          "Escape closes only the dialog (any focus); Enter on the flag, ✕ and the "
+          "sidebar button presses them; "
           "shortcuts work with no dialog")
 
 
