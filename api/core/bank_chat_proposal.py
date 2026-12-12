@@ -8,6 +8,7 @@ is everything the reply is then written from.
 """
 
 import logging
+import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
@@ -18,6 +19,46 @@ from api.models.course import Course
 from api.models.question_bank import QuestionBankItem
 
 logger = logging.getLogger(__name__)
+
+# Why a step diagram goes when the question's diagram does: it was drawn on
+# top of a figure the checker rejected, so nothing left vouches for it.
+QUESTION_FIGURE_DROPPED = "it was drawn on the question's diagram, which couldn't be drawn"
+
+
+class TurnDeadline:
+    """How long one chat turn has left. The required work (the chat call,
+    the solve, the first check of each figure) runs to the turn's hard
+    limit; optional work (a second ask, a redraw after the solve) starts
+    only with `optional_needs` seconds still left."""
+
+    def __init__(self, seconds: float, *, optional_needs: float) -> None:
+        self.ends = time.monotonic() + seconds
+        self.optional_needs = optional_needs
+
+    def remaining(self) -> float:
+        return max(0.0, self.ends - time.monotonic())
+
+    def allows_optional(self) -> bool:
+        return self.remaining() >= self.optional_needs
+
+
+def _allows_optional(deadline: TurnDeadline | None) -> bool:
+    return deadline is None or deadline.allows_optional()
+
+
+def _drop_step_figures(steps: list[Any] | None) -> dict[int, list[str]]:
+    """Take the construction figures off `steps` (in place), because the
+    question figure they were drawn on was dropped. Returns why, per 1-based
+    step number, for the reply."""
+    from api.core.question_bank_generation import _is_construction
+
+    drops: dict[int, list[str]] = {}
+    for n, step in enumerate(steps or [], start=1):
+        if isinstance(step, dict) and _is_construction(step.get("figure_spec")):
+            for key in ("figure_spec", "figure_svg", "figure_facts"):
+                step.pop(key, None)
+            drops[n] = [QUESTION_FIGURE_DROPPED]
+    return drops
 
 
 @dataclass
@@ -53,6 +94,7 @@ async def build_outcome(
     *,
     teacher_message: str,
     user_id: uuid.UUID,
+    deadline: TurnDeadline | None = None,
 ) -> ChatOutcome:
     # Local import — keeps the chat module loadable without the
     # geometry render path, but lets us pre-render the proposal's
@@ -163,6 +205,10 @@ async def build_outcome(
             step_facts = top_facts if top_figure_svg else (
                 None if rewrites_question else item.figure_facts
             )
+            # A rewrite whose new question figure was dropped has nothing
+            # for a step's construction to be drawn on.
+            question_figure_dropped = rewrites_question and top_construction and not top_figure_svg
+            dropped_with_question = _drop_step_figures(tmp) if question_figure_dropped else {}
             # Pre-render any per-step figures so the preview can
             # display them; accept_chat_proposal re-runs the same
             # path to write the final state.
@@ -171,6 +217,7 @@ async def build_outcome(
                     tmp, question_text=top_text, question_spec=step_base,
                     mode=LLMMode.BANK_CHAT, user_id=str(user_id), facts=step_facts,
                 )
+                construction_step_drops = {**construction_step_drops, **dropped_with_question}
             # _render_step_figures keeps every (dict) step, in order.
             step_drops = [
                 f"I couldn't draw the diagram for step {i}. "
@@ -223,29 +270,45 @@ async def build_outcome(
         if sol and not str(sol.get("final_answer") or "").startswith(
             SOLUTION_FAILED_SENTINEL_PREFIX
         ):
+            proposal["final_answer"] = str(sol.get("final_answer") or "") or None
+            # The answer is the solver's now, so the figure is held to it
+            # first: it must not print it, nor contradict it. A figure that
+            # does gets its one redraw against this answer, when the turn
+            # has time for one (else it is only checked).
+            question_figure_dropped = False
+            if _is_construction(proposal["figure_spec"]):
+                if _allows_optional(deadline):
+                    spec, svg, issues, _ = await _resolve_figure_with_retry(
+                        proposal["figure_spec"], proposal["question"], mode=LLMMode.BANK_CHAT,
+                        user_id=str(user_id), final_answer=proposal["final_answer"] or "",
+                        request=teacher_message, facts=proposal.get("figure_facts"),
+                    )
+                else:
+                    logger.warning("Workshop turn short on time; checking the figure without a redraw")
+                    spec, svg, issues = _check_figure(
+                        proposal["figure_spec"], proposal["question"],
+                        final_answer=proposal["final_answer"] or "", request=teacher_message,
+                        facts=proposal.get("figure_facts"),
+                    )
+                proposal["figure_spec"], proposal["figure_svg"] = spec, svg
+                if not svg:
+                    proposal.pop("figure_facts", None)
+                    question_figure_dropped = True
+                top_issues = issues
+            # Then the solver's steps, drawn on the question figure as it
+            # now stands; with that figure gone, their constructions go too.
             steps = sol.get("steps")
             resolved_step_drops: dict[int, list[str]] = {}
             if isinstance(steps, list) and steps:
+                steps = [dict(s) if isinstance(s, dict) else s for s in steps]
+                dropped_with_question = _drop_step_figures(steps) if question_figure_dropped else {}
                 proposal["solution_steps"], resolved_step_drops, _ = await _render_step_figures_with_retry(
                     steps, question_text=proposal["question"], question_spec=proposal["figure_spec"],
                     mode=LLMMode.BANK_CHAT, user_id=str(user_id), facts=proposal.get("figure_facts"),
                 )
+                resolved_step_drops = {**resolved_step_drops, **dropped_with_question}
             else:
                 proposal["solution_steps"] = None
-            proposal["final_answer"] = str(sol.get("final_answer") or "") or None
-            # The answer is the solver's now, so the figure is held to it:
-            # it must not print it, nor contradict it. A figure that does gets
-            # its one redraw against this answer.
-            if _is_construction(proposal["figure_spec"]):
-                spec, svg, issues, _ = await _resolve_figure_with_retry(
-                    proposal["figure_spec"], proposal["question"], mode=LLMMode.BANK_CHAT,
-                    user_id=str(user_id), final_answer=proposal["final_answer"] or "",
-                    request=teacher_message, facts=proposal.get("figure_facts"),
-                )
-                proposal["figure_spec"], proposal["figure_svg"] = spec, svg
-                if not svg:
-                    proposal.pop("figure_facts", None)
-                top_issues = issues
             # Replace (not append) the chat's prose: its narrative may assert a
             # specific answer it computed free-hand, which can disagree with the
             # solver's verified one (we saw the reply claim 118° while the
@@ -273,6 +336,10 @@ async def build_outcome(
         proposal["figure_spec"], proposal["figure_svg"] = spec, svg
         if not svg:
             proposal.pop("figure_facts", None)
+            # Its steps were drawn on it (above): they go with it.
+            construction_step_drops = {
+                **construction_step_drops, **_drop_step_figures(proposal.get("solution_steps")),
+            }
         top_issues = issues
 
     return ChatOutcome(

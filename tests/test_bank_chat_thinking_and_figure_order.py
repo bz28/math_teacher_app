@@ -266,3 +266,109 @@ async def test_a_rewrite_that_cant_be_solved_is_still_checked_against_the_answer
     assert proposal["final_answer"] == "$x = 15$"
     assert proposal["figure_svg"] is None and proposal["figure_spec"] is None
     redraw.assert_not_awaited()
+
+
+# ── Step figures are drawn on the question figure as it ends up ───────
+
+REDRAWN = {**FIGURE, "angle_labels": {"AEB": "7x − 3", "BEC": "4x + 9", "CED": ""}}
+STEP = {"title": "Vertical angles", "description": "∠CED = ∠AEB.", "figure_spec": FIGURE}
+
+
+def _steps_passed(seen: list[Any]) -> AsyncMock:
+    """A step renderer that draws every step figure it is given (as if it
+    passed its check), noting what it was drawn on."""
+    async def render(steps: list[Any], **kwargs: Any) -> Any:
+        seen.append(kwargs["question_spec"])
+        out = [{**s, "figure_svg": "<svg/>"} if s.get("figure_spec") else dict(s) for s in steps]
+        return out, {}, None
+    return AsyncMock(side_effect=render)
+
+
+async def test_the_solvers_steps_are_drawn_on_the_figure_as_it_ends_up(
+    monkeypatch: pytest.MonkeyPatch, reading: AsyncMock,
+) -> None:
+    # Held to the solver's answer, the question figure is redrawn; the
+    # steps must be checked against that redrawn figure, not the old one.
+    order: list[str] = []
+
+    async def resolve(*_a: Any, **kwargs: Any) -> Any:
+        order.append("figure")
+        return (REDRAWN if kwargs.get("final_answer") else FIGURE), "<svg/>", [], READING
+
+    drawn_on: list[Any] = []
+    render = _steps_passed(drawn_on)
+
+    async def steps(*a: Any, **k: Any) -> Any:
+        order.append("steps")
+        return await render(*a, **k)
+
+    monkeypatch.setattr(qbg, "_resolve_figure_with_retry", resolve)
+    monkeypatch.setattr(qbg, "_render_step_figures_with_retry", steps)
+    solver = AsyncMock(return_value=[{"question_text": PROBLEM, "steps": [STEP], "final_answer": SOLVED}])
+
+    msg = await _chat(monkeypatch, AsyncMock(return_value=_rewrite(SOLVED)), solver)
+
+    assert order == ["figure", "figure", "steps"]  # before the solve, after it, then the steps
+    assert drawn_on == [REDRAWN]
+    assert msg["proposal"]["figure_spec"] == REDRAWN
+    assert msg["proposal"]["solution_steps"][0]["figure_svg"]
+
+
+async def test_a_dropped_question_figure_takes_the_solvers_step_figures_with_it(
+    monkeypatch: pytest.MonkeyPatch, reading: AsyncMock, redraw: AsyncMock,
+) -> None:
+    # The figure contradicts the solver (x = 15 makes ∠AEB 102°) and its
+    # redraw fails: no question figure, so no step drawn on it either.
+    monkeypatch.setattr(qbg, "_render_step_figures_with_retry", _steps_passed([]))
+    solver = AsyncMock(return_value=[{"question_text": PROBLEM, "steps": [STEP], "final_answer": "$x = 15$"}])
+
+    msg = await _chat(monkeypatch, AsyncMock(return_value=_rewrite("$x = 15$")), solver)
+
+    proposal = msg["proposal"]
+    assert proposal["figure_svg"] is None
+    step = proposal["solution_steps"][0]
+    assert "figure_spec" not in step and "figure_svg" not in step
+    assert "the diagram for step 1" in msg["text"] and "question's diagram" in msg["text"]
+
+
+async def test_an_unsolved_rewrites_step_figures_go_with_its_question_figure(
+    monkeypatch: pytest.MonkeyPatch, reading: AsyncMock, redraw: AsyncMock,
+) -> None:
+    # Can't be re-solved: the figure passes without an answer, then fails
+    # against the claim shown (x = 15). The chat's own step figure, drawn
+    # on it, must go too.
+    monkeypatch.setattr(qbg, "_render_step_figures_with_retry", _steps_passed([]))
+    reply = _rewrite("$x = 15$")
+    reply["proposal"]["solution_steps"] = [STEP]
+
+    msg = await _chat(monkeypatch, AsyncMock(return_value=reply), AsyncMock(side_effect=RuntimeError("down")))
+
+    proposal = msg["proposal"]
+    assert proposal["figure_svg"] is None
+    step = proposal["solution_steps"][0]
+    assert "figure_spec" not in step and "figure_svg" not in step
+
+
+async def test_a_rewrite_whose_figure_is_dropped_first_draws_no_step_on_it(
+    monkeypatch: pytest.MonkeyPatch, reading: AsyncMock,
+) -> None:
+    # The question figure fails before the solve: the chat's step
+    # constructions never reach the renderer.
+    async def resolve(*_a: Any, **_k: Any) -> Any:
+        return None, None, ["the figure doesn't match the problem"], None
+
+    given: list[Any] = []
+
+    async def render(steps: list[Any], **_k: Any) -> Any:
+        given.extend(steps)
+        return [dict(s) for s in steps], {}, None
+
+    monkeypatch.setattr(qbg, "_resolve_figure_with_retry", resolve)
+    monkeypatch.setattr(qbg, "_render_step_figures_with_retry", AsyncMock(side_effect=render))
+    reply = _rewrite("$x = 15$")
+    reply["proposal"]["solution_steps"] = [STEP]
+
+    msg = await _chat(monkeypatch, AsyncMock(return_value=reply), AsyncMock(side_effect=RuntimeError("down")))
+
+    assert given and not any("figure_spec" in s for s in given)
+    assert "the diagram for step 1" in msg["text"]
