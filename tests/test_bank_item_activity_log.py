@@ -319,5 +319,44 @@ async def test_a_resend_of_a_saved_turn_runs_and_records_nothing_new(
     assert _names(await _actions(item_id)) == ["bank_item.workshop_chat"]
 
 
+async def test_a_try_that_finishes_after_its_resend_saved_records_nothing(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """Try A's browser gave up while A kept running; resend B (same id)
+    ran and saved the turn first. When A finishes it must neither save the
+    turn again nor record a second activity row."""
+    import asyncio
+
+    await _setup(world)
+    item_id = world["pending_sibling_id"]
+    a_started, a_may_finish = asyncio.Event(), asyncio.Event()
+    answers = iter(["from A", "from B"])
+
+    async def chat(*_a: Any, **_k: Any) -> dict[str, Any]:
+        reply = next(answers)
+        if reply == "from A":
+            a_started.set()
+            await a_may_finish.wait()
+        return {"reply": reply, "proposal": None}
+
+    body = {"message": "make the wording clearer", "client_message_id": "m-1"}
+    url = f"/v1/teacher/question-bank/{item_id}/chat"
+    with patch("api.core.question_bank_chat.call_claude_json", new=AsyncMock(side_effect=chat)), patch(
+        "api.core.question_bank_chat.fetch_source_documents", new=AsyncMock(return_value=[]),
+    ):
+        a = asyncio.create_task(client.post(url, json=body, headers=_hdr(world)))
+        await asyncio.wait_for(a_started.wait(), 10)
+        b = await client.post(url, json=body, headers=_hdr(world))
+        a_may_finish.set()
+        a_done = await asyncio.wait_for(a, 10)
+
+    assert b.status_code == a_done.status_code == 200, (b.text, a_done.text)
+    turns = a_done.json()["chat_messages"]
+    assert [(m["role"], m["text"]) for m in turns] == [
+        ("teacher", "make the wording clearer"), ("ai", "from B"),
+    ]
+    assert _names(await _actions(item_id)) == ["bank_item.workshop_chat"]
+
+
 def _names(rows: list[tuple[str, dict[str, Any] | None]]) -> list[str]:
     return [a for a, _ in rows]
