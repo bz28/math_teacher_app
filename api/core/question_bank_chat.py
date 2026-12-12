@@ -48,6 +48,22 @@ CHAT_SOFT_CAP = 20
 CHAT_HARD_CAP = 100
 CHAT_CONTEXT_WINDOW = 20
 
+# The chat thinks before it answers. Without it, it wrote a rewrite's
+# numbers before doing their arithmetic: asked three times to make x an
+# integer (prod, 2026-12-06), it claimed x = 14, 11 and 11 for rewrites
+# whose x is 89/6, 170/13 and 151/11. The same mechanism the solver
+# (`step_decomposition`) has run on in prod: Sonnet 4.6, a thinking
+# budget, the tool chosen "auto". Sonnet 5.5 can't take the chat's schema
+# through structured outputs (its figure maps, e.g. `points`, are objects
+# keyed by name, which strict schemas refuse). The reply itself runs to
+# ~3.6k tokens at most in prod (max 3,595 of 4,096 before thinking), so
+# max_tokens leaves that room on top of the budget.
+CHAT_THINKING_BUDGET = 4000
+CHAT_MAX_TOKENS = CHAT_THINKING_BUDGET + 6000
+# Output streams at ~70 tokens/s; a full CHAT_MAX_TOKENS answer needs about
+# 140 s, past call_claude_json's 90 s default.
+CHAT_TIMEOUT_S = 180.0
+
 
 _CHAT_SYSTEM_TEMPLATE = load_prompt("bank_chat_system")
 
@@ -207,7 +223,6 @@ async def chat_with_bank_item(
 
     cfg = get_config(course.subject)
     system_prompt = _chat_system_prompt(str(cfg["professor_role"]))
-    reply_schema = BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA
 
     user_context = _build_user_context(item, unit_name, course.name) + _figure_context(item)
 
@@ -228,41 +243,7 @@ async def chat_with_bank_item(
     seed = "\n".join(seed_lines)
 
     try:
-        if images:
-            # call_claude_vision doesn't take a separate system prompt — inline
-            # the workshop role into the user content prefix. The image
-            # preamble is loud on purpose: without it Claude tends to read the
-            # source docs as "the question to edit" rather than reference material.
-            source_preamble = (
-                "The attached documents are the SOURCE MATERIALS the question "
-                "was originally generated from — textbook pages, worksheets, "
-                "or notes. They are reference for style/notation/topic only. "
-                "They are NOT the question you are revising. The question to "
-                "revise is in the 'Current question:' text further down."
-            )
-            content = build_vision_content(
-                images, f"{system_prompt}\n\n{source_preamble}\n\n{seed}",
-            )
-            result = await call_claude_vision(
-                content,
-                mode=LLMMode.BANK_CHAT,
-                tool_schema=reply_schema,
-                user_id=str(user_id),
-                model=MODEL_REASON,
-                max_tokens=4096,
-                prompt_ids=("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules"),
-            )
-        else:
-            result = await call_claude_json(
-                system_prompt,
-                seed,
-                mode=LLMMode.BANK_CHAT,
-                tool_schema=reply_schema,
-                user_id=str(user_id),
-                model=MODEL_REASON,
-                max_tokens=4096,
-                prompt_ids=("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules"),
-            )
+        result = await _call_chat(system_prompt, seed, images, user_id=user_id)
     except Exception as e:
         logger.exception("Bank chat call failed")
         raise RuntimeError(f"AI chat failed: {e}") from e
@@ -277,16 +258,7 @@ async def chat_with_bank_item(
         # try, told what its numbers really give. Text only: a miss is
         # arithmetic, and the source documents are most of a call's cost.
         try:
-            raw = await call_claude_json(
-                system_prompt,
-                seed + _missed_answer_feedback(outcome),
-                mode=LLMMode.BANK_CHAT,
-                tool_schema=reply_schema,
-                user_id=str(user_id),
-                model=MODEL_REASON,
-                max_tokens=4096,
-                prompt_ids=("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules"),
-            )
+            raw = await _call_chat(system_prompt, seed + _missed_answer_feedback(outcome), [], user_id=user_id)
             retry = await build_outcome(
                 raw, item, course, teacher_message=teacher_message, user_id=user_id,
             )
@@ -348,6 +320,50 @@ async def chat_with_bank_item(
     await db.commit()
 
     return ai_msg
+
+
+_CHAT_PROMPT_IDS = ("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules")
+# call_claude_vision doesn't take the chat's role as a separate system
+# prompt here: it is inlined ahead of the documents. The preamble is loud on
+# purpose: without it Claude tends to read the source docs as "the question
+# to edit" rather than reference material.
+_SOURCE_PREAMBLE = (
+    "The attached documents are the SOURCE MATERIALS the question "
+    "was originally generated from — textbook pages, worksheets, "
+    "or notes. They are reference for style/notation/topic only. "
+    "They are NOT the question you are revising. The question to "
+    "revise is in the 'Current question:' text further down."
+)
+
+
+async def _call_chat(system_prompt: str, seed: str, images: list[Any], *, user_id: uuid.UUID) -> dict[str, Any]:
+    """One chat turn: with the source documents when there are any (the
+    retry goes without them: a miss is arithmetic, and the documents are
+    most of a call's cost). Thinks first (CHAT_THINKING_BUDGET)."""
+    if images:
+        content = build_vision_content(images, f"{system_prompt}\n\n{_SOURCE_PREAMBLE}\n\n{seed}")
+        return await call_claude_vision(
+            content,
+            mode=LLMMode.BANK_CHAT,
+            tool_schema=BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA,
+            user_id=str(user_id),
+            model=MODEL_REASON,
+            max_tokens=CHAT_MAX_TOKENS,
+            thinking_budget=CHAT_THINKING_BUDGET,
+            prompt_ids=_CHAT_PROMPT_IDS,
+        )
+    return await call_claude_json(
+        system_prompt,
+        seed,
+        mode=LLMMode.BANK_CHAT,
+        tool_schema=BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA,
+        user_id=str(user_id),
+        model=MODEL_REASON,
+        max_tokens=CHAT_MAX_TOKENS,
+        thinking_budget=CHAT_THINKING_BUDGET,
+        timeout=CHAT_TIMEOUT_S,
+        prompt_ids=_CHAT_PROMPT_IDS,
+    )
 
 
 def _retry_improves(first: ChatOutcome, retry: ChatOutcome) -> bool:
