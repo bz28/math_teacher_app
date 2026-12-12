@@ -30,34 +30,30 @@ branch_labels = None
 depends_on = None
 
 
-def upgrade() -> None:
-    op.add_column("practice_activity", sa.Column("run_id", UUID(as_uuid=True), nullable=True))
-    op.execute(
-        """
+# The two backfills, as constants so tests/test_migration_practice_run_id.py
+# runs exactly this SQL against seeded legacy rows.
+
+# One run id per historical batch: (student, set, mode, created_at). Only
+# rows without one, so it is safe to run over a partly-filled table.
+BACKFILL_RUN_IDS = """
         UPDATE practice_activity pa
         SET run_id = g.run_id
         FROM (
             SELECT student_id, practice_assignment_id, mode, created_at,
                    gen_random_uuid() AS run_id
             FROM practice_activity
+            WHERE run_id IS NULL
             GROUP BY student_id, practice_assignment_id, mode, created_at
         ) g
         WHERE pa.student_id = g.student_id
           AND pa.practice_assignment_id = g.practice_assignment_id
           AND pa.mode = g.mode
           AND pa.created_at = g.created_at
+          AND pa.run_id IS NULL
         """
-    )
-    op.alter_column("practice_activity", "run_id", nullable=False)
-    # The funnel reads practice.start / practice.finish from the activity
-    # log. Before this release a practice run left rows ONLY when it
-    # finished, so every historical practice run is a started-and-finished
-    # run: log both, at the time its rows were written, so the funnel is
-    # right for history too. Learn rows were per problem with no run, so
-    # they get no events (they still count as "started" via their rows).
-    # `practice.open` can't be reconstructed; opens count from here on.
-    op.execute(
-        """
+
+# practice.start + practice.finish for every historical practice run.
+BACKFILL_RUN_EVENTS = """
         INSERT INTO activity_log
             (id, actor_user_id, actor_role, school_id, action, target_type,
              target_id, action_metadata, ip_address, performed_at)
@@ -85,7 +81,20 @@ def upgrade() -> None:
         LEFT JOIN users u ON u.id = r.student_id
         CROSS JOIN (VALUES ('practice.start'), ('practice.finish')) AS ev(action)
         """
-    )
+
+
+def upgrade() -> None:
+    op.add_column("practice_activity", sa.Column("run_id", UUID(as_uuid=True), nullable=True))
+    op.execute(BACKFILL_RUN_IDS)
+    op.alter_column("practice_activity", "run_id", nullable=False)
+    # The funnel reads practice.start / practice.finish from the activity
+    # log. Before this release a practice run left rows ONLY when it
+    # finished, so every historical practice run is a started-and-finished
+    # run: log both, at the time its rows were written, so the funnel is
+    # right for history too. Learn rows were per problem with no run, so
+    # they get no events (they still count as "started" via their rows).
+    # `practice.open` can't be reconstructed; opens count from here on.
+    op.execute(BACKFILL_RUN_EVENTS)
     op.create_unique_constraint(
         "uq_practice_activity_run_problem",
         "practice_activity",
