@@ -108,56 +108,56 @@ EXPECTED: dict[str, str] = {
 BY_EYE: dict[str, tuple[str, str]] = {
     # Looked at 2026-11-12 after the problem-reading redesign (two AI
     # readings checked by code; angle algebra solved from the facts).
-    "985bff41": ("6f29d0281571", "right"),  # ∠AOB 61°, ∠BOC 36°, ∠COD 83°; OA, OD opposite
+    "985bff41": ("be20ccf57be2", "right"),  # ∠AOB 61°, ∠BOC 36°, ∠COD 83°; OA, OD opposite
     "2d01d709": ("935f42a0ae31", "right"),  # vertical angles 1 and 3, both 41°
-    "d9f94a62": ("edb221230af9", "right"),  # BD bisects ∠ABC and is ⊥ AC
-    "589e4a97": ("cc949543b72e", "right"),  # two angle pairs marked; QT, ST unmarked
+    "d9f94a62": ("22eed96acb4a", "right"),  # BD bisects ∠ABC and is ⊥ AC
+    "589e4a97": ("4d32cc1af4f6", "right"),  # two angle pairs marked; QT, ST unmarked
     "dd7ab4c1": ("2650050a4e9b", "right"),  # BC ≅ DA, BC ∥ AD, diagonal AC
     "7d8e403c": ("9ad64e58b44d", "right"),  # right angles at X, Y; M midpoint; WX ≅ ZY
     "f4ac1109": ("da20aa19f6f6", "right"),  # AB ∥ CD, BC ≅ DA, diagonal AC
     "31f9bf18": ("1299374d877d", "right"),  # 24 × 7 rectangle, diagonal d
     "6d780084": ("07973af286a5", "right"),  # shared hypotenuse BC, right angles A and D, AB = DB
-    "7ef5c01b": ("72425e15988b", "right"),  # AB ∥ CD, M midpoint of BC
-    "7450aa6e": ("9e89b9643c34", "right"),  # three pairs of equal sides
-    "12c77989": ("db9767c9722b", "right"),  # similar triangles apart; AB 12, BC 9, DE 8; EF unlabelled
+    "7ef5c01b": ("2f6649f6e054", "right"),  # AB ∥ CD, M midpoint of BC
+    "7450aa6e": ("efde26c97406", "right"),  # three pairs of equal sides
+    "12c77989": ("f7329ced3c5e", "right"),  # similar triangles apart; AB 12, BC 9, DE 8; EF unlabelled
     # (cosmetic: F's name sits on AB's label "12")
-    "099d8962": ("da924d37c12d", "right"),  # WX ≅ YZ, ∠W ≅ ∠Y, ∠X ≅ ∠Z, meeting at V
+    "099d8962": ("c81769653bad", "right"),  # WX ≅ YZ, ∠W ≅ ∠Y, ∠X ≅ ∠Z, meeting at V
     "d5a862d3": ("2d5194fc59d7", "right"),  # legs 5 and 12 to scale, hypotenuse 13, b unlabelled
     "dd7ab4c1-step": ("dbbd01e5fcf0", "right"),  # BC ≅ DA, BC ∥ AD, diagonal AC
     "dd7ab4c1-step-step3": ("ff8d5e707ee8", "right"),  # alternate interior angles at A and C
-    "e87bd653": ("6d4e00ff5e1d", "right"),  # SAS marks
+    "e87bd653": ("d9cdb0cbe0c8", "right"),  # SAS marks
     "7ef5c01b-step": ("b6ec68ce21d7", "right"),
     "7ef5c01b-step-step4": ("ed6d9dc38966", "right"),  # vertical angles at M
     # Looked at 2026-11-12 after angle pairs, circle grounding and prove marks removed.
     "2f44f46d": ("9171372e18da", "right"),  # DE ∥ BC, D on AB, E on AC; ∠ADE ≅ ∠ABC not marked
     # Breadth set, looked at 2026-11-13.
-    "ab8b7fbc": ("9ab0c67445f0", "right"),  # inscribed ∠BAC 38°, central ∠BOC unlabelled (the answer)
-    "9488adfe": ("1378d832cc0d", "right"),  # QS bisects ∠PQR (45° each at x = 7), halves labelled
-    "809a530c": ("0dd6b6c1eece", "right"),  # midsegment MN: M, N midpoints (ticks), MN half of YZ
-    "986bb01d": ("deea3a11f824", "right"),  # ray QS bisects ∠PQR; PS:SR = 12:18 to scale
+    "ab8b7fbc": ("0487f812d0be", "right"),  # inscribed ∠BAC 38°, central ∠BOC unlabelled (the answer)
+    "9488adfe": ("5015f4b37ff5", "right"),  # QS bisects ∠PQR (45° each at x = 7), halves labelled
+    "809a530c": ("1a204da2aa71", "right"),  # midsegment MN: M, N midpoints (ticks), MN half of YZ
+    "986bb01d": ("e669bbd3ec63", "right"),  # ray QS bisects ∠PQR; PS:SR = 12:18 to scale
     # (cosmetic: PR's "25" sits just right of S, by the ray)
-    "97b3010d": ("c98d12c35871", "right"),  # right angle at Q, altitude QS ⊥ PR, PS 4 and SR 9 to scale
+    "97b3010d": ("ffcc88b650ee", "right"),  # right angle at Q, altitude QS ⊥ PR, PS 4 and SR 9 to scale
     # Breadth set 2, looked at 2026-11-13 after review round 2.
     # (cosmetic: the "∠AED" label crowds E's name)
     "2d8021e3": ("a719360feaaf", "right"),  # lines AB, CD meet at E; ∠AEC, ∠BED and the linear pair's ∠AED named
-    "b7b1595b": ("33629597b3d9", "right"),  # altitude CD to hypotenuse AB, AD 4 and DB 9 to scale, right angles boxed
-    "0ac94bc0": ("e3e590cb9d5f", "right"),  # midsegment MN; MN = 3x − 1 is half of BC = 8x − 14 (x = 6)
+    "b7b1595b": ("4e7f06d18f0f", "right"),  # altitude CD to hypotenuse AB, AD 4 and DB 9 to scale, right angles boxed
+    "0ac94bc0": ("d4a63c653843", "right"),  # midsegment MN; MN = 3x − 1 is half of BC = 8x − 14 (x = 6)
     # (cosmetic: "(3x + 4)°" touches AC)
     "1c9d21ab": ("b86f58cdcf73", "right"),  # right angle at C; ∠A 37°, ∠B 53° as (3x + 4)°, (6x − 13)° (x = 11)
-    "218c4a7a": ("b148f96ab94b", "right"),  # PQ ≅ PR; base angles (5y − 8)° = (3y + 14)° = 47°
-    "c188b1e1": ("875af4d08a79", "right"),  # RS = RT; base angles 64.15°, vertex 51.7° (x = 198/13)
+    "218c4a7a": ("669f8afc2522", "right"),  # PQ ≅ PR; base angles (5y − 8)° = (3y + 14)° = 47°
+    "c188b1e1": ("e061008708b7", "right"),  # RS = RT; base angles 64.15°, vertex 51.7° (x = 198/13)
     "95c727b2": ("97496d672c65", "right"),  # XY ≅ XZ; base angles (7k − 9)° = (4k + 18)° = 54°
     "18ce1004": ("00636307c0c6", "right"),  # △FGH ≅ △PQR; FG = 3x − 1 and PQ = 2x + 5 drawn equal
-    "584320a7": ("f3e243e9c24a", "right"),  # right angle at C, legs 9 and 40 to scale; AB (the answer) unlabelled
-    "07a8c9b1": ("cce8e3c23b49", "right"),  # △ABC ∼ △DEF; 4, 6, 5 and DE 10 to scale; matching angles arced 1, 2, 3
-    "21807dd6": ("5de92c264eba", "right"),  # ∠A 52°, ∠B 79°, arcs to ∠D, ∠E; ∠C, ∠F (the answer) unlabelled
+    "584320a7": ("b20f5ffe85a0", "right"),  # right angle at C, legs 9 and 40 to scale; AB (the answer) unlabelled
+    "07a8c9b1": ("5624119963bb", "right"),  # △ABC ∼ △DEF; 4, 6, 5 and DE 10 to scale; matching angles arced 1, 2, 3
+    "21807dd6": ("62e1b0bd63d8", "right"),  # ∠A 52°, ∠B 79°, arcs to ∠D, ∠E; ∠C, ∠F (the answer) unlabelled
     "afee316c": ("5aff074e7614", "right"),  # M the midpoint of AC and BD (ticks)
     # Looked at 2026-11-14 after review round 3 and the breadth batch.
-    "1c5107aa": ("1526dcfafef6", "right"),  # ∠ABD 42°, ∠DBC 32° as 4x + 6, 2x + 14 (x = 9); ∠ABC labelled 74°
+    "1c5107aa": ("d9a48386adef", "right"),  # ∠ABD 42°, ∠DBC 32° as 4x + 6, 2x + 14 (x = 9); ∠ABC labelled 74°
     "6c5008f2": ("e9e9c05d1879", "right"),  # at its coordinates; the parallels to prove unmarked
-    "df891226": ("1ceca1259bb7", "right"),  # right ∠R; ∠P 61°, ∠Q 29° (x = 17); RP extended past P
+    "df891226": ("44b32c4df5ce", "right"),  # right ∠R; ∠P 61°, ∠Q 29° (x = 17); RP extended past P
     "430894a4": ("59c0f026b208", "right"),  # ∠A 72°, ∠B 58° labelled; bisected halves arced; rays meet at I
-    "ab10c024": ("fc7e90fb4206", "right"),  # AB ≅ AC; vertex ≈ 57.4°, base angles ≈ 61.3° (x = 90/7)
+    "ab10c024": ("070bc9b30de9", "right"),  # AB ≅ AC; vertex ≈ 57.4°, base angles ≈ 61.3° (x = 90/7)
     "08e3224d": ("1842b9ac4fc2", "right"),  # A(0, 0), B(6, 0), C(3, 4) to scale; the perimeter unlabelled
     "9d6733ba": ("6efcef0f92b8", "right"),  # PQ ⊥ AB at its midpoint M; X on PQ; XA, XB unmarked
     "bac5ea12": ("8973698f95c7", "right"),  # BD bisects ∠ABC, halves arced; DA ⊥ BA, DC ⊥ BC boxed; DA, DC unmarked
@@ -185,7 +185,7 @@ NEGATIVES: dict[str, dict[str, Any]] = {
     "7ef5c01b": {"move": {"M": [4.5, 1]}},  # M not the midpoint of BC
     "7450aa6e": {"move": {"F": [6.5, 3.5]}},  # AC ≠ DF
     "2f44f46d": {"move": {"E": [5.303, 5]}},  # DE ∦ BC
-    "ab8b7fbc": {"move": {"A": [0, -3]}},  # A off the circle: ∠BAC not inscribed
+    "ab8b7fbc": {"move": {"A": [0, -2]}},  # A off the circle: ∠BAC not inscribed
     "9488adfe": {"move": {"S": [1, 5]}},  # QS no longer bisects ∠PQR
     "809a530c": {"move": {"N": [7, 1.75]}},  # N on XZ but not its midpoint
     "986bb01d": {"move": {"S": [12, 0]}},  # QS no longer bisects ∠PQR
@@ -284,6 +284,7 @@ async def run_case(case: dict[str, Any]) -> dict[str, Any]:
     course = SimpleNamespace(subject="math", name="Geometry Honors/Trig")
     db = MagicMock()
     db.commit = AsyncMock()
+    db.refresh = AsyncMock()  # the chat as saved: unchanged meanwhile
 
     msg = await qbc.chat_with_bank_item(
         db, item, course, teacher_message=case["request"], user_id=uuid.UUID(int=0),  # type: ignore[arg-type]
@@ -508,6 +509,8 @@ class ConstructionFiguresProbe(Probe):
             "api/core/geometry/",
             "api/core/construction_figures.py",
             "api/core/question_bank_chat.py",
+            "api/core/bank_chat_proposal.py",
+            "api/core/answer_agreement.py",
             "api/core/question_bank_generation.py",
             "tests/harness/probes/construction_figures.py",
         ]

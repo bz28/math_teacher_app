@@ -36,7 +36,7 @@ from api.core.graph_checklist import (
 )
 from api.core.homework_points import MAX_TOTAL_POINTS
 from api.core.image_utils import validate_and_decode_upload
-from api.core.question_bank_chat import CHAT_SOFT_CAP, chat_with_bank_item
+from api.core.question_bank_chat import CHAT_SOFT_CAP, AlreadyAnsweredError, chat_with_bank_item
 from api.core.question_bank_generation import (
     _is_construction,
     _render_step_figures,
@@ -228,6 +228,9 @@ class GenerateSimilarRequest(BaseModel):
 
 class ChatMessageRequest(BaseModel):
     message: str
+    # The browser's id for this message, the same on a resend after its own
+    # timeout: a turn already saved under it is returned, not run again.
+    client_message_id: str | None = Field(default=None, max_length=64)
 
     @field_validator("message")
     @classmethod
@@ -1149,7 +1152,13 @@ async def post_chat_message(
             db, item, course,
             teacher_message=body.message,
             user_id=current_user.user_id,
+            client_message_id=body.client_message_id,
         )
+    except AlreadyAnsweredError:
+        # A resend of a turn already saved (before this call, or by another
+        # try while this one ran): it is answered with that turn, and
+        # nothing new happened, so nothing new is recorded.
+        return await _item_response(db, item)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     except Exception as e:

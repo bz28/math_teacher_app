@@ -4745,6 +4745,8 @@ export interface components {
         };
         /** ChatMessageRequest */
         ChatMessageRequest: {
+            /** Client Message Id */
+            client_message_id?: string | null;
             /** Message */
             message: string;
         };

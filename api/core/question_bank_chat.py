@@ -10,16 +10,22 @@ rewrites a question, and a bad proposal is one click away from being
 discarded.
 """
 
+import asyncio
 import json
 import logging
+import os
 import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import anthropic
+import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.answer_agreement import safe_compare
+from api.core.bank_chat_proposal import ChatOutcome, TurnDeadline, build_outcome
 from api.core.construction_figures import (
     CONSTRUCTION_FIGURE_RULES,
     _join,
@@ -28,7 +34,13 @@ from api.core.construction_figures import (
 )
 from api.core.document_vision import MAX_VISION_IMAGES, build_vision_content, fetch_source_documents
 from api.core.geometry.facts import as_prompt
-from api.core.llm_client import MODEL_REASON, LLMMode, call_claude_json, call_claude_vision
+from api.core.llm_client import (
+    MODEL_REASON,
+    LLMMode,
+    OutputTruncatedError,
+    call_claude_json,
+    call_claude_vision,
+)
 from api.core.llm_schemas import BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA
 from api.core.prompts import load_prompt
 from api.core.subjects import get_config
@@ -44,6 +56,53 @@ logger = logging.getLogger(__name__)
 CHAT_SOFT_CAP = 20
 CHAT_HARD_CAP = 100
 CHAT_CONTEXT_WINDOW = 20
+
+# The chat thinks before it answers. Without it, it wrote a rewrite's
+# numbers before doing their arithmetic: asked three times to make x an
+# integer (prod, 2026-12-06), it claimed x = 14, 11 and 11 for rewrites
+# whose x is 89/6, 170/13 and 151/11. The same mechanism the solver
+# (`step_decomposition`) has run on in prod: Sonnet 4.6, a thinking
+# budget, the tool chosen "auto". Sonnet 5.5 can't take the chat's schema
+# through structured outputs (its figure maps, e.g. `points`, are objects
+# keyed by name, which strict schemas refuse). The reply itself runs to
+# ~3.6k tokens at most in prod (max 3,595 of 4,096 before thinking), so
+# max_tokens leaves that room on top of the budget.
+CHAT_THINKING_BUDGET = 4000
+CHAT_MAX_TOKENS = CHAT_THINKING_BUDGET + 6000
+# Output streams at ~70 tokens/s; a full CHAT_MAX_TOKENS answer needs about
+# 140 s, past call_claude_json's 90 s default.
+CHAT_TIMEOUT_S = 150.0
+# One turn's time. The browser waits 200 s (web/src/lib/api.ts,
+# sendBankChat) and Railway cuts a request at ~300 s; a turn that outlives
+# the browser is saved with nobody to see it, and the teacher's resend runs
+# (and bills) it again. So the turn's AI work stops at CHAT_TURN_DEADLINE_S,
+# with room left to save it and answer before the browser gives up; a turn
+# that hits it saves nothing and says so. Optional work (the second ask on
+# a missed answer, a documents re-ask, a redraw after the solve) starts only
+# with CHAT_OPTIONAL_NEEDS_S left: about one more chat call and solve. Turns
+# on the chat-rewrites eval took 20 s at the median and ~72 s at most.
+CHAT_TURN_DEADLINE_S = 170.0
+CHAT_OPTIONAL_NEEDS_S = 75.0
+# Each chat call makes at most this many logged attempts, and the SDK none
+# of its own (its default 2 retries each would hide up to 3x the time). The
+# second is asked only for a failure another ask can fix (_worth_asking_again)
+# and only with time left for it, after CHAT_RETRY_PAUSE_S.
+CHAT_ATTEMPTS = 2
+CHAT_RETRY_PAUSE_S = 1.0
+
+
+# Error types the API sends (also mid-stream, with status 200) for a
+# failure on its side that another ask can get past.
+_TRANSIENT_ERROR_TYPES = frozenset({"overloaded_error", "api_error", "rate_limit_error"})
+
+
+class AlreadyAnsweredError(Exception):
+    """This message (by its client_message_id) already has a saved turn:
+    `reply` is that turn's AI message. Nothing new was saved."""
+
+    def __init__(self, reply: dict[str, Any]) -> None:
+        super().__init__("This message was already answered")
+        self.reply = reply
 
 
 _CHAT_SYSTEM_TEMPLATE = load_prompt("bank_chat_system")
@@ -166,9 +225,15 @@ async def chat_with_bank_item(
     *,
     teacher_message: str,
     user_id: uuid.UUID,
+    client_message_id: str | None = None,
 ) -> dict[str, Any]:
     """Append the teacher's message, call Claude, append the AI response,
-    persist. Returns the AI message dict that was just appended."""
+    persist. Returns the AI message dict that was just appended.
+
+    `client_message_id` is the browser's id for this message, kept when it
+    resends one that timed out on its side: a turn already saved under it
+    raises AlreadyAnsweredError with it, rather than run (and bill) again."""
+    deadline = TurnDeadline(CHAT_TURN_DEADLINE_S, optional_needs=CHAT_OPTIONAL_NEEDS_S)
     teacher_message = teacher_message.strip()
     if not teacher_message:
         raise ValueError("Empty message")
@@ -176,6 +241,9 @@ async def chat_with_bank_item(
     # Initialize the column for legacy rows that pre-date the migration default
     if item.chat_messages is None:
         item.chat_messages = []
+
+    if (saved := saved_turn(item.chat_messages, client_message_id)) is not None:
+        raise AlreadyAnsweredError(saved)
 
     # Hard cap: refuse new messages once a teacher has sent CHAT_HARD_CAP.
     # The frontend nudges at CHAT_SOFT_CAP, this is the actual limit so the
@@ -192,7 +260,9 @@ async def chat_with_bank_item(
     # teacher message), but DON'T persist it yet — if Claude fails we
     # don't want a stranded teacher message in the DB. Persist both
     # messages atomically after Claude returns.
-    teacher_msg = {"role": "teacher", "text": teacher_message, "ts": now}
+    teacher_msg: dict[str, Any] = {"role": "teacher", "text": teacher_message, "ts": now}
+    if client_message_id:
+        teacher_msg["client_message_id"] = client_message_id
     pending_history = [*item.chat_messages, teacher_msg]
 
     # Build prompt context
@@ -204,7 +274,6 @@ async def chat_with_bank_item(
 
     cfg = get_config(course.subject)
     system_prompt = _chat_system_prompt(str(cfg["professor_role"]))
-    reply_schema = BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA
 
     user_context = _build_user_context(item, unit_name, course.name) + _figure_context(item)
 
@@ -225,247 +294,56 @@ async def chat_with_bank_item(
     seed = "\n".join(seed_lines)
 
     try:
-        if images:
-            # call_claude_vision doesn't take a separate system prompt — inline
-            # the workshop role into the user content prefix. The image
-            # preamble is loud on purpose: without it Claude tends to read the
-            # source docs as "the question to edit" rather than reference material.
-            source_preamble = (
-                "The attached documents are the SOURCE MATERIALS the question "
-                "was originally generated from — textbook pages, worksheets, "
-                "or notes. They are reference for style/notation/topic only. "
-                "They are NOT the question you are revising. The question to "
-                "revise is in the 'Current question:' text further down."
+        async with asyncio.timeout(deadline.remaining()):
+            try:
+                result = await _call_chat(system_prompt, seed, images, user_id=user_id, deadline=deadline)
+            except Exception as e:
+                logger.exception("Bank chat call failed")
+                raise RuntimeError(f"AI chat failed: {e}") from e
+            outcome = await build_outcome(
+                result, item, course, teacher_message=teacher_message, user_id=user_id, deadline=deadline,
             )
-            content = build_vision_content(
-                images, f"{system_prompt}\n\n{source_preamble}\n\n{seed}",
-            )
-            result = await call_claude_vision(
-                content,
-                mode=LLMMode.BANK_CHAT,
-                tool_schema=reply_schema,
-                user_id=str(user_id),
-                model=MODEL_REASON,
-                max_tokens=4096,
-                prompt_ids=("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules"),
-            )
-        else:
-            result = await call_claude_json(
-                system_prompt,
-                seed,
-                mode=LLMMode.BANK_CHAT,
-                tool_schema=reply_schema,
-                user_id=str(user_id),
-                model=MODEL_REASON,
-                max_tokens=4096,
-                prompt_ids=("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules"),
-            )
-    except Exception as e:
-        logger.exception("Bank chat call failed")
-        raise RuntimeError(f"AI chat failed: {e}") from e
-
-    # Local import — keeps the chat module loadable without the
-    # geometry render path, but lets us pre-render the proposal's
-    # figures here so the preview UI can show them before the teacher
-    # clicks Accept. Without pre-rendering, the preview reads
-    # figure_svg=None (since the proposal carries raw figure_spec)
-    # and the diagram only appears post-accept — confusing UX.
-    from api.core.geometry.facts import as_facts
-    from api.core.question_bank_generation import (
-        _check_figure,
-        _figure_drop_reason,
-        _is_construction,
-        _render_step_figures_with_retry,
-        _resolve_figure,
-        _resolve_figure_with_retry,
-    )
-
-    reply = str(result.get("reply") or "").strip()
-    proposal_raw = result.get("proposal")
-    proposal: dict[str, Any] | None = None
-    # Figures the model emitted that didn't survive rendering. Its reply
-    # was written before that ("I've added the diagram"), so without a
-    # note the teacher reads a promise and sees nothing (prod, 2026-11-01).
-    figure_drop: str | None = None
-    step_drops: list[str] = []
-    # Construction figures: what was asked of the figure and what came of
-    # it, so the sentence about it is written here from what was drawn.
-    top_construction = False
-    top_issues: list[str] = []
-    construction_step_drops: dict[int, list[str]] = {}
-    top_text = item.question
-    # The problem's agreed reading the construction figure was checked
-    # against (stored with the figure on accept).
-    top_facts: Any = None
-    step_facts: Any = None
-    # Whether the model's proposal touched a figure (the question's or a
-    # step's): then the whole reply is written by code.
-    touches_figure = False
-    resolved = False
-    if isinstance(proposal_raw, dict):
-        steps_raw = proposal_raw.get("solution_steps")
-        top_spec_raw = proposal_raw.get("figure_spec")
-        top_text = proposal_raw.get("question") or item.question
-        rewrites_question = bool(proposal_raw.get("question"))
-        touches_figure = isinstance(top_spec_raw, dict) or (isinstance(steps_raw, list) and any(
-            isinstance(s, dict) and isinstance(s.get("figure_spec"), dict) for s in steps_raw
-        ))
-
-        # Top-level question figure: pass through + pre-render so the
-        # preview UI shows the diagram alongside the question text. A
-        # construction is checked against the problem (and the teacher's
-        # request), with one retry on the checker's errors.
-        top_construction = _is_construction(top_spec_raw)
-        # A problem written from its fact card (source "author"), question
-        # unchanged: a new figure is held to that card, never to readings of
-        # code's words (which would miss what the student constructs).
-        stored = None if rewrites_question else getattr(item, "figure_facts", None)
-        author_card = stored if isinstance(stored, dict) and stored.get("source") == "author" else None
-        if top_construction:
-            answer = str(proposal_raw.get("final_answer") or ("" if rewrites_question else item.final_answer or ""))
-            top_figure_spec, top_figure_svg, top_issues, top_facts = await _resolve_figure_with_retry(
-                top_spec_raw, top_text, mode=LLMMode.BANK_CHAT, user_id=str(user_id),
-                final_answer=answer, request=teacher_message, facts=author_card,
-            )
-        else:
-            top_figure_spec, top_figure_svg = _resolve_figure(top_spec_raw, top_text, facts=author_card)
-            if isinstance(top_spec_raw, dict) and top_figure_svg is None:
-                figure_drop = f"I couldn't draw the diagram. {_figure_drop_reason(top_spec_raw, top_text)}"
-
-        # Filter to well-formed steps. Required: title (str) +
-        # description (str). Optional pass-through: figure_spec when
-        # the AI emitted one (dict — rendered by accept_chat_proposal
-        # via _render_step_figures). Earlier versions of this filter
-        # dropped figure_spec; the chat looked like it was producing
-        # diagrams in the reply text but never actually populated the
-        # field, so step diagrams silently never appeared.
-        cleaned_steps: list[dict[str, Any]] | None = None
-        if isinstance(steps_raw, list):
-            tmp: list[dict[str, Any]] = []
-            for s in steps_raw:
-                if not isinstance(s, dict):
-                    continue
-                if not isinstance(s.get("title"), str) or not isinstance(s.get("description"), str):
-                    continue
-                step: dict[str, Any] = {
-                    "title": s["title"], "description": s["description"],
-                }
-                if isinstance(s.get("figure_spec"), dict):
-                    step["figure_spec"] = s["figure_spec"]
-                tmp.append(step)
-            # A step figure is checked against the figure the question
-            # will have: the proposal's new one, else (question unchanged)
-            # the current one.
-            step_base = top_figure_spec if top_figure_spec is not None else (
-                None if rewrites_question else item.figure_spec
-            )
-            # ...and against that question's reading: the proposal's, else
-            # (question unchanged) the stored one, else it is read once.
-            step_facts = top_facts if top_figure_svg else (
-                None if rewrites_question else item.figure_facts
-            )
-            # Pre-render any per-step figures so the preview can
-            # display them; accept_chat_proposal re-runs the same
-            # path to write the final state.
-            if tmp:
-                cleaned_steps, construction_step_drops, step_facts = await _render_step_figures_with_retry(
-                    tmp, question_text=top_text, question_spec=step_base,
-                    mode=LLMMode.BANK_CHAT, user_id=str(user_id), facts=step_facts,
-                )
-            # _render_step_figures keeps every (dict) step, in order.
-            step_drops = [
-                f"I couldn't draw the diagram for step {i}. "
-                f"{_figure_drop_reason(raw['figure_spec'], '')}"
-                for i, (raw, out) in enumerate(zip(tmp, cleaned_steps or []), start=1)
-                if "figure_spec" in raw and "figure_svg" not in out
-                and not _is_construction(raw["figure_spec"])
-            ]
-
-        proposal = {
-            "question": proposal_raw.get("question") if proposal_raw.get("question") else None,
-            "solution_steps": cleaned_steps,
-            "final_answer": proposal_raw.get("final_answer")
-            if proposal_raw.get("final_answer")
-            else None,
-            "figure_spec": top_figure_spec,
-            "figure_svg": top_figure_svg,
-        }
-        # Drop the proposal entirely if every field is null
-        if all(v is None for v in proposal.values()):
-            proposal = None
-        else:
-            if top_figure_svg and top_facts is not None:
-                proposal["figure_facts"] = as_facts(top_facts).model_dump()  # type: ignore[union-attr]
-
-    # Deterministic correctness: when the proposal rewrites the QUESTION, the
-    # chat's own inline solution can silently disagree with it — it may fudge a
-    # value to land a rounder answer, or "verify" against a stale number (we
-    # saw exactly this: a tangent–secant rewrite that reported 166° for a
-    # problem whose real answer is 178°). Rather than trust the chat to grade
-    # itself, re-solve the new question with the SAME decomposition path that
-    # first-pass generation uses, and take the solution + final answer from the
-    # solver. The chat owns the question text (and figure); the solver owns the
-    # answer. If the solver itself fails, we keep the chat's inline solution
-    # (no worse than before) rather than block the proposal.
-    if proposal and proposal.get("question"):
-        from api.core.assignment_generation import generate_solutions
-        from api.core.constants import SOLUTION_FAILED_SENTINEL_PREFIX
-
+    except TimeoutError as e:
+        # Nothing is saved, so the teacher's resend starts clean.
+        logger.warning("Bank chat turn passed its %.0f s deadline", CHAT_TURN_DEADLINE_S)
+        raise RuntimeError("The AI took too long to answer, and nothing was changed. Please try again.") from e
+    if outcome.missed_its_answer and not deadline.allows_optional():
+        # No time for a second ask: the reply carries the honest note.
+        logger.warning("Bank chat answer missed, and no time is left to ask again")
+    elif outcome.missed_its_answer:
+        # The rewrite doesn't give the answer the chat wrote it for (it
+        # picks numbers before doing the arithmetic: prod, 2026-12-06, a
+        # "make x an integer" asked three times, three fractions). One more
+        # try, told what its numbers really give. Text only: a miss is
+        # arithmetic, and the source documents are most of a call's cost.
         try:
-            solved = await generate_solutions(
-                [{"text": proposal["question"], "figure_spec": proposal["figure_spec"]}],
-                subject=course.subject,
-                user_id=str(user_id),
-            )
+            async with asyncio.timeout(deadline.remaining()):
+                raw = await _call_chat(
+                    system_prompt, seed + _missed_answer_feedback(outcome), [], user_id=user_id, deadline=deadline,
+                )
+                retry = await build_outcome(
+                    raw, item, course, teacher_message=teacher_message, user_id=user_id, deadline=deadline,
+                )
+        except TimeoutError:
+            logger.warning("Bank chat retry ran out of time; keeping the first proposal, with its note")
         except Exception:
-            logger.exception("Workshop re-solve failed; keeping chat's inline solution")
-            solved = []
-        sol = solved[0] if solved else None
-        if sol and not str(sol.get("final_answer") or "").startswith(
-            SOLUTION_FAILED_SENTINEL_PREFIX
-        ):
-            steps = sol.get("steps")
-            resolved_step_drops: dict[int, list[str]] = {}
-            if isinstance(steps, list) and steps:
-                proposal["solution_steps"], resolved_step_drops, _ = await _render_step_figures_with_retry(
-                    steps, question_text=proposal["question"], question_spec=proposal["figure_spec"],
-                    mode=LLMMode.BANK_CHAT, user_id=str(user_id), facts=proposal.get("figure_facts"),
-                )
-            else:
-                proposal["solution_steps"] = None
-            proposal["final_answer"] = str(sol.get("final_answer") or "") or None
-            # The answer is the solver's now: a construction figure must
-            # not print it.
-            if _is_construction(proposal["figure_spec"]):
-                spec, svg, issues = _check_figure(
-                    proposal["figure_spec"], proposal["question"],
-                    final_answer=proposal["final_answer"] or "", request=teacher_message,
-                    facts=proposal.get("figure_facts"),
-                )
-                proposal["figure_spec"], proposal["figure_svg"] = spec, svg
-                if not svg:
-                    proposal.pop("figure_facts", None)
-                top_issues = issues
-            # Replace (not append) the chat's prose: its narrative may assert a
-            # specific answer it computed free-hand, which can disagree with the
-            # solver's verified one (we saw the reply claim 118° while the
-            # solver returned the correct 178°). A contradictory reply next to
-            # the preview reads as broken. State only what we can stand behind.
-            reply = (
-                "I've rewritten the problem. To make sure the rewrite is "
-                "correct, the solution steps and final answer below were "
-                "re-derived independently rather than written by hand."
-            )
-            resolved = True
-            step_drops = []  # the chat's steps (and their figures) were replaced
-            construction_step_drops = resolved_step_drops
-
+            # An eval's replay must see a retry it has no recording for.
+            if os.environ.get("HARNESS_LLM_MODE", "off") != "off":
+                raise
+            logger.exception("Bank chat retry failed; keeping the first proposal")
+        else:
+            if _retry_improves(outcome, retry):
+                outcome = retry
+    proposal = outcome.proposal
     reply = _construction_reply(
-        reply, proposal, item, teacher_message, top_text,
-        top_construction=top_construction, top_issues=top_issues,
-        step_drops=construction_step_drops, figure_drop=figure_drop, other_step_drops=step_drops,
-        resolved=resolved, touches_figure=touches_figure or bool(figure_drop or step_drops),
+        outcome.reply, proposal, item, teacher_message, outcome.question_text,
+        top_construction=outcome.top_construction, top_issues=outcome.top_issues,
+        step_drops=outcome.construction_step_drops, figure_drop=outcome.figure_drop,
+        other_step_drops=outcome.step_drops, resolved=outcome.resolved,
+        touches_figure=outcome.touches_figure or bool(outcome.figure_drop or outcome.step_drops),
     )
+    if note := _missed_answer_note(outcome):
+        reply = f"{reply}\n\n{note}".strip()
 
     ai_msg: dict[str, Any] = {
         "role": "ai",
@@ -486,6 +364,18 @@ async def chat_with_bank_item(
     # pending — once superseded it's dead weight in the JSON column.
     # Over a long chat with multiple geometry revisions this strip
     # prevents accumulated multi-KB SVGs from bloating chat_messages.
+    # The chat as it is now, read with the item's row locked until the
+    # commit: the turn ran for up to CHAT_TURN_DEADLINE_S, and the teacher
+    # may have accepted, discarded or cleared meanwhile. The new turn goes
+    # on the end of that, not of the list read when the turn started. A
+    # resend of this same message may have been saved meanwhile too (its
+    # first try lost on the browser's side but still running here): then
+    # that turn stands, and this one isn't saved twice.
+    await db.refresh(item, ["chat_messages"], with_for_update=True)
+    current = list(item.chat_messages or [])
+    if (saved := saved_turn(current, client_message_id)) is not None:
+        await db.commit()  # nothing to write: just let go of the row
+        raise AlreadyAnsweredError(saved)
     superseded_history = [
         _strip_figure_svg_on_supersede({**m, "superseded": True})
         if (
@@ -496,16 +386,173 @@ async def chat_with_bank_item(
             and not m.get("superseded")
         )
         else m
-        for m in pending_history
+        for m in [*current, teacher_msg]
     ]
-
-    # Atomic persist: both the teacher message AND the AI reply land in
-    # the same commit. If Claude failed above, neither was persisted, so
-    # the frontend can re-submit the original draft cleanly.
     item.chat_messages = [*superseded_history, ai_msg]
     await db.commit()
 
     return ai_msg
+
+
+def saved_turn(messages: list[dict[str, Any]], client_message_id: str | None) -> dict[str, Any] | None:
+    """The AI reply already saved for the teacher message sent under
+    `client_message_id`, if there is one."""
+    if not client_message_id:
+        return None
+    for i, m in enumerate(messages):
+        if m.get("role") == "teacher" and m.get("client_message_id") == client_message_id:
+            return next((r for r in messages[i + 1:] if r.get("role") == "ai"), None)
+    return None
+
+
+_CHAT_PROMPT_IDS = ("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules")
+# call_claude_vision doesn't take the chat's role as a separate system
+# prompt here: it is inlined ahead of the documents. The preamble is loud on
+# purpose: without it Claude tends to read the source docs as "the question
+# to edit" rather than reference material.
+_SOURCE_PREAMBLE = (
+    "The attached documents are the SOURCE MATERIALS the question "
+    "was originally generated from — textbook pages, worksheets, "
+    "or notes. They are reference for style/notation/topic only. "
+    "They are NOT the question you are revising. The question to "
+    "revise is in the 'Current question:' text further down."
+)
+
+
+async def _call_chat(
+    system_prompt: str, seed: str, images: list[Any], *, user_id: uuid.UUID, deadline: TurnDeadline | None = None,
+) -> dict[str, Any]:
+    """One chat turn: with the source documents when there are any (the
+    retry goes without them: a miss is arithmetic, and the documents are
+    most of a call's cost). Thinks first (CHAT_THINKING_BUDGET).
+
+    Both paths make CHAT_ATTEMPTS logged attempts at most, with no SDK
+    retries hidden inside them, and the second only for a failure another
+    ask can fix and only while the turn has time for it."""
+    content = build_vision_content(images, f"{system_prompt}\n\n{_SOURCE_PREAMBLE}\n\n{seed}") if images else None
+    for attempt in range(1, CHAT_ATTEMPTS + 1):
+        try:
+            if content is not None:
+                return await call_claude_vision(
+                    content,
+                    mode=LLMMode.BANK_CHAT,
+                    tool_schema=BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA,
+                    user_id=str(user_id),
+                    model=MODEL_REASON,
+                    max_tokens=CHAT_MAX_TOKENS,
+                    thinking_budget=CHAT_THINKING_BUDGET,
+                    prompt_ids=_CHAT_PROMPT_IDS,
+                    transport_retries=0,
+                )
+            return await call_claude_json(
+                system_prompt,
+                seed,
+                mode=LLMMode.BANK_CHAT,
+                tool_schema=BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA,
+                user_id=str(user_id),
+                model=MODEL_REASON,
+                max_tokens=CHAT_MAX_TOKENS,
+                thinking_budget=CHAT_THINKING_BUDGET,
+                timeout=CHAT_TIMEOUT_S,
+                max_retries=1,
+                transport_retries=0,
+                prompt_ids=_CHAT_PROMPT_IDS,
+            )
+        except (RuntimeError, httpx.TransportError) as e:
+            # httpx.TransportError: the documents call streams, and a
+            # connection that drops or stalls mid-stream reaches us as
+            # httpx's own error, not wrapped by the SDK.
+            if attempt == CHAT_ATTEMPTS or not _worth_asking_again(e):
+                raise
+            if deadline is not None and not deadline.allows_optional():
+                logger.warning("Bank chat attempt %d failed (%s); no time to ask again", attempt, e)
+                raise
+            logger.warning("Bank chat attempt %d failed (%s); asking once more", attempt, e)
+            await asyncio.sleep(CHAT_RETRY_PAUSE_S)
+    raise AssertionError("unreachable")
+
+
+def _worth_asking_again(error: Exception) -> bool:
+    """A failure another ask can fix: an answer that came back unusable
+    (with thinking the tool can't be forced, so the model may answer
+    without it: the solver, on the same setup, 12 of 353 text calls in
+    prod; or it ran out of tokens), or a transient API failure (overloaded,
+    rate limited, a dropped or timed-out connection, a 5xx). Not a request
+    the API refused (4xx), the cost limit, or the circuit breaker."""
+    if isinstance(error, httpx.TransportError):
+        return True  # dropped, reset or timed out while the stream was read
+    cause = error if isinstance(error, OutputTruncatedError) else error.__cause__
+    if isinstance(cause, (ValueError, OutputTruncatedError, anthropic.APIConnectionError, httpx.TransportError)):
+        return True  # APITimeoutError is an APIConnectionError
+    if isinstance(cause, anthropic.APIStatusError):
+        # An error sent mid-stream comes with the stream's status, 200: its
+        # body says what it was.
+        err = cause.body.get("error") if isinstance(cause.body, dict) else None
+        kind = err.get("type") if isinstance(err, dict) else None
+        return (
+            cause.status_code in (408, 409, 429)
+            or cause.status_code >= 500
+            or kind in _TRANSIENT_ERROR_TYPES
+        )
+    return False
+
+
+def _retry_improves(first: ChatOutcome, retry: ChatOutcome) -> bool:
+    """Take the retry only when it is a new rewrite the solver verified, and
+    it keeps any figure the first one drew. One that couldn't be re-solved
+    would show the chat's own unchecked answer, one with no proposal would
+    drop a verified one, and one with the same numbers can claim the answer
+    it was just told and so hide the miss (review of PR #1112)."""
+    def numbers(outcome: ChatOutcome) -> list[str]:
+        # In order and signed: 3x + 5 → 5x + 3 or 3x - 5 is a new rewrite.
+        question = re.sub(r"[−–]", "-", str((outcome.proposal or {}).get("question") or ""))
+        return re.findall(r"-?\d+(?:\.\d+)?", re.sub(r"-(?:\s|\\[,;: ])*", "-", question))
+
+    def drew(outcome: ChatOutcome) -> bool:
+        return bool((outcome.proposal or {}).get("figure_svg"))
+
+    # The solver's answer is the same: whatever the formatting (1,200 vs
+    # 1200, \frac12 vs \frac{1}{2}), the retry didn't change the problem.
+    same_answer = safe_compare(first.solved_answer, retry.solved_answer).agree is True
+    return (retry.resolved and not same_answer and numbers(retry) != numbers(first)
+            and (drew(retry) or not drew(first)))
+
+
+def _missed_answer_feedback(outcome: ChatOutcome) -> str:
+    """What the retry is told: its rewrite, the answer it claimed, and the
+    answer that rewrite really has."""
+    question = (outcome.proposal or {}).get("question") or outcome.question_text
+    return (
+        "\n\nYour proposal rewrote the question as:\n"
+        f"{question}\n"
+        f"You said its answer is: {outcome.claimed_answer}\n"
+        f"Solved independently, that question's answer is: {outcome.solved_answer}\n"
+        "So the rewrite does not do what you meant it to. Propose it again. Before you "
+        "write the new question, work out its numbers and solve it yourself, and only "
+        "keep numbers that give the answer you state and do what the teacher asked."
+    )
+
+
+def _missed_answer_note(outcome: ChatOutcome) -> str:
+    """Told to the teacher when the version shown doesn't give the answer
+    its chat reply aimed for: the proposal is still correct (its answer is
+    the solver's), it just isn't what was meant. Measured against the shown
+    version's own aim, not the first try's: a retry may fairly aim for a
+    different whole number. Plain text, from the parts that disagree (the
+    chat bubble doesn't render LaTeX); "" when nothing disagrees."""
+    if not outcome.resolved:
+        return ""
+    misses = safe_compare(outcome.claimed_answer, outcome.solved_answer).misses
+    if not misses:
+        return ""
+
+    def said(which: int) -> str:
+        return " and ".join(f"{m[0]} = {m[which]}" if m[0] else m[which] for m in misses)
+
+    return (
+        f"Heads up: I aimed for {said(1)}, but this version works out to {said(2)} (shown below). "
+        "Ask me again, or edit the numbers yourself."
+    )
 
 
 def _construction_reply(

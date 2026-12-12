@@ -322,6 +322,7 @@ async def test_a_chat_figure_edit_is_held_to_the_author_card() -> None:
     )
     db = MagicMock()
     db.commit = AsyncMock()
+    db.refresh = AsyncMock()  # the chat as saved: unchanged meanwhile
     reply = {"reply": "Here it is.", "proposal": {"figure_spec": WITH_D}}
     read = AsyncMock(return_value=(None, ["no reading"]))
     with (
@@ -406,6 +407,7 @@ async def test_a_chat_shape_form_figure_for_an_author_card_is_never_proposed() -
     )
     db = MagicMock()
     db.commit = AsyncMock()
+    db.refresh = AsyncMock()  # the chat as saved: unchanged meanwhile
     with patch.object(qbc, "call_claude_json", AsyncMock(return_value={
             "reply": "Added.", "proposal": {"figure_spec": SHAPE}})):
         msg = await qbc.chat_with_bank_item(
