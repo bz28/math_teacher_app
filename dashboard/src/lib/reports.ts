@@ -31,8 +31,6 @@ export function creditLabel(
   return "Partial credit";
 }
 
-/** "Solving Systems · Problem 4 · D. Park", or — for a sidebar report —
- *  the page it was filed from ("Class page · Algebra I"). */
 /** Filed from the Workshop. Read from the server's flag, never from the
  *  pointers: a grading report whose submission was later deleted keeps
  *  its problem_id with submission_id null — the same pair a Workshop
@@ -41,6 +39,8 @@ export function isWorkshopReport(r: Pick<TeacherReportData, "has_workshop_snapsh
   return r.has_workshop_snapshot;
 }
 
+/** "Solving Systems · Problem 4 · D. Park", or — for a sidebar report —
+ *  the page it was filed from ("Class page · Algebra I"). */
 export function whereLabel(r: TeacherReportData): string {
   const parts = [
     r.assignment_title,

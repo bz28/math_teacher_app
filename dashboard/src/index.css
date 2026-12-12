@@ -1408,8 +1408,7 @@ input::placeholder, textarea::placeholder { color: var(--muted-2); }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  width: 240px;
-  max-width: 100%;
+  max-width: 240px;
 }
 
 .metadata-chip-internal {
