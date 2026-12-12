@@ -2366,11 +2366,17 @@ export const teacher = {
   deleteBankItem(itemId: string) {
     return apiFetch<{ status: string }>(`/teacher/question-bank/${itemId}`, { method: "DELETE" });
   },
-  sendBankChat(itemId: string, message: string) {
+  /** One Workshop chat turn. The server stops a turn's AI work at 170 s
+   *  (CHAT_TURN_DEADLINE_S) and Railway cuts at ~300 s: waiting 200 s means
+   *  the browser hears how the turn ended rather than giving up on a turn
+   *  the server then saves. `clientMessageId` is kept for a resend of the
+   *  same message, so a turn the server already saved comes back as it is
+   *  instead of running (and billing) again. */
+  sendBankChat(itemId: string, message: string, clientMessageId?: string) {
     return apiFetch<BankItem>(`/teacher/question-bank/${itemId}/chat`, {
       method: "POST",
-      body: JSON.stringify({ message }),
-      timeout: 120_000,
+      body: JSON.stringify({ message, client_message_id: clientMessageId }),
+      timeout: 200_000,
     });
   },
   acceptBankChatProposal(itemId: string, messageIndex: number) {

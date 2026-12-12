@@ -1197,6 +1197,18 @@
       },
       "ChatMessageRequest": {
         "properties": {
+          "client_message_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Message Id"
+          },
           "message": {
             "title": "Message",
             "type": "string"

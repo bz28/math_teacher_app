@@ -1193,11 +1193,14 @@ async def call_claude_vision(
     generation_job_id: str | None = None,
     call_metadata: dict[str, Any] | None = None,
     prompt_ids: Sequence[str] = (),
+    transport_retries: int | None = None,
 ) -> dict[str, object]:
     """Call Claude with image content (Vision) and return structured JSON via tool use.
 
     Single-attempt (no retry) — the user can retry from the UI.
     Still gets circuit breaker, cost limiting, timeout, and logging.
+    `transport_retries` is the SDK's own retries (its default is 2), as
+    in call_claude_json: a caller with a time budget sets it to 0.
 
     If `thinking_budget` is set, extended thinking is enabled for the
     call. This forces tool_choice to "auto" (required by the API). The
@@ -1216,6 +1219,8 @@ async def call_claude_vision(
 
     use_model = model or MODEL_REASON
     client = get_client()
+    if transport_retries is not None:
+        client = client.with_options(max_retries=transport_retries)
     tools, tool_choice_default = _to_tool_params(tool_schema)
     thinking_kwargs, effective_tool_choice = _build_thinking_kwargs(
         thinking_budget, max_tokens, tool_choice_default

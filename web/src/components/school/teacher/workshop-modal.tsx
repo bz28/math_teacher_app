@@ -469,6 +469,11 @@ export function WorkshopModal({
   // optimistic-message render and can swallow it. Instead, chat
   // manages its own loading via `sendingChat` (= optimistic !== null)
   // inside ChatPanel.
+  // The id a chat message goes out under, kept until it gets a reply: a
+  // resend of the same message after a failure (a timeout on our side can
+  // land after the server saved the turn) reuses it, and the server returns
+  // the saved turn instead of a second one.
+  const chatSend = useRef<{ itemId: string; message: string; id: string } | null>(null);
   const sendChat = async (message: string): Promise<boolean> => {
     if (!liveItem) return false;
     if (liveItem.locked) {
@@ -476,8 +481,17 @@ export function WorkshopModal({
       return false;
     }
     setError(null);
+    const last = chatSend.current;
+    const id =
+      last && last.itemId === liveItem.id && last.message === message
+        ? last.id
+        : typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    chatSend.current = { itemId: liveItem.id, message, id };
     try {
-      const next = await teacher.sendBankChat(liveItem.id, message);
+      const next = await teacher.sendBankChat(liveItem.id, message, id);
+      chatSend.current = null;
       replaceLiveItem(next);
       return true;
     } catch (e) {

@@ -296,5 +296,28 @@ async def test_a_failed_chat_records_nothing(
     assert await _actions(item_id) == []
 
 
+async def test_a_resend_of_a_saved_turn_runs_and_records_nothing_new(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """The browser gave up on a turn the server then saved; the teacher's
+    resend (same client_message_id) gets that turn back: no second model
+    call, no second turn, no second activity row."""
+    await _setup(world)
+    item_id = world["pending_sibling_id"]
+    chat = AsyncMock(return_value={"reply": "Clearer now.", "proposal": None})
+    body = {"message": "make the wording clearer", "client_message_id": "m-1"}
+
+    with patch("api.core.question_bank_chat.call_claude_json", new=chat), patch(
+        "api.core.question_bank_chat.fetch_source_documents", new=AsyncMock(return_value=[]),
+    ):
+        first = await client.post(f"/v1/teacher/question-bank/{item_id}/chat", json=body, headers=_hdr(world))
+        again = await client.post(f"/v1/teacher/question-bank/{item_id}/chat", json=body, headers=_hdr(world))
+
+    assert first.status_code == again.status_code == 200, (first.text, again.text)
+    assert chat.await_count == 1
+    assert [m["role"] for m in again.json()["chat_messages"]] == ["teacher", "ai"]
+    assert _names(await _actions(item_id)) == ["bank_item.workshop_chat"]
+
+
 def _names(rows: list[tuple[str, dict[str, Any] | None]]) -> list[str]:
     return [a for a, _ in rows]

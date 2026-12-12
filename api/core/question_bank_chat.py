@@ -10,6 +10,7 @@ rewrites a question, and a bad proposal is one click away from being
 discarded.
 """
 
+import asyncio
 import json
 import logging
 import os
@@ -22,7 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.answer_agreement import safe_compare
-from api.core.bank_chat_proposal import ChatOutcome, build_outcome
+from api.core.bank_chat_proposal import ChatOutcome, TurnDeadline, build_outcome
 from api.core.construction_figures import (
     CONSTRUCTION_FIGURE_RULES,
     _join,
@@ -62,7 +63,21 @@ CHAT_THINKING_BUDGET = 4000
 CHAT_MAX_TOKENS = CHAT_THINKING_BUDGET + 6000
 # Output streams at ~70 tokens/s; a full CHAT_MAX_TOKENS answer needs about
 # 140 s, past call_claude_json's 90 s default.
-CHAT_TIMEOUT_S = 180.0
+CHAT_TIMEOUT_S = 150.0
+# One turn's time. The browser waits 200 s (web/src/lib/api.ts,
+# sendBankChat) and Railway cuts a request at ~300 s; a turn that outlives
+# the browser is saved with nobody to see it, and the teacher's resend runs
+# (and bills) it again. So the turn's AI work stops at CHAT_TURN_DEADLINE_S,
+# with room left to save it and answer before the browser gives up; a turn
+# that hits it saves nothing and says so. Optional work (the second ask on
+# a missed answer, a documents re-ask, a redraw after the solve) starts only
+# with CHAT_OPTIONAL_NEEDS_S left: about one more chat call and solve. Turns
+# on the chat-rewrites eval took 20 s at the median and ~72 s at most.
+CHAT_TURN_DEADLINE_S = 170.0
+CHAT_OPTIONAL_NEEDS_S = 75.0
+# Each chat call makes at most this many logged attempts, and the SDK none
+# of its own (its default 2 retries each would hide up to 3x the time).
+CHAT_ATTEMPTS = 2
 
 
 _CHAT_SYSTEM_TEMPLATE = load_prompt("bank_chat_system")
@@ -185,9 +200,15 @@ async def chat_with_bank_item(
     *,
     teacher_message: str,
     user_id: uuid.UUID,
+    client_message_id: str | None = None,
 ) -> dict[str, Any]:
     """Append the teacher's message, call Claude, append the AI response,
-    persist. Returns the AI message dict that was just appended."""
+    persist. Returns the AI message dict that was just appended.
+
+    `client_message_id` is the browser's id for this message, kept when it
+    resends one that timed out on its side: a turn already saved under it
+    is returned as it is, not run (and billed) again."""
+    deadline = TurnDeadline(CHAT_TURN_DEADLINE_S, optional_needs=CHAT_OPTIONAL_NEEDS_S)
     teacher_message = teacher_message.strip()
     if not teacher_message:
         raise ValueError("Empty message")
@@ -195,6 +216,9 @@ async def chat_with_bank_item(
     # Initialize the column for legacy rows that pre-date the migration default
     if item.chat_messages is None:
         item.chat_messages = []
+
+    if (saved := saved_turn(item.chat_messages, client_message_id)) is not None:
+        return saved
 
     # Hard cap: refuse new messages once a teacher has sent CHAT_HARD_CAP.
     # The frontend nudges at CHAT_SOFT_CAP, this is the actual limit so the
@@ -211,7 +235,9 @@ async def chat_with_bank_item(
     # teacher message), but DON'T persist it yet — if Claude fails we
     # don't want a stranded teacher message in the DB. Persist both
     # messages atomically after Claude returns.
-    teacher_msg = {"role": "teacher", "text": teacher_message, "ts": now}
+    teacher_msg: dict[str, Any] = {"role": "teacher", "text": teacher_message, "ts": now}
+    if client_message_id:
+        teacher_msg["client_message_id"] = client_message_id
     pending_history = [*item.chat_messages, teacher_msg]
 
     # Build prompt context
@@ -243,25 +269,38 @@ async def chat_with_bank_item(
     seed = "\n".join(seed_lines)
 
     try:
-        result = await _call_chat(system_prompt, seed, images, user_id=user_id)
-    except Exception as e:
-        logger.exception("Bank chat call failed")
-        raise RuntimeError(f"AI chat failed: {e}") from e
-
-    outcome = await build_outcome(
-        result, item, course, teacher_message=teacher_message, user_id=user_id,
-    )
-    if outcome.missed_its_answer:
+        async with asyncio.timeout(deadline.remaining()):
+            try:
+                result = await _call_chat(system_prompt, seed, images, user_id=user_id, deadline=deadline)
+            except Exception as e:
+                logger.exception("Bank chat call failed")
+                raise RuntimeError(f"AI chat failed: {e}") from e
+            outcome = await build_outcome(
+                result, item, course, teacher_message=teacher_message, user_id=user_id, deadline=deadline,
+            )
+    except TimeoutError as e:
+        # Nothing is saved, so the teacher's resend starts clean.
+        logger.warning("Bank chat turn passed its %.0f s deadline", CHAT_TURN_DEADLINE_S)
+        raise RuntimeError("The AI took too long to answer, and nothing was changed. Please try again.") from e
+    if outcome.missed_its_answer and not deadline.allows_optional():
+        # No time for a second ask: the reply carries the honest note.
+        logger.warning("Bank chat answer missed, and no time is left to ask again")
+    elif outcome.missed_its_answer:
         # The rewrite doesn't give the answer the chat wrote it for (it
         # picks numbers before doing the arithmetic: prod, 2026-12-06, a
         # "make x an integer" asked three times, three fractions). One more
         # try, told what its numbers really give. Text only: a miss is
         # arithmetic, and the source documents are most of a call's cost.
         try:
-            raw = await _call_chat(system_prompt, seed + _missed_answer_feedback(outcome), [], user_id=user_id)
-            retry = await build_outcome(
-                raw, item, course, teacher_message=teacher_message, user_id=user_id,
-            )
+            async with asyncio.timeout(deadline.remaining()):
+                raw = await _call_chat(
+                    system_prompt, seed + _missed_answer_feedback(outcome), [], user_id=user_id, deadline=deadline,
+                )
+                retry = await build_outcome(
+                    raw, item, course, teacher_message=teacher_message, user_id=user_id, deadline=deadline,
+                )
+        except TimeoutError:
+            logger.warning("Bank chat retry ran out of time; keeping the first proposal, with its note")
         except Exception:
             # An eval's replay must see a retry it has no recording for.
             if os.environ.get("HARNESS_LLM_MODE", "off") != "off":
@@ -316,10 +355,28 @@ async def chat_with_bank_item(
     # Atomic persist: both the teacher message AND the AI reply land in
     # the same commit. If Claude failed above, neither was persisted, so
     # the frontend can re-submit the original draft cleanly.
+    # A resend of this same message may have been saved while this turn ran
+    # (its first try lost on the browser's side but still running here):
+    # keep that one rather than save the turn twice.
+    if client_message_id:
+        await db.refresh(item, ["chat_messages"])
+        if (saved := saved_turn(item.chat_messages or [], client_message_id)) is not None:
+            return saved
     item.chat_messages = [*superseded_history, ai_msg]
     await db.commit()
 
     return ai_msg
+
+
+def saved_turn(messages: list[dict[str, Any]], client_message_id: str | None) -> dict[str, Any] | None:
+    """The AI reply already saved for the teacher message sent under
+    `client_message_id`, if there is one."""
+    if not client_message_id:
+        return None
+    for i, m in enumerate(messages):
+        if m.get("role") == "teacher" and m.get("client_message_id") == client_message_id:
+            return next((r for r in messages[i + 1:] if r.get("role") == "ai"), None)
+    return None
 
 
 _CHAT_PROMPT_IDS = ("bank_chat_system", "bank_chat_construction_figures", "construction_figure_rules")
@@ -336,7 +393,9 @@ _SOURCE_PREAMBLE = (
 )
 
 
-async def _call_chat(system_prompt: str, seed: str, images: list[Any], *, user_id: uuid.UUID) -> dict[str, Any]:
+async def _call_chat(
+    system_prompt: str, seed: str, images: list[Any], *, user_id: uuid.UUID, deadline: TurnDeadline | None = None,
+) -> dict[str, Any]:
     """One chat turn: with the source documents when there are any (the
     retry goes without them: a miss is arithmetic, and the documents are
     most of a call's cost). Thinks first (CHAT_THINKING_BUDGET)."""
@@ -359,9 +418,12 @@ async def _call_chat(system_prompt: str, seed: str, images: list[Any], *, user_i
                     max_tokens=CHAT_MAX_TOKENS,
                     thinking_budget=CHAT_THINKING_BUDGET,
                     prompt_ids=_CHAT_PROMPT_IDS,
+                    transport_retries=0,
                 )
             except RuntimeError as e:
                 if attempt or not isinstance(e.__cause__, ValueError):
+                    raise
+                if deadline is not None and not deadline.allows_optional():
                     raise
                 logger.warning("Bank chat answer unusable (%s); asking once more", e.__cause__)
     return await call_claude_json(
@@ -374,6 +436,8 @@ async def _call_chat(system_prompt: str, seed: str, images: list[Any], *, user_i
         max_tokens=CHAT_MAX_TOKENS,
         thinking_budget=CHAT_THINKING_BUDGET,
         timeout=CHAT_TIMEOUT_S,
+        max_retries=CHAT_ATTEMPTS,
+        transport_retries=0,
         prompt_ids=_CHAT_PROMPT_IDS,
     )
 
