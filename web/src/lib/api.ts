@@ -3215,6 +3215,8 @@ export interface StudentGradesResponse {
  *  learn rows carry "completed" (or null) plus a tutor message count. */
 export interface PracticeActivityRow {
   bank_item_id: string;
+  /** The run this answer belongs to: resending a row is a no-op. */
+  run_id: string;
   mode: "practice" | "learn";
   outcome?: "first_try" | "retry" | "revealed" | "completed" | null;
   tutor_message_count?: number;
@@ -3476,6 +3478,21 @@ export const schoolStudent = {
     return apiFetch<{ recorded: number }>(
       `/school/student/practice/${assignmentId}/activity`,
       { method: "POST", body: JSON.stringify(rows) },
+    );
+  },
+  /** A run's start or finish, for the open → start → finish funnel. */
+  recordPracticeEvent(
+    assignmentId: string,
+    body: {
+      event: "started" | "finished";
+      mode: "practice" | "learn";
+      run_id: string;
+      problem_count: number;
+    },
+  ) {
+    return apiFetch<{ recorded: boolean }>(
+      `/school/student/practice/${assignmentId}/events`,
+      { method: "POST", body: JSON.stringify(body) },
     );
   },
   /** The student's own practice/learn history — totals plus recent
