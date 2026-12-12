@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import anthropic
+import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -88,6 +89,11 @@ CHAT_OPTIONAL_NEEDS_S = 75.0
 # and only with time left for it, after CHAT_RETRY_PAUSE_S.
 CHAT_ATTEMPTS = 2
 CHAT_RETRY_PAUSE_S = 1.0
+
+
+# Error types the API sends (also mid-stream, with status 200) for a
+# failure on its side that another ask can get past.
+_TRANSIENT_ERROR_TYPES = frozenset({"overloaded_error", "api_error", "rate_limit_error"})
 
 
 class AlreadyAnsweredError(Exception):
@@ -358,6 +364,18 @@ async def chat_with_bank_item(
     # pending — once superseded it's dead weight in the JSON column.
     # Over a long chat with multiple geometry revisions this strip
     # prevents accumulated multi-KB SVGs from bloating chat_messages.
+    # The chat as it is now, read with the item's row locked until the
+    # commit: the turn ran for up to CHAT_TURN_DEADLINE_S, and the teacher
+    # may have accepted, discarded or cleared meanwhile. The new turn goes
+    # on the end of that, not of the list read when the turn started. A
+    # resend of this same message may have been saved meanwhile too (its
+    # first try lost on the browser's side but still running here): then
+    # that turn stands, and this one isn't saved twice.
+    await db.refresh(item, ["chat_messages"], with_for_update=True)
+    current = list(item.chat_messages or [])
+    if (saved := saved_turn(current, client_message_id)) is not None:
+        await db.commit()  # nothing to write: just let go of the row
+        raise AlreadyAnsweredError(saved)
     superseded_history = [
         _strip_figure_svg_on_supersede({**m, "superseded": True})
         if (
@@ -368,21 +386,8 @@ async def chat_with_bank_item(
             and not m.get("superseded")
         )
         else m
-        for m in pending_history
+        for m in [*current, teacher_msg]
     ]
-
-    # Atomic persist: both the teacher message AND the AI reply land in
-    # the same commit. If Claude failed above, neither was persisted, so
-    # the frontend can re-submit the original draft cleanly.
-    # A resend of this same message may have been saved while this turn ran
-    # (its first try lost on the browser's side but still running here):
-    # keep that one rather than save the turn twice. The row stays locked
-    # from this read to the commit, so two tries can't both save.
-    if client_message_id:
-        await db.refresh(item, ["chat_messages"], with_for_update=True)
-        if (saved := saved_turn(item.chat_messages or [], client_message_id)) is not None:
-            await db.commit()  # nothing to write: just let go of the row
-            raise AlreadyAnsweredError(saved)
     item.chat_messages = [*superseded_history, ai_msg]
     await db.commit()
 
@@ -453,7 +458,10 @@ async def _call_chat(
                 transport_retries=0,
                 prompt_ids=_CHAT_PROMPT_IDS,
             )
-        except RuntimeError as e:
+        except (RuntimeError, httpx.TransportError) as e:
+            # httpx.TransportError: the documents call streams, and a
+            # connection that drops or stalls mid-stream reaches us as
+            # httpx's own error, not wrapped by the SDK.
             if attempt == CHAT_ATTEMPTS or not _worth_asking_again(e):
                 raise
             if deadline is not None and not deadline.allows_optional():
@@ -464,18 +472,28 @@ async def _call_chat(
     raise AssertionError("unreachable")
 
 
-def _worth_asking_again(error: RuntimeError) -> bool:
+def _worth_asking_again(error: Exception) -> bool:
     """A failure another ask can fix: an answer that came back unusable
     (with thinking the tool can't be forced, so the model may answer
     without it: the solver, on the same setup, 12 of 353 text calls in
     prod; or it ran out of tokens), or a transient API failure (overloaded,
     rate limited, a dropped or timed-out connection, a 5xx). Not a request
     the API refused (4xx), the cost limit, or the circuit breaker."""
+    if isinstance(error, httpx.TransportError):
+        return True  # dropped, reset or timed out while the stream was read
     cause = error if isinstance(error, OutputTruncatedError) else error.__cause__
-    if isinstance(cause, (ValueError, OutputTruncatedError, anthropic.APIConnectionError)):
+    if isinstance(cause, (ValueError, OutputTruncatedError, anthropic.APIConnectionError, httpx.TransportError)):
         return True  # APITimeoutError is an APIConnectionError
     if isinstance(cause, anthropic.APIStatusError):
-        return cause.status_code in (408, 409, 429) or cause.status_code >= 500
+        # An error sent mid-stream comes with the stream's status, 200: its
+        # body says what it was.
+        err = cause.body.get("error") if isinstance(cause.body, dict) else None
+        kind = err.get("type") if isinstance(err, dict) else None
+        return (
+            cause.status_code in (408, 409, 429)
+            or cause.status_code >= 500
+            or kind in _TRANSIENT_ERROR_TYPES
+        )
     return False
 
 

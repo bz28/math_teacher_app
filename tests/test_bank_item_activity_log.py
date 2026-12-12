@@ -16,6 +16,7 @@ contract: ids / titles / counts, never chat text or student content.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -356,6 +357,52 @@ async def test_a_try_that_finishes_after_its_resend_saved_records_nothing(
         ("teacher", "make the wording clearer"), ("ai", "from B"),
     ]
     assert _names(await _actions(item_id)) == ["bank_item.workshop_chat"]
+
+
+async def test_a_discard_made_while_a_turn_runs_survives_its_save(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """A turn runs for up to its deadline; a discard the teacher makes
+    meanwhile must not be overwritten by the turn's save of the chat it read
+    when it started."""
+    import asyncio
+
+    await _setup(world)
+    item_id = world["pending_sibling_id"]
+    pending = [
+        {"role": "teacher", "text": "shorter", "ts": "2026-12-12T00:00:00+00:00"},
+        {"role": "ai", "text": "Shorter:", "ts": "2026-12-12T00:00:01+00:00",
+         "proposal": {"question": "A shorter question?"}},
+    ]
+    async with get_session_factory()() as s:
+        await s.execute(
+            text("UPDATE question_bank_items SET chat_messages = CAST(:m AS jsonb) WHERE id = :id"),
+            {"m": json.dumps(pending), "id": item_id},
+        )
+        await s.commit()
+    started, may_finish = asyncio.Event(), asyncio.Event()
+
+    async def chat(*_a: Any, **_k: Any) -> dict[str, Any]:
+        started.set()
+        await may_finish.wait()
+        return {"reply": "Clearer now.", "proposal": None}
+
+    url = f"/v1/teacher/question-bank/{item_id}"
+    with patch("api.core.question_bank_chat.call_claude_json", new=AsyncMock(side_effect=chat)), patch(
+        "api.core.question_bank_chat.fetch_source_documents", new=AsyncMock(return_value=[]),
+    ):
+        turn = asyncio.create_task(client.post(
+            f"{url}/chat", json={"message": "make the wording clearer"}, headers=_hdr(world),
+        ))
+        await asyncio.wait_for(started.wait(), 10)
+        discarded = await client.post(f"{url}/chat/discard", json={"message_index": 1}, headers=_hdr(world))
+        may_finish.set()
+        done = await asyncio.wait_for(turn, 10)
+
+    assert discarded.status_code == done.status_code == 200, (discarded.text, done.text)
+    chat_now = done.json()["chat_messages"]
+    assert [m["text"] for m in chat_now] == ["shorter", "Shorter:", "make the wording clearer", "Clearer now."]
+    assert chat_now[1].get("discarded") is True and not chat_now[1].get("superseded")
 
 
 def _names(rows: list[tuple[str, dict[str, Any] | None]]) -> list[str]:

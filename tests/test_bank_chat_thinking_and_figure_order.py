@@ -78,6 +78,7 @@ def _course() -> MagicMock:
 def _db() -> MagicMock:
     db = MagicMock()
     db.commit = AsyncMock()
+    db.refresh = AsyncMock()  # the chat as saved: unchanged meanwhile
     return db
 
 

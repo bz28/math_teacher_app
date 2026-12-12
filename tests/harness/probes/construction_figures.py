@@ -284,6 +284,7 @@ async def run_case(case: dict[str, Any]) -> dict[str, Any]:
     course = SimpleNamespace(subject="math", name="Geometry Honors/Trig")
     db = MagicMock()
     db.commit = AsyncMock()
+    db.refresh = AsyncMock()  # the chat as saved: unchanged meanwhile
 
     msg = await qbc.chat_with_bank_item(
         db, item, course, teacher_message=case["request"], user_id=uuid.UUID(int=0),  # type: ignore[arg-type]

@@ -347,3 +347,49 @@ async def test_call_claude_json_says_why_it_failed() -> None:
         )
     assert isinstance(failed.value.__cause__, anthropic.APIStatusError)
     assert qbc._worth_asking_again(failed.value)
+
+
+def _mid_stream(kind: str) -> anthropic.APIStatusError:
+    """An error the API sent as an SSE event mid-stream: the SDK raises it
+    with the stream's own status, 200 (anthropic/_streaming.py)."""
+    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    body = {"type": "error", "error": {"type": kind, "message": kind}}
+    return anthropic.APIStatusError(str(body), response=httpx.Response(200, request=request), body=body)
+
+
+@pytest.mark.parametrize("kind", ["overloaded_error", "api_error"])
+async def test_an_error_sent_mid_stream_is_asked_once_more(monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
+    vision = AsyncMock(side_effect=[_failed(_mid_stream(kind)), {"reply": "Sure.", "proposal": None}])
+    monkeypatch.setattr(qbc, "call_claude_vision", vision)
+    monkeypatch.setattr(qbc, "build_vision_content", lambda images, text: [{"type": "text", "text": text}])
+    assert (await _chat(monkeypatch, AsyncMock(), images=[object()]))["text"] == "Sure."
+    assert vision.await_count == 2
+
+
+async def test_a_refusal_sent_mid_stream_is_not_asked_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    vision = AsyncMock(side_effect=[_failed(_mid_stream("invalid_request_error")), {"reply": "x", "proposal": None}])
+    monkeypatch.setattr(qbc, "call_claude_vision", vision)
+    monkeypatch.setattr(qbc, "build_vision_content", lambda images, text: [{"type": "text", "text": text}])
+    with pytest.raises(RuntimeError, match="AI chat failed"):
+        await _chat(monkeypatch, AsyncMock(), images=[object()])
+    assert vision.await_count == 1
+
+
+_REQ = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+
+
+@pytest.mark.parametrize("drop", [
+    httpx.ReadError("connection reset", request=_REQ),
+    httpx.RemoteProtocolError("peer closed connection", request=_REQ),
+    httpx.ReadTimeout("read timed out", request=_REQ),
+], ids=["read-error", "protocol", "read-timeout"])
+async def test_a_stream_that_drops_mid_read_is_asked_once_more(
+    monkeypatch: pytest.MonkeyPatch, drop: httpx.TransportError,
+) -> None:
+    # Raised while reading the streamed body: httpx's own error, not the
+    # SDK's, and call_claude_vision passes it on unchanged.
+    vision = AsyncMock(side_effect=[drop, {"reply": "Sure.", "proposal": None}])
+    monkeypatch.setattr(qbc, "call_claude_vision", vision)
+    monkeypatch.setattr(qbc, "build_vision_content", lambda images, text: [{"type": "text", "text": text}])
+    assert (await _chat(monkeypatch, AsyncMock(), images=[object()]))["text"] == "Sure."
+    assert vision.await_count == 2

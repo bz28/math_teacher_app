@@ -146,6 +146,7 @@ class TestQuestionRewriteReSolve:
     def _db(self) -> MagicMock:
         db = MagicMock()
         db.commit = AsyncMock()
+        db.refresh = AsyncMock()  # the chat as saved: unchanged meanwhile
         return db
 
     async def test_question_rewrite_takes_answer_from_solver(
@@ -313,6 +314,7 @@ class TestDroppedFigureIsReported:
         course.name = "Geometry"
         db = MagicMock()
         db.commit = AsyncMock()
+        db.refresh = AsyncMock()  # the chat as saved: unchanged meanwhile
         return await chat_with_bank_item(
             db, self._item(question), course,
             teacher_message="can you provide the drawing?", user_id=uuid.uuid4(),
@@ -434,6 +436,7 @@ class TestRewriteThatMissesItsAnswer:
     def _db(self) -> MagicMock:
         db = MagicMock()
         db.commit = AsyncMock()
+        db.refresh = AsyncMock()  # the chat as saved: unchanged meanwhile
         return db
 
     @staticmethod
