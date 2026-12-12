@@ -22,6 +22,12 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/v1";
 const DEFAULT_TIMEOUT = 15_000;
 const LLM_TIMEOUT = 30_000;
 const SESSION_CREATE_TIMEOUT = 90_000;
+// A Learn tutor reply: the tutor thinks first (median ~5 s, slowest
+// replayed ~20 s), and the server allows 2 attempts of 30 s each
+// (api/core/tutor.py TUTOR_ATTEMPTS x TUTOR_CALL_TIMEOUT_S). This sits
+// above that, so the student hears how the reply ended instead of a
+// client-side timeout while the server is still answering.
+const TUTOR_TIMEOUT = 75_000;
 // An inline AI grade: the server allows the grader 300s (a long homework's
 // reasoning streams at ~70 tokens/s), plus margin for the round trip.
 const AI_GRADE_TIMEOUT = 330_000;
@@ -3455,7 +3461,7 @@ export const schoolStudent = {
   ) {
     return apiFetch<{ reply: string }>(
       `/school/student/bank-item/${bankItemId}/step-chat`,
-      { method: "POST", body: JSON.stringify(body) },
+      { method: "POST", body: JSON.stringify(body), timeout: TUTOR_TIMEOUT },
     );
   },
   problemChat(
@@ -3464,7 +3470,7 @@ export const schoolStudent = {
   ) {
     return apiFetch<{ reply: string }>(
       `/school/student/bank-item/${bankItemId}/problem-chat`,
-      { method: "POST", body: JSON.stringify(body) },
+      { method: "POST", body: JSON.stringify(body), timeout: TUTOR_TIMEOUT },
     );
   },
   // ── Practice activity log ──

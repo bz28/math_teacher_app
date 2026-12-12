@@ -15,7 +15,12 @@ from dataclasses import dataclass
 import anthropic
 
 from api.core.constants import LLM_HISTORY_LIMIT
-from api.core.llm_client import MODEL_REASON, LLMMode, call_claude_json
+from api.core.llm_client import (
+    MODEL_REASON,
+    LLMMode,
+    OutputTruncatedError,
+    call_claude_json,
+)
 from api.core.llm_schemas import ANSWER_EQUIVALENCE_SCHEMA, FEEDBACK_SCHEMA
 from api.core.prompts import load_prompt
 from api.core.subjects import Subject, get_config
@@ -54,6 +59,66 @@ def _build_equivalence_prompt(subject: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Chat call settings (step chat + completed chat)
+# ---------------------------------------------------------------------------
+
+# The tutor thinks before it answers. Without it, a reply that needs
+# arithmetic (a new example, a re-worked step) was worked out in the
+# reply itself, and the student read the false starts: "...actually, let
+# me give you a purely integer example" (3 of 34 replayed prod questions
+# on the old settings, 0 of 34 with thinking). Replays used 130 thinking
+# tokens at the median; 1024 is the API minimum and kept the slowest
+# reply at 19.6 s where 2048 reached 27 s, with the same 0 of 34.
+TUTOR_THINKING_BUDGET = 1024
+# Thinking counts toward max_tokens, so this leaves ~2000 for the reply.
+# The longest replay reply was ~470 tokens; the old 512 cap cut one prod
+# reply mid-sentence (2026-10-26, a worked example on request).
+TUTOR_MAX_TOKENS = 3072
+# One attempt is bounded here and the SDK's own hidden retries are off,
+# so the worst case is TUTOR_ATTEMPTS x TUTOR_CALL_TIMEOUT_S (+1 s
+# backoff), which the web client's TUTOR_TIMEOUT (web/src/lib/api.ts)
+# sits above.
+TUTOR_CALL_TIMEOUT_S = 30.0
+TUTOR_ATTEMPTS = 2
+
+# What the student reads when the reply still wouldn't fit after a retry.
+# Guides instead of erroring: the question was fine, just too big for
+# one answer.
+TRUNCATED_REPLY = (
+    "That's a big question, and my answer ran too long to fit here. "
+    "Could you ask about one part of it at a time?"
+)
+
+
+async def _ask_tutor(
+    system_prompt: str,
+    prompt: str,
+    prompt_id: str,
+    session_id: str | None,
+    user_id: str | None,
+) -> str:
+    """One tutor reply. A reply that keeps running past TUTOR_MAX_TOKENS
+    becomes TRUNCATED_REPLY instead of an error: the student asked a
+    fine question and must not see a failure for it."""
+    try:
+        data = await call_claude_json(
+            system_prompt, prompt, LLMMode.STEP_CHAT,
+            tool_schema=FEEDBACK_SCHEMA,
+            session_id=session_id, user_id=user_id, model=MODEL_REASON,
+            max_tokens=TUTOR_MAX_TOKENS,
+            thinking_budget=TUTOR_THINKING_BUDGET,
+            max_retries=TUTOR_ATTEMPTS,
+            timeout=TUTOR_CALL_TIMEOUT_S,
+            transport_retries=0,
+            prompt_ids=(prompt_id,),
+        )
+    except OutputTruncatedError:
+        logger.warning("Tutor reply truncated after %d attempts", TUTOR_ATTEMPTS)
+        return TRUNCATED_REPLY
+    return str(data.get("feedback", ""))
+
+
+# ---------------------------------------------------------------------------
 # Response types
 # ---------------------------------------------------------------------------
 
@@ -87,13 +152,11 @@ async def step_chat(
         f"Conversation so far:\n{history_text}\n\n"
         f"Student's question: {student_input}"
     )
-    data = await call_claude_json(
-        _build_step_chat_prompt(subject), prompt, LLMMode.STEP_CHAT,
-        tool_schema=FEEDBACK_SCHEMA,
-        session_id=session_id, user_id=user_id, model=MODEL_REASON,
-        prompt_ids=("tutor_step_chat",),
+    feedback = await _ask_tutor(
+        _build_step_chat_prompt(subject), prompt, "tutor_step_chat",
+        session_id, user_id,
     )
-    return StepChatResult(feedback=str(data.get("feedback", "")))
+    return StepChatResult(feedback=feedback)
 
 
 async def completed_chat(
@@ -121,13 +184,11 @@ async def completed_chat(
         f"Conversation so far:\n{history_text}\n\n"
         f"Student's question: {student_input}"
     )
-    data = await call_claude_json(
-        _build_completed_chat_prompt(subject), prompt, LLMMode.STEP_CHAT,
-        tool_schema=FEEDBACK_SCHEMA,
-        session_id=session_id, user_id=user_id, model=MODEL_REASON,
-        prompt_ids=("tutor_completed_chat",),
+    feedback = await _ask_tutor(
+        _build_completed_chat_prompt(subject), prompt, "tutor_completed_chat",
+        session_id, user_id,
     )
-    return StepChatResult(feedback=str(data.get("feedback", "")))
+    return StepChatResult(feedback=feedback)
 
 
 async def check_answer_equivalence(
