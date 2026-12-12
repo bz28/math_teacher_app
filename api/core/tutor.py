@@ -70,23 +70,32 @@ def _build_equivalence_prompt(subject: str) -> str:
 # tokens at the median; 1024 is the API minimum and kept the slowest
 # reply at 19.6 s where 2048 reached 27 s, with the same 0 of 34.
 TUTOR_THINKING_BUDGET = 1024
-# Thinking counts toward max_tokens, so this leaves ~2000 for the reply.
-# The longest replay reply was ~470 tokens; the old 512 cap cut one prod
-# reply mid-sentence (2026-10-26, a worked example on request).
-TUTOR_MAX_TOKENS = 3072
-# One attempt is bounded here and the SDK's own hidden retries are off,
-# so the worst case is TUTOR_ATTEMPTS x TUTOR_CALL_TIMEOUT_S (+1 s
-# backoff), which the web client's TUTOR_TIMEOUT (web/src/lib/api.ts)
-# sits above.
-TUTOR_CALL_TIMEOUT_S = 30.0
+# Thinking counts toward max_tokens, so this leaves ~1000 tokens for the
+# reply. The longest real reply was ~470 (prod and replay); the old cap
+# of 512 cut one prod reply mid-sentence (2026-10-26).
+TUTOR_MAX_TOKENS = 2048
+# The call isn't streamed, so the timeout bounds the whole generation.
+# Replays generated at ~64 tokens/s (1256 tokens in 19.6 s): a reply that
+# runs to the cap needs ~32 s plus time to first token. 45 s lets it
+# finish (and come back as a truncation, not a timeout).
+TUTOR_CALL_TIMEOUT_S = 45.0
 TUTOR_ATTEMPTS = 2
+# Worst case: every attempt runs its full timeout, plus the 1 s backoff
+# between them. The web's TUTOR_TIMEOUT (web/src/lib/api.ts) sits above.
+TUTOR_WORST_CASE_S = TUTOR_ATTEMPTS * TUTOR_CALL_TIMEOUT_S + (TUTOR_ATTEMPTS - 1)
 
-# What the student reads when the reply still wouldn't fit after a retry.
-# Guides instead of erroring: the question was fine, just too big for
+# What the student reads when the answer ran past the cap, or so long it
+# timed out, on every attempt. The question was fine, just too big for
 # one answer.
-TRUNCATED_REPLY = (
-    "That's a big question, and my answer ran too long to fit here. "
+TOO_LONG_REPLY = (
+    "That's a big question, and my answer ran too long. "
     "Could you ask about one part of it at a time?"
+)
+# What the student reads when the model answered with nothing usable at
+# all (no tool call and no text) on every attempt.
+NO_ANSWER_REPLY = (
+    "I couldn't put an answer together for that one. "
+    "Could you ask it another way?"
 )
 
 
@@ -97,9 +106,16 @@ async def _ask_tutor(
     session_id: str | None,
     user_id: str | None,
 ) -> str:
-    """One tutor reply. A reply that keeps running past TUTOR_MAX_TOKENS
-    becomes TRUNCATED_REPLY instead of an error: the student asked a
-    fine question and must not see a failure for it."""
+    """One tutor reply.
+
+    A failure the student's question caused ends in a friendly line, not
+    an error: an answer that ran past the cap or timed out on every
+    attempt (TOO_LONG_REPLY), or one with nothing in it (NO_ANSWER_REPLY).
+    With thinking the tool can't be forced, so a plain-text answer is
+    taken as the reply (`text_reply_key`), never the thinking. An outage
+    (5xx, overloaded, rate limit, a dropped connection) still raises: it
+    isn't the student's question, and saying so would be false.
+    """
     try:
         data = await call_claude_json(
             system_prompt, prompt, LLMMode.STEP_CHAT,
@@ -110,11 +126,22 @@ async def _ask_tutor(
             max_retries=TUTOR_ATTEMPTS,
             timeout=TUTOR_CALL_TIMEOUT_S,
             transport_retries=0,
+            text_reply_key="feedback",
             prompt_ids=(prompt_id,),
         )
     except OutputTruncatedError:
-        logger.warning("Tutor reply truncated after %d attempts", TUTOR_ATTEMPTS)
-        return TRUNCATED_REPLY
+        logger.warning("Tutor reply truncated on every attempt")
+        return TOO_LONG_REPLY
+    except RuntimeError as e:
+        # call_claude_json raises from the LAST attempt's error, so this
+        # classifies how the call finally ended.
+        if isinstance(e.__cause__, anthropic.APITimeoutError):
+            logger.warning("Tutor reply timed out on the last attempt")
+            return TOO_LONG_REPLY
+        if isinstance(e.__cause__, ValueError):
+            logger.warning("Tutor gave no usable answer: %s", e.__cause__)
+            return NO_ANSWER_REPLY
+        raise
     return str(data.get("feedback", ""))
 
 

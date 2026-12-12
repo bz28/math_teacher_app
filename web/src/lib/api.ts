@@ -23,11 +23,11 @@ const DEFAULT_TIMEOUT = 15_000;
 const LLM_TIMEOUT = 30_000;
 const SESSION_CREATE_TIMEOUT = 90_000;
 // A Learn tutor reply: the tutor thinks first (median ~5 s, slowest
-// replayed ~20 s), and the server allows 2 attempts of 30 s each
-// (api/core/tutor.py TUTOR_ATTEMPTS x TUTOR_CALL_TIMEOUT_S). This sits
-// above that, so the student hears how the reply ended instead of a
-// client-side timeout while the server is still answering.
-const TUTOR_TIMEOUT = 75_000;
+// replayed ~20 s); the server's worst case is 2 attempts of 45 s plus a
+// 1 s backoff (api/core/tutor.py TUTOR_WORST_CASE_S = 91 s). This sits
+// above it with margin, so the student hears how the reply ended instead
+// of a client-side timeout while the server is still answering.
+const TUTOR_TIMEOUT = 120_000;
 // An inline AI grade: the server allows the grader 300s (a long homework's
 // reasoning streams at ~70 tokens/s), plus margin for the round trip.
 const AI_GRADE_TIMEOUT = 330_000;

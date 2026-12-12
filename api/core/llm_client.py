@@ -594,6 +594,7 @@ async def call_claude_json(
     prompt_ids: Sequence[str] = (),
     timeout: float = 90.0,
     transport_retries: int | None = None,
+    text_reply_key: str | None = None,
 ) -> dict[str, object]:
     """Call Claude and return a structured JSON dict via tool use.
 
@@ -629,6 +630,11 @@ async def call_claude_json(
             default is 2). The SDK retries a timeout too, unlogged, so one
             logged attempt can last three timeouts: a long call lowers it
             to bound its time at attempts x (1 + transport_retries) x timeout.
+        text_reply_key: For a schema that is one free-text field. With
+            thinking on, the tool can't be forced, and the model sometimes
+            answers in plain text instead of calling it. When set, such an
+            answer is returned as `{text_reply_key: text}` (thinking blocks
+            excluded) instead of being retried as unusable.
 
     A model that always thinks (`_ALWAYS_THINKS`) can't be forced to call a
     tool, so it is asked for the same JSON through structured outputs: the
@@ -705,7 +711,9 @@ async def call_claude_json(
             if structured and response.stop_reason == "end_turn":
                 result, resp_text = _extract_json_text(response, tool_schema)
             elif not structured and response.stop_reason in ("tool_use", "end_turn"):
-                result, resp_text = _extract_tool_result(response, tool_schema)
+                result, resp_text = _extract_tool_result(
+                    response, tool_schema, text_reply_key=text_reply_key,
+                )
             elif response.stop_reason == "max_tokens":
                 raise OutputTruncatedError(
                     f"Response truncated at max_tokens={max_tokens} "
@@ -787,6 +795,8 @@ async def call_claude_json(
 def _extract_tool_result(
     response: anthropic.types.Message,
     schema: ToolSchema | None = None,
+    *,
+    text_reply_key: str | None = None,
 ) -> tuple[dict[str, object], str]:
     """Extract the tool_use result from a response.
 
@@ -802,6 +812,13 @@ def _extract_tool_result(
             result = block.input
             if isinstance(result, dict) and schema is not None:
                 result = _normalize_arrays(result, schema)
+            return result, json.dumps(result, ensure_ascii=False)
+    if text_reply_key is not None:
+        # Only "text" blocks: a thinking block is the model's scratchpad
+        # and never part of the answer.
+        text = "".join(b.text for b in response.content if b.type == "text").strip()
+        if text:
+            result = {text_reply_key: text}
             return result, json.dumps(result, ensure_ascii=False)
     raise ValueError("No tool_use block in response")
 
