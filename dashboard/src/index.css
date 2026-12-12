@@ -1408,7 +1408,8 @@ input::placeholder, textarea::placeholder { color: var(--muted-2); }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 240px;
+  width: 240px;
+  max-width: 100%;
 }
 
 .metadata-chip-internal {
@@ -2940,8 +2941,10 @@ table.dt tr:last-child td { border-bottom: none; }
 }
 .ws-figure {
   display: block;
-  max-width: 240px;
+  width: 240px;
+  max-width: 100%;
   max-height: 220px;
+  object-fit: contain;
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: 3px;
