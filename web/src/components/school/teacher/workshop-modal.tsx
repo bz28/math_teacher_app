@@ -23,6 +23,7 @@ import { CompletionModal } from "./_pieces/workshop-completion";
 import { PracticeVersionBanner, type PracticeOrigin } from "./_pieces/practice-version-banner";
 import { SimilarJobStrip } from "./_pieces/similar-job-strip";
 import { useWorkshopReportContext, WorkshopReportTrigger } from "./_pieces/workshop-report";
+import { dialogAboveWorkshop } from "./_pieces/workshop-keys";
 import { AddStepButton, StepControls, StepDraft } from "./_pieces/step-editing";
 
 // Historical data can contain null entries from an early version of the
@@ -135,6 +136,8 @@ export function WorkshopModal({
 
   const { busy, error, setError, run } = useAsyncAction();
   const reportContext = useWorkshopReportContext(liveItem);
+  // The Workshop's outermost element, for the stacked-dialog key guard.
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   // ── Queue auto-append ────────────────────────────────────────────
   // The /review page polls pending while a gen job is in flight and
@@ -610,6 +613,9 @@ export function WorkshopModal({
   useEffect(() => {
     if (allResolved) return;
     const handler = (e: KeyboardEvent) => {
+      // A dialog stacked over the Workshop (the report dialog) owns the
+      // keyboard: its Enter sends, its Escape closes only itself.
+      if (dialogAboveWorkshop(rootRef.current, document.querySelectorAll('[aria-modal="true"]'))) return;
       if (busy) return;
       const target = e.target as HTMLElement;
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
@@ -1234,9 +1240,10 @@ export function WorkshopModal({
   );
 
   return renderAsPage ? (
-    <div className="mx-auto max-w-6xl px-4 pb-10">{card}</div>
+    <div ref={rootRef} className="mx-auto max-w-6xl px-4 pb-10">{card}</div>
   ) : (
     <div
+      ref={rootRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       onClick={onClose}
       role="dialog"
