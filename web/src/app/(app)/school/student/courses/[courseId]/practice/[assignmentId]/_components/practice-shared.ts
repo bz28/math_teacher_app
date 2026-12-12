@@ -25,6 +25,36 @@ export function isLearnable(problem: StudentPracticeProblem): boolean {
   return (problem.solution_steps?.length ?? 0) > 0;
 }
 
+/** The first step of a problem's worked solution, offered after a first
+ *  miss as a nudge toward the method. Null whenever showing it could
+ *  hand over the answer: a one-step solution (step 1 IS the answer), or
+ *  a step that already states the final answer. Tutoring guides; it
+ *  never gives the answer. */
+export function firstStepHint(
+  problem: Pick<StudentPracticeProblem, "solution_steps" | "final_answer">,
+): { title: string | null; description: string } | null {
+  const steps = problem.solution_steps ?? [];
+  if (steps.length < 2) return null;
+  const step = steps[0];
+  const description = (step.description ?? "").trim();
+  if (!description) return null;
+  const answer = (problem.final_answer ?? "").trim();
+  if (answer && mentionsAnswer(`${step.title ?? ""} ${description}`, answer)) return null;
+  return { title: step.title?.trim() || null, description };
+}
+
+/** Whether text states the answer. Compares with spaces removed so
+ *  "x = 4" and "x=4" match; an answer of one character ("4") is only
+ *  matched as a standalone number, not as any digit 4 in the text. */
+function mentionsAnswer(text: string, answer: string): boolean {
+  const squash = (t: string) => t.replace(/\s+/g, "");
+  const a = squash(answer);
+  if (a.length <= 1) {
+    return new RegExp(`(^|[^0-9.])${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^0-9.])`).test(text);
+  }
+  return squash(text).includes(a);
+}
+
 /** Celebration copy that scales with the practice score. */
 export function encouragementFor(pct: number): { headline: string; sub: string } {
   if (pct >= 100)

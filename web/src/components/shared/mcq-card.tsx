@@ -42,6 +42,10 @@ interface Props {
    *  card. Personal uses this for the "Skip this problem" link;
    *  school uses it for nothing (footer lives outside the card). */
   belowChoices?: React.ReactNode;
+  /** Shown inside the "try again" box while a retry is open (wrong, no
+   *  answer revealed). School uses it to offer the first step of the
+   *  worked solution: a nudge, never the answer. */
+  retryHint?: React.ReactNode;
 }
 
 /**
@@ -67,18 +71,83 @@ export function MCQCard({
   disableChoices,
   correctAnswer,
   belowChoices,
+  retryHint,
 }: Props) {
   const showInlineAdvance = onAdvance && advanceLabel;
 
+  // Feedback sits BELOW the choices, so answering never moves them: a
+  // student retrying on a phone taps where the choices were, and a
+  // banner pushed in above them used to shift the target under the tap.
   return (
     <Card variant="elevated" className="space-y-4">
       <div className="text-base font-medium text-text-primary">
         <MathText text={question} />
       </div>
 
-      {feedback === "correct" ? (
+      {choices.length > 0 ? (
+        <div className="space-y-2">
+          {choices.map((choice, i) => {
+            const isSelected = selectedChoice === i;
+            const isWrong = isSelected && feedback === "wrong";
+            const isCorrectChoice =
+              (isSelected && feedback === "correct")
+              || (feedback !== null
+                && correctAnswer !== undefined
+                && choice.trim() === correctAnswer.trim());
+            const isSvg = choice.trim().startsWith("<svg");
+            const buttonDisabled = isThinking || disableChoices || feedback === "correct";
+
+            return (
+              <button
+                key={i}
+                onClick={() => onSelectChoice(choice)}
+                disabled={buttonDisabled}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-[--radius-md] border px-4 py-3 text-left text-sm font-medium transition-colors",
+                  isWrong && "border-error bg-error-light text-error",
+                  isCorrectChoice && !isWrong && "border-success-border bg-success-light",
+                  // Neutral hover: a green tint read as "this one's
+                  // right" next to a red ✗. Tailwind v4's hover: only
+                  // applies on devices that hover, so taps don't stick.
+                  !isWrong && !isCorrectChoice && "border-border bg-surface text-text-primary enabled:hover:border-text-muted enabled:hover:bg-surface-hover",
+                  isThinking && !isSelected && "opacity-50",
+                  (disableChoices || feedback === "correct") && !isSelected && !isCorrectChoice && "opacity-60",
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                    isWrong && "bg-error text-white",
+                    isCorrectChoice && !isWrong && "bg-success text-white",
+                    !isWrong && !isCorrectChoice && "bg-input-bg text-text-secondary",
+                  )}
+                >
+                  {isWrong ? "\u2717" : isCorrectChoice ? "\u2713" : String.fromCharCode(65 + i)}
+                </span>
+                {isSvg ? (
+                  <div
+                    className="rounded bg-white p-2"
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeSvg(choice),
+                    }}
+                  />
+                ) : (
+                  <MathText text={choice} />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-sm text-text-muted">Loading choices...</p>
+      )}
+
+      {feedback === "correct" && (
         <div className="space-y-3">
-          <div className="rounded-[--radius-md] border border-success-border bg-success-light p-3">
+          <div
+            role="status"
+            className="rounded-[--radius-md] border border-success-border bg-success-light p-3"
+          >
             <p className="text-sm font-medium">Correct!</p>
           </div>
           {showInlineAdvance && (
@@ -87,80 +156,31 @@ export function MCQCard({
             </Button>
           )}
         </div>
-      ) : (
-        <div className="space-y-3">
-          {feedback === "wrong" && (
-            <div className="rounded-[--radius-md] border border-error-border bg-error-light p-3 text-sm font-medium">
-              {correctAnswer ? (
-                <>
-                  Not quite. The correct answer was{" "}
-                  <span className="font-bold">
-                    <MathText text={correctAnswer} />
-                  </span>
-                  .
-                </>
-              ) : (
-                "Not quite, try again!"
-              )}
-            </div>
-          )}
+      )}
 
-          {choices.length > 0 ? (
-            <div className="space-y-2">
-              {choices.map((choice, i) => {
-                const isSelected = selectedChoice === i;
-                const isWrong = isSelected && feedback === "wrong";
-                const isCorrectChoice =
-                  feedback !== null
-                  && correctAnswer !== undefined
-                  && choice.trim() === correctAnswer.trim();
-                const isSvg = choice.trim().startsWith("<svg");
-                const buttonDisabled = isThinking || disableChoices;
-
-                return (
-                  <button
-                    key={i}
-                    onClick={() => onSelectChoice(choice)}
-                    disabled={buttonDisabled}
-                    className={cn(
-                      "flex w-full items-center gap-3 rounded-[--radius-md] border px-4 py-3 text-left text-sm font-medium transition-all",
-                      isWrong && "border-error bg-error-light text-error",
-                      isCorrectChoice && !isWrong && "border-success-border bg-success-light",
-                      !isWrong && !isCorrectChoice && "border-border bg-surface text-text-primary hover:border-primary hover:bg-primary-bg",
-                      isThinking && !isSelected && "opacity-50",
-                      disableChoices && !isSelected && !isCorrectChoice && "opacity-60",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                        isWrong && "bg-error text-white",
-                        !isWrong && "bg-input-bg text-text-secondary",
-                      )}
-                    >
-                      {isWrong ? "\u2717" : String.fromCharCode(65 + i)}
-                    </span>
-                    {isSvg ? (
-                      <div
-                        className="rounded bg-white p-2"
-                        dangerouslySetInnerHTML={{
-                          __html: sanitizeSvg(choice),
-                        }}
-                      />
-                    ) : (
-                      <MathText text={choice} />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+      {feedback === "wrong" && (
+        <div
+          role="status"
+          className="rounded-[--radius-md] border border-error-border bg-error-light p-3 text-sm font-medium"
+        >
+          {correctAnswer ? (
+            <>
+              Not quite. The correct answer was{" "}
+              <span className="font-bold">
+                <MathText text={correctAnswer} />
+              </span>
+              .
+            </>
           ) : (
-            <p className="text-sm text-text-muted">Loading choices...</p>
+            <>
+              Not quite, try again!
+              {retryHint}
+            </>
           )}
-
-          {belowChoices}
         </div>
       )}
+
+      {feedback !== "correct" && belowChoices}
     </Card>
   );
 }
