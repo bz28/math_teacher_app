@@ -203,7 +203,7 @@ export function PracticeRunner({
       ? "wrong"
       : null;
   const revealAnswer = result === "revealed" ? correctAnswer : undefined;
-  const hint = triedWrong && !result ? firstStepHint(problem) : null;
+  const hint = triedWrong && !result ? firstStepHint(problem, correctAnswer) : null;
   const selectedChoice = picked === null ? null : choices.indexOf(picked);
 
   return (
