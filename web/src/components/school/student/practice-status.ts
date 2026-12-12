@@ -27,9 +27,13 @@ export function practiceStatusCopy(p: {
   return { chip: "New", tone: "new", line: null };
 }
 
-/** Sets the student hasn't practiced: what the Practice tab counts. */
-export function waitingCount(sets: { status: StudentPracticeStatus }[]): number {
-  return sets.filter((s) => s.status !== "practiced").length;
+/** Sets the student hasn't practiced and could: what the Practice tab
+ *  counts. Same rule as the dashboard's Practice card (a set with no
+ *  approved problems has nothing to do), so the two never disagree. */
+export function waitingCount(
+  sets: { status: StudentPracticeStatus; problem_count: number }[],
+): number {
+  return sets.filter((s) => s.status !== "practiced" && s.problem_count > 0).length;
 }
 
 export const PRACTICE_CHIP_CLASS: Record<"new" | "learned" | "done", string> = {
