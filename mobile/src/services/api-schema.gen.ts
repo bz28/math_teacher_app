@@ -4396,11 +4396,8 @@ export interface components {
             mode: "practice" | "learn";
             /** Outcome */
             outcome?: string | null;
-            /**
-             * Run Id
-             * Format: uuid
-             */
-            run_id: string;
+            /** Run Id */
+            run_id?: string | null;
             /**
              * Tutor Message Count
              * @default 0

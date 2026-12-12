@@ -29,9 +29,16 @@
             "title": "Outcome"
           },
           "run_id": {
-            "format": "uuid",
-            "title": "Run Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
           },
           "tutor_message_count": {
             "default": 0,
@@ -43,7 +50,6 @@
         },
         "required": [
           "bank_item_id",
-          "run_id",
           "mode"
         ],
         "title": "ActivityRowIn",

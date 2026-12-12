@@ -2130,7 +2130,7 @@ async def practice_detail(
 
     items = await approved_practice_items(db, assignment)
     # Opening a set is the top of the practice funnel (best-effort).
-    await record_practice_opened(db, user, assignment, course.school_id)
+    await record_practice_opened(user, assignment.id, course.school_id)
 
     problems: list[StudentPracticeProblem] = [
         StudentPracticeProblem(

@@ -13,7 +13,9 @@ admin console) can see how far students actually get:
   still shows the problems answered (`POST /practice/{id}/activity`).
 
 Every write carries the run's client-generated `run_id`. A re-sent row
-or event is a no-op, so a retry can never count twice.
+or event is a no-op, so a retry can never count twice. (A row without
+one, from a tab still on the previous runner, joins a run made for its
+request — see ActivityRowIn.run_id.)
 
 Ungraded and private by design: no answers, no scores — the coarse
 outcome per problem is all that leaves the browser, as before.
@@ -33,7 +35,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.audit_log import record_student_activity
-from api.database import get_db
+from api.database import get_db, get_session_factory
 from api.middleware.auth import get_current_user_full
 from api.models.activity_log import ActivityLog
 from api.models.assignment import Assignment
@@ -64,7 +66,11 @@ class ActivityRowIn(BaseModel):
     """One problem's outcome in a practice/learn run."""
 
     bank_item_id: uuid.UUID
-    run_id: uuid.UUID
+    # Required of current clients. Optional only for the deploy window: a
+    # tab still running the previous runner posts a finished run in one
+    # request without it, and those answers must not be lost to a 422.
+    # Such a request is one run (see record_practice_activity).
+    run_id: uuid.UUID | None = None
     mode: Literal["practice", "learn"]
     # practice → first_try | retry | revealed; learn → completed (or
     # null). Validated against mode below.
@@ -158,6 +164,10 @@ async def record_practice_activity(
                 detail="Problem is not part of this practice set",
             )
 
+    # A row without a run (a pre-deploy tab) joins this request's run:
+    # the previous runner posted a whole run per request, so this
+    # reproduces exactly what it used to record.
+    request_run = uuid.uuid4()
     stmt = (
         insert(PracticeActivity)
         .values([
@@ -167,7 +177,7 @@ async def record_practice_activity(
                 "section_id": section_id,
                 "practice_assignment_id": assignment_id,
                 "bank_item_id": row.bank_item_id,
-                "run_id": row.run_id,
+                "run_id": row.run_id or request_run,
                 "mode": row.mode,
                 "outcome": row.outcome,
                 "tutor_message_count": row.tutor_message_count,
@@ -246,25 +256,25 @@ async def record_practice_event(
 
 
 async def record_practice_opened(
-    db: AsyncSession, user: User, assignment: Assignment, school_id: uuid.UUID | None,
+    user: User, assignment_id: uuid.UUID, school_id: uuid.UUID | None,
 ) -> None:
     """Log `practice.open` when a student opens a set's detail. Called
     from the detail read, so every client (web and mobile) is counted.
 
-    Best-effort: a failure here must never fail the page, so errors are
-    swallowed (record_student_activity itself never raises; the dedupe
-    read is guarded here). Reopening within OPEN_DEDUPE_WINDOW is the
-    same visit and records nothing.
+    Best-effort, and isolated: it runs in a session of its own, so a
+    failed read, insert or commit here can never leave the detail
+    request's session in a failed transaction — the page renders either
+    way. Reopening within OPEN_DEDUPE_WINDOW is the same visit and
+    records nothing.
     """
     try:
-        since = datetime.now(UTC) - OPEN_DEDUPE_WINDOW
-        async with db.begin_nested():
-            seen = await _already_logged(db, user, "practice.open", assignment.id, since=since)
-        if seen:
-            return
-        await record_student_activity(
-            db, user, "practice.open", "assignment", assignment.id, {}, school_id=school_id,
-        )
-        await db.commit()
+        async with get_session_factory()() as own:
+            since = datetime.now(UTC) - OPEN_DEDUPE_WINDOW
+            if await _already_logged(own, user, "practice.open", assignment_id, since=since):
+                return
+            await record_student_activity(
+                own, user, "practice.open", "assignment", assignment_id, {}, school_id=school_id,
+            )
+            await own.commit()
     except Exception:
         logger.warning("practice.open activity write failed", exc_info=True)
