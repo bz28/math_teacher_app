@@ -33,6 +33,13 @@ export function creditLabel(
 
 /** "Solving Systems · Problem 4 · D. Park", or — for a sidebar report —
  *  the page it was filed from ("Class page · Algebra I"). */
+/** Filed from the Workshop: a question attached with no submission. Only
+ *  the Workshop sends that pair (grading reports always carry a
+ *  submission), so the list can tell without the detail-only snapshot. */
+export function isWorkshopReport(r: TeacherReportData): boolean {
+  return !r.submission_id && !!r.problem_id;
+}
+
 export function whereLabel(r: TeacherReportData): string {
   const parts = [
     r.assignment_title,

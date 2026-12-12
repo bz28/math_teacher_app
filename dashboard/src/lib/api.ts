@@ -852,6 +852,45 @@ export interface TeacherReportData {
   teacher_grade: { score_status: string | null; percent: number | null } | null;
   resolution_note: string | null;
   resolved_at: string | null;
+  /** Detail endpoint only: the question and its AI chat as they were when
+   *  a Workshop report was filed. Null on grading and sidebar reports. */
+  workshop_snapshot?: WorkshopSnapshot | null;
+}
+
+export interface WorkshopSnapshotProposal {
+  /** What the teacher did with it: accepted, discarded, superseded by a
+   *  later reply, or still pending when she reported. */
+  state: "accepted" | "discarded" | "superseded" | "pending";
+  question: string | null;
+  final_answer: string | null;
+  solution_steps: { title: string; description: string }[] | null;
+  has_figure: boolean;
+  /** Only a pending proposal still has its rendered figure. */
+  figure_svg: string | null;
+}
+
+export interface WorkshopSnapshotMessage {
+  role: "teacher" | "ai";
+  text: string;
+  ts: string | null;
+  proposal?: WorkshopSnapshotProposal;
+}
+
+export interface WorkshopSnapshot {
+  item_id: string;
+  title: string;
+  status: string;
+  unit_name: string | null;
+  difficulty: string;
+  format: string;
+  source: string;
+  question: string | null;
+  final_answer: string | null;
+  solution_steps: { title: string; description: string }[] | null;
+  figure_svg: string | null;
+  requires_drawing: boolean;
+  chat: WorkshopSnapshotMessage[];
+  chat_earlier_omitted: number;
 }
 
 // School types

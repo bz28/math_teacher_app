@@ -3,13 +3,23 @@ import { Link, useParams } from "react-router-dom";
 import { api, type ExtractionDetail, type TeacherReportData } from "../lib/api";
 import { problemAnchor } from "../lib/anchor";
 import { formatRelativeDate, shortId } from "../lib/format";
-import { KIND_LABEL, creditLabel, fmtGap, gradeGap, gradeValue, pagePath, whereLabel } from "../lib/reports";
+import {
+  KIND_LABEL,
+  creditLabel,
+  fmtGap,
+  gradeGap,
+  gradeValue,
+  isWorkshopReport,
+  pagePath,
+  whereLabel,
+} from "../lib/reports";
 import { btnGhost, btnPrimary } from "../lib/styles";
 import { useToast } from "../lib/toast";
 import ErrorState from "../components/ErrorState";
 import StatusPill from "../components/StatusPill";
 import MathText from "../components/MathText";
 import ExtractionReadout, { ReadRow, WorkFile } from "../components/ExtractionReadout";
+import WorkshopEvidence from "../components/WorkshopEvidence";
 
 /**
  * One teacher report, as a case: what the teacher said and how far the
@@ -105,7 +115,9 @@ export default function ReportDetail() {
               className="case-meta-item"
               title={r.submission_id ? undefined : (pagePath(r.page_url) ?? undefined)}
             >
-              {r.submission_id ? whereLabel(r) : `Sidebar · ${whereLabel(r)}`}
+              {r.submission_id
+                ? whereLabel(r)
+                : `${isWorkshopReport(r) ? "Workshop" : "Sidebar"} · ${whereLabel(r)}`}
             </span>
             {r.course_name && <span className="case-meta-item case-meta-muted">{r.course_name}</span>}
           </div>
@@ -140,7 +152,7 @@ export default function ReportDetail() {
 
           {r.submission_id && <GradeBand r={r} />}
 
-          {!r.submission_id && (
+          {!r.submission_id && !isWorkshopReport(r) && (
             <p className="rpt-sidebar-note">No submission attached — this came from the sidebar.</p>
           )}
 
@@ -175,6 +187,8 @@ export default function ReportDetail() {
               </a>
             )}
           </nav>
+
+          {r.workshop_snapshot && <WorkshopEvidence ws={r.workshop_snapshot} />}
 
           {r.submission_id && (
             <Evidence r={r} work={currentWork?.data ?? null} failed={!!currentWork?.failed} loading={!currentWork} />
