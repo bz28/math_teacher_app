@@ -7,7 +7,9 @@ Workshop it presses the Workshop's shortcut keys (x rejects, c toggles
 chat, a approves) and Enter on "Send report", then Escape on a reopened
 dialog. It asserts the question was neither approved nor rejected, the
 Workshop is still open, the report landed, and Escape closed only the
-dialog. Exits non-zero on any failure; captures
+dialog. It also presses Enter on the focused report flag (opens the
+report, doesn't approve), again after Escape hands focus back to the flag,
+and on the header ✕ (closes the Workshop). Exits non-zero on any failure; captures
 docs/design/workshop-report-dialog-over-popup.png.
 
     .venv/bin/python -m scripts.check_workshop_report_keys
@@ -48,8 +50,42 @@ async def _drive(page: Any, item_id: uuid.UUID, expected_status: str, label: str
     header = page.get_by_role("button", name="Report a problem with this question")
     dialog = page.get_by_role("dialog", name="Report a problem")
 
+    # Enter on the focused flag opens the report; it must not approve.
+    await header.focus()
+    await page.keyboard.press("Enter")
+    await page.wait_for_timeout(700)
+    if not await dialog.is_visible():
+        failures.append(f"{label}: Enter on the report flag didn't open the report dialog")
+        if not await header.is_visible():
+            failures.append(f"{label}: Enter on the report flag closed the Workshop")
+            return failures
+    if (status := await _item_status(item_id)) != expected_status:
+        failures.append(f"{label}: Enter on the report flag moved the question {expected_status} -> {status}")
+        return failures
+    # Escape closes the dialog and hands focus back to the flag; the next
+    # Enter must reopen the dialog, not approve.
+    await page.keyboard.press("Escape")
+    await page.wait_for_timeout(700)
+    on_flag = await page.evaluate(
+        "() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent"
+    )
+    if "Report a problem" not in (on_flag or ""):
+        failures.append(f"{label}: focus didn't return to the flag after Escape (got {on_flag!r})")
+    await page.keyboard.press("Enter")
+    await page.wait_for_timeout(700)
+    if not await dialog.is_visible():
+        failures.append(f"{label}: Enter after focus returned to the flag didn't reopen the dialog")
+        if not await header.is_visible():
+            failures.append(f"{label}: Enter after focus returned to the flag closed the Workshop")
+            return failures
+    if (status := await _item_status(item_id)) != expected_status:
+        failures.append(f"{label}: Enter after focus returned to the flag moved the question "
+                        f"{expected_status} -> {status}")
+        return failures
+
     # Escape closes the report dialog only.
-    await header.click()
+    if not await dialog.is_visible():
+        await header.click()
     await dialog.wait_for()
     await page.keyboard.press("Escape")
     await page.wait_for_timeout(700)
@@ -132,7 +168,11 @@ async def main() -> None:
             failures += await _drive(page, item_id, "approved", "homework popup",
                                      "workshop-report-dialog-over-popup.png")
             # With no dialog open, the Workshop's own shortcuts still work:
-            # c toggles the chat panel.
+            # c toggles the chat panel. (Reopen it if a bug above closed it.)
+            if not await page.get_by_label("Close workshop").is_visible():
+                await page.get_by_role("button", name="Edit question").first.click()
+                await page.get_by_label("Close workshop").wait_for()
+                await page.wait_for_timeout(800)
             # The footer toggle's label says the chat's state ("💬 Hide" open).
             hide = page.get_by_role("button", name="Hide")
             was = await hide.count() > 0
@@ -141,10 +181,29 @@ async def main() -> None:
             await page.wait_for_timeout(600)
             if (await hide.count() > 0) == was:
                 failures.append("no dialog open: c didn't toggle the chat (shortcuts broken)")
+
+            # 3. Enter on the focused header ✕ closes; it must not approve.
+            # On the review page with the question pending, where an
+            # approve would show in its status.
+            async with get_session_factory()() as s:
+                row = await s.get(QuestionBankItem, item_id)
+                assert row is not None
+                row.status = "pending"
+                await s.commit()
+            await page.goto(f"{WEB_BASE}{w['review_path']}", wait_until="networkidle", timeout=90000)
+            await page.wait_for_timeout(2000)
+            await page.get_by_label("Close workshop").focus()
+            await page.keyboard.press("Enter")
+            await page.wait_for_timeout(1200)
+            if (status := await _item_status(item_id)) != "pending":
+                failures.append(f"Enter on the header close button moved the question pending -> {status}")
+            if await page.get_by_label("Close workshop").is_visible():
+                failures.append("Enter on the header close button didn't close the Workshop")
     if failures:
         raise SystemExit("FAIL\n  " + "\n  ".join(failures))
     print("PASS: shortcuts inert under the report dialog on both paths; reports filed; "
-          "Escape closes only the dialog; shortcuts work with no dialog")
+          "Escape closes only the dialog; Enter on the flag and ✕ presses them; "
+          "shortcuts work with no dialog")
 
 
 if __name__ == "__main__":

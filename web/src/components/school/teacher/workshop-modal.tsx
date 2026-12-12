@@ -23,7 +23,7 @@ import { CompletionModal } from "./_pieces/workshop-completion";
 import { PracticeVersionBanner, type PracticeOrigin } from "./_pieces/practice-version-banner";
 import { SimilarJobStrip } from "./_pieces/similar-job-strip";
 import { useWorkshopReportContext, WorkshopReportTrigger } from "./_pieces/workshop-report";
-import { dialogAboveWorkshop } from "./_pieces/workshop-keys";
+import { dialogAboveWorkshop, isWorkshopShortcut } from "./_pieces/workshop-keys";
 import { AddStepButton, StepControls, StepDraft } from "./_pieces/step-editing";
 
 // Historical data can contain null entries from an early version of the
@@ -613,24 +613,19 @@ export function WorkshopModal({
   useEffect(() => {
     if (allResolved) return;
     const handler = (e: KeyboardEvent) => {
-      // A dialog stacked over the Workshop (the report dialog) owns the
-      // keyboard: its Enter sends, its Escape closes only itself.
-      if (dialogAboveWorkshop(rootRef.current, document.querySelectorAll('[aria-modal="true"]'))) return;
       if (busy) return;
       const target = e.target as HTMLElement;
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
-      // Keys pressed on a focused editing control belong to that control:
-      // Enter on "Move step up" must move the step and Enter on a
-      // click-to-edit field (question, step, final answer, distractor) must
-      // open it — not approve the question. ↑↓ inside the steps list
-      // mustn't collapse it out from under the teacher. Scoped to those
-      // controls on purpose: footer buttons keep focus after a mouse click,
-      // and Enter there must still approve.
-      const inSteps = stepsRef.current?.contains(target) ?? false;
-      const inEditable = target.closest("[data-click-to-edit]") !== null;
+      // What owns this key (a dialog above, a text field, a focused
+      // control Enter must press) is decided in isWorkshopShortcut.
       if (
-        (["Enter", " "].includes(e.key) && (inSteps || inEditable)) ||
-        (["ArrowUp", "ArrowDown"].includes(e.key) && inSteps)
+        !isWorkshopShortcut({
+          key: e.key,
+          tagName: target.tagName,
+          dialogAbove: dialogAboveWorkshop(rootRef.current, document.querySelectorAll('[aria-modal="true"]')),
+          inSteps: stepsRef.current?.contains(target) ?? false,
+          inEditable: target.closest("[data-click-to-edit]") !== null,
+          inHeader: target.closest("[data-workshop-header]") !== null,
+        })
       ) {
         return;
       }
@@ -814,7 +809,7 @@ export function WorkshopModal({
               </button>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1" data-workshop-header>
             <WorkshopReportTrigger context={reportContext} />
             <button
               onClick={onClose}

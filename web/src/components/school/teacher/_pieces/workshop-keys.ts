@@ -26,3 +26,44 @@ export function dialogAboveWorkshop<T>(root: (T & Containing<T>) | null, dialogs
   }
   return false;
 }
+
+/** Where a keydown landed, as the Workshop's handler reads it off the event. */
+export interface WorkshopKey {
+  key: string;
+  /** The focused element's tagName ("BUTTON", "INPUT", …). */
+  tagName: string;
+  /** A dialog that isn't the Workshop's own is open (dialogAboveWorkshop). */
+  dialogAbove: boolean;
+  /** Focus is inside the solution steps list. */
+  inSteps: boolean;
+  /** Focus is on a click-to-edit field (`[data-click-to-edit]`). */
+  inEditable: boolean;
+  /** Focus is on a header control (`[data-workshop-header]`): the report flag or ✕. */
+  inHeader: boolean;
+}
+
+const ACTIVATE = ["Enter", " "];
+const ARROWS = ["ArrowUp", "ArrowDown"];
+
+/**
+ * Should the Workshop's window-level shortcuts handle this key? False when
+ * the key belongs to something else:
+ * - a dialog stacked above the Workshop (its Enter sends, its Escape
+ *   closes only itself);
+ * - a text field;
+ * - Enter/Space on a focused control that Enter must press: a steps-list
+ *   button, a click-to-edit field, or a header button (the report flag,
+ *   ✕). Without the header case, Enter on the flag — or the next Enter
+ *   after the report dialog closes and hands focus back to the flag —
+ *   approved the question instead.
+ * - ↑↓ inside the steps list, which mustn't collapse it.
+ * Footer buttons are deliberately not exempt: they keep focus after a
+ * mouse click, and Enter there must still approve.
+ */
+export function isWorkshopShortcut(k: WorkshopKey): boolean {
+  if (k.dialogAbove) return false;
+  if (k.tagName === "INPUT" || k.tagName === "TEXTAREA") return false;
+  if (ACTIVATE.includes(k.key) && (k.inSteps || k.inEditable || k.inHeader)) return false;
+  if (ARROWS.includes(k.key) && k.inSteps) return false;
+  return true;
+}
