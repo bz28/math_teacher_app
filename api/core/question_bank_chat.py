@@ -19,6 +19,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import anthropic
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,7 +33,13 @@ from api.core.construction_figures import (
 )
 from api.core.document_vision import MAX_VISION_IMAGES, build_vision_content, fetch_source_documents
 from api.core.geometry.facts import as_prompt
-from api.core.llm_client import MODEL_REASON, LLMMode, call_claude_json, call_claude_vision
+from api.core.llm_client import (
+    MODEL_REASON,
+    LLMMode,
+    OutputTruncatedError,
+    call_claude_json,
+    call_claude_vision,
+)
 from api.core.llm_schemas import BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA
 from api.core.prompts import load_prompt
 from api.core.subjects import get_config
@@ -76,8 +83,20 @@ CHAT_TIMEOUT_S = 150.0
 CHAT_TURN_DEADLINE_S = 170.0
 CHAT_OPTIONAL_NEEDS_S = 75.0
 # Each chat call makes at most this many logged attempts, and the SDK none
-# of its own (its default 2 retries each would hide up to 3x the time).
+# of its own (its default 2 retries each would hide up to 3x the time). The
+# second is asked only for a failure another ask can fix (_worth_asking_again)
+# and only with time left for it, after CHAT_RETRY_PAUSE_S.
 CHAT_ATTEMPTS = 2
+CHAT_RETRY_PAUSE_S = 1.0
+
+
+class AlreadyAnsweredError(Exception):
+    """This message (by its client_message_id) already has a saved turn:
+    `reply` is that turn's AI message. Nothing new was saved."""
+
+    def __init__(self, reply: dict[str, Any]) -> None:
+        super().__init__("This message was already answered")
+        self.reply = reply
 
 
 _CHAT_SYSTEM_TEMPLATE = load_prompt("bank_chat_system")
@@ -207,7 +226,7 @@ async def chat_with_bank_item(
 
     `client_message_id` is the browser's id for this message, kept when it
     resends one that timed out on its side: a turn already saved under it
-    is returned as it is, not run (and billed) again."""
+    raises AlreadyAnsweredError with it, rather than run (and bill) again."""
     deadline = TurnDeadline(CHAT_TURN_DEADLINE_S, optional_needs=CHAT_OPTIONAL_NEEDS_S)
     teacher_message = teacher_message.strip()
     if not teacher_message:
@@ -218,7 +237,7 @@ async def chat_with_bank_item(
         item.chat_messages = []
 
     if (saved := saved_turn(item.chat_messages, client_message_id)) is not None:
-        return saved
+        raise AlreadyAnsweredError(saved)
 
     # Hard cap: refuse new messages once a teacher has sent CHAT_HARD_CAP.
     # The frontend nudges at CHAT_SOFT_CAP, this is the actual limit so the
@@ -357,11 +376,13 @@ async def chat_with_bank_item(
     # the frontend can re-submit the original draft cleanly.
     # A resend of this same message may have been saved while this turn ran
     # (its first try lost on the browser's side but still running here):
-    # keep that one rather than save the turn twice.
+    # keep that one rather than save the turn twice. The row stays locked
+    # from this read to the commit, so two tries can't both save.
     if client_message_id:
-        await db.refresh(item, ["chat_messages"])
+        await db.refresh(item, ["chat_messages"], with_for_update=True)
         if (saved := saved_turn(item.chat_messages or [], client_message_id)) is not None:
-            return saved
+            await db.commit()  # nothing to write: just let go of the row
+            raise AlreadyAnsweredError(saved)
     item.chat_messages = [*superseded_history, ai_msg]
     await db.commit()
 
@@ -398,17 +419,15 @@ async def _call_chat(
 ) -> dict[str, Any]:
     """One chat turn: with the source documents when there are any (the
     retry goes without them: a miss is arithmetic, and the documents are
-    most of a call's cost). Thinks first (CHAT_THINKING_BUDGET)."""
-    if images:
-        content = build_vision_content(images, f"{system_prompt}\n\n{_SOURCE_PREAMBLE}\n\n{seed}")
-        # Thinking can't be combined with a forced tool call, so the model
-        # may answer without calling the tool (the solver, on the same
-        # setup: 12 of 353 text calls in prod). call_claude_json retries
-        # that; call_claude_vision makes one attempt, so an unusable answer
-        # gets one more here rather than a failed chat turn. API errors are
-        # not retried (the SDK already has).
-        for attempt in range(2):
-            try:
+    most of a call's cost). Thinks first (CHAT_THINKING_BUDGET).
+
+    Both paths make CHAT_ATTEMPTS logged attempts at most, with no SDK
+    retries hidden inside them, and the second only for a failure another
+    ask can fix and only while the turn has time for it."""
+    content = build_vision_content(images, f"{system_prompt}\n\n{_SOURCE_PREAMBLE}\n\n{seed}") if images else None
+    for attempt in range(1, CHAT_ATTEMPTS + 1):
+        try:
+            if content is not None:
                 return await call_claude_vision(
                     content,
                     mode=LLMMode.BANK_CHAT,
@@ -420,26 +439,44 @@ async def _call_chat(
                     prompt_ids=_CHAT_PROMPT_IDS,
                     transport_retries=0,
                 )
-            except RuntimeError as e:
-                if attempt or not isinstance(e.__cause__, ValueError):
-                    raise
-                if deadline is not None and not deadline.allows_optional():
-                    raise
-                logger.warning("Bank chat answer unusable (%s); asking once more", e.__cause__)
-    return await call_claude_json(
-        system_prompt,
-        seed,
-        mode=LLMMode.BANK_CHAT,
-        tool_schema=BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA,
-        user_id=str(user_id),
-        model=MODEL_REASON,
-        max_tokens=CHAT_MAX_TOKENS,
-        thinking_budget=CHAT_THINKING_BUDGET,
-        timeout=CHAT_TIMEOUT_S,
-        max_retries=CHAT_ATTEMPTS,
-        transport_retries=0,
-        prompt_ids=_CHAT_PROMPT_IDS,
-    )
+            return await call_claude_json(
+                system_prompt,
+                seed,
+                mode=LLMMode.BANK_CHAT,
+                tool_schema=BANK_CHAT_REPLY_CONSTRUCTION_SCHEMA,
+                user_id=str(user_id),
+                model=MODEL_REASON,
+                max_tokens=CHAT_MAX_TOKENS,
+                thinking_budget=CHAT_THINKING_BUDGET,
+                timeout=CHAT_TIMEOUT_S,
+                max_retries=1,
+                transport_retries=0,
+                prompt_ids=_CHAT_PROMPT_IDS,
+            )
+        except RuntimeError as e:
+            if attempt == CHAT_ATTEMPTS or not _worth_asking_again(e):
+                raise
+            if deadline is not None and not deadline.allows_optional():
+                logger.warning("Bank chat attempt %d failed (%s); no time to ask again", attempt, e)
+                raise
+            logger.warning("Bank chat attempt %d failed (%s); asking once more", attempt, e)
+            await asyncio.sleep(CHAT_RETRY_PAUSE_S)
+    raise AssertionError("unreachable")
+
+
+def _worth_asking_again(error: RuntimeError) -> bool:
+    """A failure another ask can fix: an answer that came back unusable
+    (with thinking the tool can't be forced, so the model may answer
+    without it: the solver, on the same setup, 12 of 353 text calls in
+    prod; or it ran out of tokens), or a transient API failure (overloaded,
+    rate limited, a dropped or timed-out connection, a 5xx). Not a request
+    the API refused (4xx), the cost limit, or the circuit breaker."""
+    cause = error if isinstance(error, OutputTruncatedError) else error.__cause__
+    if isinstance(cause, (ValueError, OutputTruncatedError, anthropic.APIConnectionError)):
+        return True  # APITimeoutError is an APIConnectionError
+    if isinstance(cause, anthropic.APIStatusError):
+        return cause.status_code in (408, 409, 429) or cause.status_code >= 500
+    return False
 
 
 def _retry_improves(first: ChatOutcome, retry: ChatOutcome) -> bool:

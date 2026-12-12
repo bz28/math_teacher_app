@@ -14,6 +14,8 @@ import uuid
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import anthropic
+import httpx
 import pytest
 
 import api.core.assignment_generation as assignment_generation
@@ -95,6 +97,11 @@ async def _chat(monkeypatch: pytest.MonkeyPatch, chat: AsyncMock, solver: AsyncM
     )
 
 
+@pytest.fixture(autouse=True)
+def _no_pause(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(qbc, "CHAT_RETRY_PAUSE_S", 0.0)
+
+
 @pytest.fixture
 def reading() -> Any:
     with patch.object(qbg, "read_figure_facts", AsyncMock(return_value=(READING, []))) as m:
@@ -145,6 +152,11 @@ async def test_the_chat_with_source_documents_thinks(monkeypatch: pytest.MonkeyP
     assert "SOURCE MATERIALS" in sent and "NOT the question you are revising" in sent
 
 
+def api_error(status: int) -> anthropic.APIStatusError:
+    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    return anthropic.APIStatusError(f"{status}", response=httpx.Response(status, request=request), body=None)
+
+
 def _unusable() -> RuntimeError:
     err = RuntimeError("Failed to parse Claude Vision response: No tool_use block in response")
     err.__cause__ = ValueError("No tool_use block in response")
@@ -163,7 +175,9 @@ async def test_an_unusable_answer_with_documents_is_asked_once_more(monkeypatch:
     assert vision.await_count == 2 and msg["text"] == "Sure."
 
 
-async def test_documents_are_asked_at_most_twice_and_api_errors_not_again(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_documents_are_asked_at_most_twice_and_refused_requests_not_again(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(qbc, "build_vision_content", lambda images, text: [{"type": "text", "text": text}])
     vision = AsyncMock(side_effect=[_unusable(), _unusable(), {"reply": "never", "proposal": None}])
     monkeypatch.setattr(qbc, "call_claude_vision", vision)
@@ -171,11 +185,14 @@ async def test_documents_are_asked_at_most_twice_and_api_errors_not_again(monkey
         await _chat(monkeypatch, AsyncMock(), AsyncMock(), images=[object()])
     assert vision.await_count == 2
 
-    api_down = AsyncMock(side_effect=RuntimeError("Claude Vision API error: overloaded"))
-    monkeypatch.setattr(qbc, "call_claude_vision", api_down)
+    # A request the API refused (4xx) fails the same way again: not re-asked.
+    refused = RuntimeError("Claude Vision API error: bad request")
+    refused.__cause__ = api_error(400)
+    rejected = AsyncMock(side_effect=refused)
+    monkeypatch.setattr(qbc, "call_claude_vision", rejected)
     with pytest.raises(RuntimeError, match="AI chat failed"):
         await _chat(monkeypatch, AsyncMock(), AsyncMock(), images=[object()])
-    assert api_down.await_count == 1
+    assert rejected.await_count == 1
 
 
 # ── A rewrite's figure is held to the solver's answer ─────────────────

@@ -781,7 +781,7 @@ async def call_claude_json(
 
     if isinstance(last_error, OutputTruncatedError):
         raise last_error  # callers (the grader) act on the type
-    raise RuntimeError(f"Claude JSON call failed after {max_retries} retries: {last_error}")
+    raise RuntimeError(f"Claude JSON call failed after {max_retries} retries: {last_error}") from last_error
 
 
 def _extract_tool_result(

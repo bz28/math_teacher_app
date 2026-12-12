@@ -18,12 +18,16 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
+import anthropic
+import httpx
 import pytest
 
 import api.core.assignment_generation as assignment_generation
 import api.core.question_bank_chat as qbc
+from api.core.llm_client import LLMMode
 from api.core.question_bank_chat import (
     CHAT_ATTEMPTS,
+    AlreadyAnsweredError,
     CHAT_OPTIONAL_NEEDS_S,
     CHAT_TIMEOUT_S,
     CHAT_TURN_DEADLINE_S,
@@ -33,6 +37,8 @@ from tests.test_bank_chat_thinking_and_figure_order import (
     PROBLEM,
     SOLVED,
     _course,
+    _no_pause,  # noqa: F401 — autouse fixture
+    api_error,
     _item,
     _rewrite,
     _unusable,
@@ -99,7 +105,7 @@ async def test_the_chat_calls_hide_no_retries(monkeypatch: pytest.MonkeyPatch) -
     chat = AsyncMock(return_value={"reply": "Sure.", "proposal": None})
     await _chat(monkeypatch, chat)
     assert chat.await_args.kwargs["transport_retries"] == 0
-    assert chat.await_args.kwargs["max_retries"] == CHAT_ATTEMPTS
+    assert chat.await_args.kwargs["max_retries"] == 1  # the attempts are counted here (_call_chat)
 
     vision = AsyncMock(return_value={"reply": "Sure.", "proposal": None})
     monkeypatch.setattr(qbc, "call_claude_vision", vision)
@@ -204,9 +210,10 @@ async def test_a_resend_of_a_saved_turn_gets_it_back_without_running_again(
     item, db, chat = _item(), _db(), AsyncMock()
     item.chat_messages = _saved("m-1")
 
-    msg = await _chat(monkeypatch, chat, item=item, db=db, client_message_id="m-1")
+    with pytest.raises(AlreadyAnsweredError) as saved:
+        await _chat(monkeypatch, chat, item=item, db=db, client_message_id="m-1")
 
-    assert msg["text"] == "Done: x = 16."
+    assert saved.value.reply["text"] == "Done: x = 16."
     chat.assert_not_awaited()
     db.commit.assert_not_awaited()
     assert len(item.chat_messages) == 2
@@ -223,13 +230,120 @@ async def test_a_resend_saved_while_this_turn_ran_is_not_saved_twice(monkeypatch
     # resend finished first and saved the turn.
     item, db = _item(), _db()
 
-    async def refresh(target: Any, _attrs: Any) -> None:
+    async def refresh(target: Any, _attrs: Any, **_lock: Any) -> None:
         target.chat_messages = _saved("m-1")
 
     db.refresh = AsyncMock(side_effect=refresh)
-    msg = await _chat(monkeypatch, AsyncMock(return_value={"reply": "Sure.", "proposal": None}),
-                      item=item, db=db, client_message_id="m-1")
+    with pytest.raises(AlreadyAnsweredError) as saved:
+        await _chat(monkeypatch, AsyncMock(return_value={"reply": "Sure.", "proposal": None}),
+                    item=item, db=db, client_message_id="m-1")
 
-    assert msg["text"] == "Done: x = 16."
-    db.commit.assert_not_awaited()
+    assert saved.value.reply["text"] == "Done: x = 16."
     assert item.chat_messages == _saved("m-1")
+    # The check read the row locked, so no other try saves between it and the write.
+    assert db.refresh.await_args.kwargs == {"with_for_update": True}
+
+
+# ── Asking again ───────────────────────────────────────────────────────
+
+
+def _failed(cause: BaseException, path: str = "Vision") -> RuntimeError:
+    err = RuntimeError(f"Claude {path} API error: {cause}")
+    err.__cause__ = cause
+    return err
+
+
+TRANSIENT = [
+    api_error(529),  # overloaded
+    api_error(429),  # rate limited
+    api_error(500),
+    anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com/v1/messages")),
+    anthropic.APITimeoutError(request=httpx.Request("POST", "https://api.anthropic.com/v1/messages")),
+]
+
+
+@pytest.mark.parametrize("cause", TRANSIENT, ids=["529", "429", "500", "connection", "timeout"])
+@pytest.mark.parametrize("documents", [True, False], ids=["documents", "text"])
+async def test_a_transient_api_failure_is_asked_once_more(
+    monkeypatch: pytest.MonkeyPatch, cause: BaseException, documents: bool,
+) -> None:
+    # The SDK no longer retries on its own (transport_retries=0), so one
+    # overloaded or dropped call must not fail the turn: both paths ask once
+    # more, and only once.
+    calls = AsyncMock(side_effect=[_failed(cause), {"reply": "Sure.", "proposal": None}])
+    if documents:
+        monkeypatch.setattr(qbc, "call_claude_vision", calls)
+        monkeypatch.setattr(qbc, "build_vision_content", lambda images, text: [{"type": "text", "text": text}])
+        msg = await _chat(monkeypatch, AsyncMock(), images=[object()])
+    else:
+        msg = await _chat(monkeypatch, calls)
+    assert calls.await_count == 2 and msg["text"] == "Sure."
+
+    calls = AsyncMock(side_effect=[_failed(cause), _failed(cause), {"reply": "never", "proposal": None}])
+    if documents:
+        monkeypatch.setattr(qbc, "call_claude_vision", calls)
+        with pytest.raises(RuntimeError, match="AI chat failed"):
+            await _chat(monkeypatch, AsyncMock(), images=[object()])
+    else:
+        with pytest.raises(RuntimeError, match="AI chat failed"):
+            await _chat(monkeypatch, calls)
+    assert calls.await_count == CHAT_ATTEMPTS
+
+
+@pytest.mark.parametrize("documents", [True, False], ids=["documents", "text"])
+async def test_a_refused_request_or_a_stop_is_not_asked_again(
+    monkeypatch: pytest.MonkeyPatch, documents: bool,
+) -> None:
+    from api.core.cost_tracker import PlatformStopError
+
+    for error in (_failed(api_error(400)), _failed(api_error(401)), PlatformStopError("circuit open")):
+        calls = AsyncMock(side_effect=[error, {"reply": "never", "proposal": None}])
+        if documents:
+            monkeypatch.setattr(qbc, "call_claude_vision", calls)
+            monkeypatch.setattr(qbc, "build_vision_content", lambda images, text: [{"type": "text", "text": text}])
+            with pytest.raises(RuntimeError):
+                await _chat(monkeypatch, AsyncMock(), images=[object()])
+        else:
+            with pytest.raises(RuntimeError):
+                await _chat(monkeypatch, calls)
+        assert calls.await_count == 1, error
+
+
+async def test_the_text_path_asks_an_unusable_answer_once_more(monkeypatch: pytest.MonkeyPatch) -> None:
+    unusable = RuntimeError("Claude JSON call failed after 1 retries: No tool_use block")
+    unusable.__cause__ = ValueError("No tool_use block")
+    calls = AsyncMock(side_effect=[unusable, {"reply": "Sure.", "proposal": None}])
+    assert (await _chat(monkeypatch, calls))["text"] == "Sure."
+    assert calls.await_count == 2
+
+
+async def test_no_second_attempt_without_time_for_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(qbc, "CHAT_OPTIONAL_NEEDS_S", CHAT_TURN_DEADLINE_S + 1)
+    calls = AsyncMock(side_effect=[_failed(api_error(529), "JSON"), {"reply": "Sure.", "proposal": None}])
+    with pytest.raises(RuntimeError, match="AI chat failed"):
+        await _chat(monkeypatch, calls)
+    assert calls.await_count == 1
+
+
+async def test_call_claude_json_says_why_it_failed() -> None:
+    # The chat reads the cause to tell a transient failure from a refusal.
+    from unittest.mock import patch
+
+    from api.core import llm_client
+    from api.core.llm_schemas import DISTRACTOR_SCHEMA
+
+    client = AsyncMock()
+    client.with_options = MagicMock(return_value=client)
+    client.messages.create = AsyncMock(side_effect=api_error(529))
+    with (
+        patch.object(llm_client, "get_client", return_value=client),
+        patch.object(llm_client, "_log_and_persist", AsyncMock()),
+        patch.object(llm_client.cost_tracker, "check_limit", AsyncMock()),
+        pytest.raises(RuntimeError) as failed,
+    ):
+        await llm_client.call_claude_json(
+            "system", "user", mode=LLMMode.BANK_CHAT, tool_schema=DISTRACTOR_SCHEMA,
+            max_retries=1, transport_retries=0,
+        )
+    assert isinstance(failed.value.__cause__, anthropic.APIStatusError)
+    assert qbc._worth_asking_again(failed.value)
