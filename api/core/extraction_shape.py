@@ -11,7 +11,7 @@ showed nothing, so a student looking back at graded work found it blank,
 and the grader read "(no answer)" for an answer the reader had found.
 
 So the reader's output is normalized once, where it's produced, before
-anything stores or reads it; migration fa1000108 put the stored rows into
+anything stores or reads it; migration fx1000108 put the stored rows into
 the same shape.
 """
 
