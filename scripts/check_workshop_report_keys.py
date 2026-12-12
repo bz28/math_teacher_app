@@ -143,7 +143,8 @@ async def main() -> None:
                 failures.append("no dialog open: c didn't toggle the chat (shortcuts broken)")
     if failures:
         raise SystemExit("FAIL\n  " + "\n  ".join(failures))
-    print("PASS: shortcuts inert under the report dialog on both paths; reports filed; Escape closes only the dialog; shortcuts work with no dialog")
+    print("PASS: shortcuts inert under the report dialog on both paths; reports filed; "
+          "Escape closes only the dialog; shortcuts work with no dialog")
 
 
 if __name__ == "__main__":
