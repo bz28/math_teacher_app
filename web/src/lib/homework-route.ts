@@ -34,14 +34,17 @@ export type HomeworkMode =
  *  on — the same rule as the server's "one more step" nudge
  *  (`student_next_step` in api/core/integrity_pipeline.py). Precedence
  *  (top match wins):
+ *   0. Graded        — a published grade: the submitted view, with the
+ *                      grade. Whatever else is true, nothing waits on the
+ *                      student any more.
  *   1. Flagged       — student said most of the reading is wrong. Nothing
  *                      downstream ran; terminal screen.
  *   2. Extracting    — the reader hasn't finished. Preparing spinner +
- *                      poll, unless no toggle is on or the grade is
- *                      already published: nothing is waiting on it.
+ *                      poll, unless no toggle is on: nothing is waiting
+ *                      on it.
  *   3. Awaiting confirm — reading done, student hasn't pressed
  *                      Confirm/Flag, and something still waits on that
- *                      press (a toggle is on, no published grade).
+ *                      press (a toggle is on).
  *                      Integrity + grading wait on it, so the
  *                      integrity-state endpoint can't tell this apart
  *                      from "extracting"; drive it off the submission row.
@@ -56,11 +59,15 @@ export function routeSubmittedHomework(
   integrity: IntegrityStateResponse | null,
   gradePublished: boolean,
 ): HomeworkMode {
+  // Graded work is past every step before it: show the work and the
+  // grade. Anything else strands a student on a screen that has already
+  // done its job — "your teacher will follow up with a grade" under a
+  // grade that's out, or a spinner for a reading nothing waits on —
+  // with no way through to the homework they want to look back at.
+  if (gradePublished) return { kind: "homework" };
   if (sub?.extraction_flagged_at != null) return { kind: "extraction_flagged" };
   const waitingOnReading =
-    sub != null &&
-    !gradePublished &&
-    (sub.integrity_check_enabled || sub.ai_grading_enabled);
+    sub != null && (sub.integrity_check_enabled || sub.ai_grading_enabled);
   if (sub && sub.extraction == null) {
     return waitingOnReading ? { kind: "integrity_pending" } : { kind: "homework" };
   }

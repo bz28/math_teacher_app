@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core import photo_store
+from api.core.extraction_shape import normalize_extraction
 from api.core.image_utils import (
     crop_region_for_vision,
     pdf_pages_as_images,
@@ -255,7 +256,7 @@ async def extract_student_work_from_pages(
     # differ. The grade stays reproducible because the read is stored and
     # a regrade reuses it (test_regrade_reuses_extraction). Its thinking
     # counts toward max_tokens, hence the larger cap.
-    result = await call_claude_vision(
+    result = normalize_extraction(await call_claude_vision(
         content,
         LLMMode.INTEGRITY_EXTRACT,
         tool_schema=INTEGRITY_EXTRACT_SCHEMA,
@@ -274,7 +275,7 @@ async def extract_student_work_from_pages(
         submission_id=str(submission_id) if submission_id else None,
         call_metadata={"phase": "vision_extract"},
         prompt_ids=("integrity_extract_system",),
-    )
+    ))
     # Every drawing is RECORDED (a missed requires_drawing flag must be
     # recoverable by flipping it and regrading); only the ones the grader
     # will use get the zoomed second look.

@@ -112,8 +112,28 @@ describe("routeSubmittedHomework", () => {
     );
   });
 
-  it("flagged beats everything", () => {
+  it("flagged beats everything but a published grade", () => {
     const flagged = sub({ extraction_flagged_at: CONFIRMED });
     assert.deepEqual(route(flagged, state("awaiting_student")), { kind: "extraction_flagged" });
+  });
+
+  // The prod bug: 28 graded homeworks the student had flagged showed
+  // "your teacher will follow up with a grade" forever, and the grade,
+  // feedback and photos never appeared. Students studying for a midterm
+  // could open some past homework and not the rest.
+  it("a published grade shows the graded work, even when the reading was flagged", () => {
+    const flagged = sub({ extraction_flagged_at: CONFIRMED });
+    assert.deepEqual(route(flagged, state("no_check"), true), { kind: "homework" });
+    assert.deepEqual(route(flagged, null, true), { kind: "homework" });
+  });
+
+  // The same bug's other half: graded work whose check never started or
+  // never finished sat on the preparing spinner, then timed out.
+  it("a published grade never waits on the check or opens the chat", () => {
+    const confirmed = sub({ extraction_confirmed_at: CONFIRMED });
+    for (const s of ["extracting", "awaiting_student", "in_progress"]) {
+      assert.deepEqual(route(confirmed, state(s), true), { kind: "homework" });
+    }
+    assert.deepEqual(route(confirmed, null, true), { kind: "homework" });
   });
 });
