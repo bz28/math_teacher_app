@@ -668,6 +668,106 @@
       }
     }
   },
+  "03082f1bbbe61f5d844da98d2106e1ca": {
+    "meta": {
+      "mode": "bank_chat_facts_a",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You read geometry problems for a figure checker. List what the problem STATES\nab || Problem:\nLines $m \\parallel n$ are cut by transversal $t$. The transversal forms an angle of $74\u00b0$ with line $m$. Th",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_facts_system_a@v1",
+        "figure_facts_vocab@v1"
+      ],
+      "recorded_at": 1797087631.413867
+    },
+    "response": {
+      "circles": [],
+      "find": [
+        {
+          "item": "\u03b8",
+          "kind": "angle"
+        }
+      ],
+      "givens": [
+        {
+          "items": [
+            "m",
+            "n"
+          ],
+          "kind": "parallel",
+          "quote": "Lines m \u2225 n"
+        },
+        {
+          "items": [
+            "t",
+            "m",
+            "n"
+          ],
+          "kind": "transversal",
+          "quote": "cut by transversal t"
+        },
+        {
+          "items": [],
+          "kind": "angle_measure",
+          "quote": "forms an angle of 74\u00b0 with line m",
+          "value": 74
+        },
+        {
+          "items": [],
+          "kind": "bisects_angle",
+          "quote": "The angle bisector of the acute angle at line m"
+        },
+        {
+          "items": [
+            "n"
+          ],
+          "kind": "on_line",
+          "point": "P",
+          "quote": "meets line n at point P"
+        },
+        {
+          "expr": "\u03b8",
+          "items": [],
+          "kind": "angle_measure",
+          "quote": "forming an angle \u03b8 with line n"
+        }
+      ],
+      "lines": [],
+      "named_lines": [
+        "m",
+        "n",
+        "t"
+      ],
+      "points": [
+        "P"
+      ],
+      "polygons": [],
+      "prove": [
+        {
+          "items": [],
+          "kind": "other",
+          "quote": "Justify each step using parallel line theorems"
+        }
+      ],
+      "rays": [],
+      "requested": [
+        {
+          "item": "m",
+          "kind": "line"
+        },
+        {
+          "item": "n",
+          "kind": "line"
+        },
+        {
+          "item": "t",
+          "kind": "line"
+        }
+      ],
+      "segments": [],
+      "triangles": []
+    }
+  },
   "03440b90ef35dd98505a10ae95df01f9": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -749,6 +849,132 @@
         "ABC",
         "DEF"
       ]
+    }
+  },
+  "040b30b87964396bee43c179dc2ee885": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn $\\triangle ABC$, the angle bisectors ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087746.433701
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABC": "58\u00b0",
+            "CAB": "72\u00b0"
+          },
+          "arc_groups": [
+            [
+              "ABI",
+              "IBC"
+            ],
+            [
+              "ACI",
+              "ICB"
+            ]
+          ],
+          "points": {
+            "A": [
+              2.562,
+              4.099
+            ],
+            "B": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              6.0,
+              0.0
+            ],
+            "I": [
+              2.742,
+              1.52
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CA",
+            "AI",
+            "BI",
+            "CI"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure for the question showing \u25b3ABC with all three angle bisectors meeting at the incenter I, with the given angles labelled and the bisected angles at B and C marked."
+    }
+  },
+  "044763d072f1d3e3bfd29be134be003f": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nQuadrilateral $ABCD$ has vertices $A(0,0",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087690.4175239
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "parallel_groups": [
+            [
+              "AB",
+              "CD"
+            ],
+            [
+              "BC",
+              "DA"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              4,
+              2
+            ],
+            "C": [
+              6,
+              6
+            ],
+            "D": [
+              2,
+              4
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CD",
+            "DA"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question, showing quadrilateral ABCD with the two pairs of parallel sides marked."
     }
   },
   "0454858280d11c593eb7e69e28fbf36c": {
@@ -1370,6 +1596,63 @@
       ]
     }
   },
+  "0972c2c50e447ab40503336eb6bf8d07": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You draw exact geometry figures for a math teacher's problem. You don't draw pix || Problem:\nIn $\\triangle PQR$, ray $QS$ bisects $\\angle PQR$ and intersects $\\overline{PR}$ at point $S$. If $PQ = 12$",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_redraw_intro@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087763.2851782
+    },
+    "response": {
+      "figure_spec": {
+        "arc_groups": [
+          [
+            "PQS",
+            "SQR"
+          ]
+        ],
+        "points": {
+          "P": [
+            0,
+            0
+          ],
+          "Q": [
+            8.9,
+            8.049
+          ],
+          "R": [
+            25,
+            0
+          ],
+          "S": [
+            10,
+            0
+          ]
+        },
+        "rays": [
+          "QS"
+        ],
+        "segments": [
+          "PQ",
+          "QR",
+          "PR",
+          "QS"
+        ],
+        "shape": "construction",
+        "side_labels": {
+          "PQ": "12",
+          "PR": "25",
+          "QR": "18"
+        },
+        "type": "geometry"
+      }
+    }
+  },
   "0976d26ca10654ec074658c368b9b87f": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -1459,6 +1742,74 @@
         "ABC",
         "DEF"
       ]
+    }
+  },
+  "0a718bfc66bf3ef8305e51307a4dd591": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\n$\\overrightarrow{KM}$ bisects $\\angle JK",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087559.242236
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "JKL": "10x \u2212 4",
+            "NKL": "2x + 13"
+          },
+          "arc_groups": [
+            [
+              "JKM",
+              "MKL"
+            ],
+            [
+              "MKN",
+              "NKL"
+            ]
+          ],
+          "points": {
+            "J": [
+              0.523,
+              -4.973
+            ],
+            "K": [
+              0,
+              0
+            ],
+            "L": [
+              5,
+              0
+            ],
+            "M": [
+              -3.716,
+              3.346
+            ],
+            "N": [
+              1.792,
+              4.668
+            ]
+          },
+          "segments": [
+            "KL",
+            "KJ",
+            "KM",
+            "KN"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure showing the four rays from K with the two bisection relationships marked. The rays are spaced at the exact angles the solution produces (\u2220JKL = 276\u00b0 is a reflex angle, so J ends up below the line KL)."
     }
   },
   "0a83b02d6860edb56a641b63615e4ed1": {
@@ -2014,6 +2365,98 @@
       ]
     }
   },
+  "0ed98075ec6ad3d59754f81444339902": {
+    "meta": {
+      "mode": "bank_chat_facts_b",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are auditing a geometry problem before a diagram is drawn for it. Go through || Problem:\nTriangle $ABC$ is inscribed in a circle with center $O$ as shown. Given $AB = 10$, $BC = 6$, and $\\angle B ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_facts_system_b@v1",
+        "figure_facts_vocab@v1"
+      ],
+      "recorded_at": 1797087625.944641
+    },
+    "response": {
+      "circles": [
+        "circle with center O"
+      ],
+      "find": [
+        {
+          "item": "circumradius R of the circle",
+          "kind": "other"
+        }
+      ],
+      "givens": [
+        {
+          "circle": "O",
+          "items": [
+            "A",
+            "B",
+            "C"
+          ],
+          "kind": "on_circle",
+          "quote": "Triangle ABC is inscribed in a circle with center O"
+        },
+        {
+          "items": [
+            "AB"
+          ],
+          "kind": "equal_length",
+          "quote": "AB = 10",
+          "value": 10
+        },
+        {
+          "items": [
+            "BC"
+          ],
+          "kind": "equal_length",
+          "quote": "BC = 6",
+          "value": 6
+        },
+        {
+          "items": [
+            "ABC"
+          ],
+          "kind": "right_angle",
+          "point": "B",
+          "quote": "\u2220B = 90\u00b0"
+        }
+      ],
+      "lines": [],
+      "named_lines": [],
+      "points": [
+        "A",
+        "B",
+        "C",
+        "O"
+      ],
+      "polygons": [],
+      "prove": [],
+      "rays": [],
+      "requested": [
+        {
+          "item": "ABC",
+          "kind": "triangle"
+        },
+        {
+          "item": "circle with center O",
+          "kind": "circle"
+        },
+        {
+          "item": "O",
+          "kind": "point"
+        }
+      ],
+      "segments": [
+        "AB",
+        "BC"
+      ],
+      "triangles": [
+        "ABC"
+      ]
+    }
+  },
   "0ee4fbe59c02430c4ed83c34b521b397": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -2110,6 +2553,105 @@
         "ABC",
         "DEF"
       ]
+    }
+  },
+  "1007a52f8fde546de34ed97e9c5b614e": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTwo lines $\\ell_1$ and $\\ell_2$ are cut ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087718.652844
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "_p2A_t1": "3x + 15\u00b0",
+            "_p4BA": "5x \u2212 9\u00b0"
+          },
+          "arc_groups": [
+            [
+              "_p2A_t1",
+              "_p4BA"
+            ]
+          ],
+          "lines": [
+            {
+              "name": "ell_1",
+              "through": [
+                "_p1",
+                "_p2"
+              ]
+            },
+            {
+              "name": "ell_2",
+              "through": [
+                "_p3",
+                "_p4"
+              ]
+            },
+            {
+              "through": [
+                "_t1",
+                "_t2"
+              ]
+            }
+          ],
+          "parallel_groups": [
+            [
+              "ell_1",
+              "ell_2"
+            ]
+          ],
+          "points": {
+            "A": [
+              4.24,
+              4.0
+            ],
+            "B": [
+              1.0,
+              0.0
+            ],
+            "_p1": [
+              0.0,
+              4.0
+            ],
+            "_p2": [
+              8.0,
+              4.0
+            ],
+            "_p3": [
+              0.0,
+              0.0
+            ],
+            "_p4": [
+              8.0,
+              0.0
+            ],
+            "_t1": [
+              5.499,
+              5.554
+            ],
+            "_t2": [
+              0.056,
+              -1.166
+            ]
+          },
+          "segments": [],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure showing two parallel lines cut by a transversal with the corresponding angle expressions labelled at each intersection."
     }
   },
   "101027b73d8beb00f6c2f239e1f49eac": {
@@ -3671,6 +4213,68 @@
       ]
     }
   },
+  "172f15a3e73adaa0ec04001e63a7557b": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nA rectangle has a width of $7$ inches an",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087581.2781
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              6,
+              0
+            ],
+            "C": [
+              6,
+              1.75
+            ],
+            "D": [
+              0,
+              1.75
+            ]
+          },
+          "right_angles": [
+            "DAB",
+            "ABC",
+            "BCD",
+            "CDA"
+          ],
+          "segments": [
+            "AB",
+            "BC",
+            "CD",
+            "DA",
+            "AC"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "AB": "24 in.",
+            "AC": "d",
+            "BC": "7 in."
+          },
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Great call \u2014 here's a diagram for the question showing the rectangle with the diagonal and all the given measurements labeled."
+    }
+  },
   "17459052e499fa133930a23a81a3a803": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -3747,6 +4351,67 @@
       "triangles": [
         "PQR"
       ]
+    }
+  },
+  "17955a6a1e8da29e81f358eee1eaaa26": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn $\\triangle XYZ$, $m\\angle Y = (7k - 9",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087823.765142
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "XYZ": "(7k \u2212 9)\u00b0",
+            "XZY": "(4k + 18)\u00b0"
+          },
+          "arc_groups": [
+            [
+              "XYZ",
+              "XZY"
+            ]
+          ],
+          "points": {
+            "X": [
+              3,
+              4.129
+            ],
+            "Y": [
+              0,
+              0
+            ],
+            "Z": [
+              6,
+              0
+            ]
+          },
+          "segments": [
+            "XY",
+            "YZ",
+            "XZ"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "XY",
+              "XZ"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question \u2014 it shows \u25b3XYZ with the two given angle expressions labeled at Y and Z, and tick marks on the congruent sides XY and XZ."
     }
   },
   "17982b10a7c3b79fec8749092efc9cb0": {
@@ -4390,6 +5055,127 @@
       "reply": "Here's the figure for the question \u2014 triangle PQR with the angle bisector from Q to point S on PR, with the given side lengths labeled."
     }
   },
+  "1c80f44d38c697e29721a364337629e6": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nGiven: $\\triangle ABC$ with $\\overline{D",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087780.521816
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "parallel_groups": [
+            [
+              "DE",
+              "BC"
+            ]
+          ],
+          "points": {
+            "A": [
+              4,
+              6
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              8,
+              0
+            ],
+            "D": [
+              2.4,
+              3.6
+            ],
+            "E": [
+              5.6,
+              3.6
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CA",
+            "DE"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question, showing \u25b3ABC with D on AB, E on AC, and DE marked parallel to BC."
+    }
+  },
+  "1cdc51d76279d626d2e79f3694e72641": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nGiven: $\\overline{BD}$ bisects $\\angle A",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087547.1230788
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "arc_groups": [
+            [
+              "ABD",
+              "CBD"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              4,
+              5
+            ],
+            "C": [
+              8,
+              0
+            ],
+            "D": [
+              4,
+              0
+            ]
+          },
+          "right_angles": [
+            "BDA",
+            "BDC"
+          ],
+          "segments": [
+            "AB",
+            "BC",
+            "AD",
+            "DC",
+            "BD"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question \u2014 it marks the two given angle halves at B and the right angles at D where BD meets AC."
+    }
+  },
   "1d238c000a1d64670825f500c7330e1b": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -4673,6 +5459,71 @@
         "ABC",
         "DEF"
       ]
+    }
+  },
+  "1f1612ff93ef50381cf1a489fed74cb6": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTriangle $ABC$ is inscribed in a circle ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087619.1640818
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "circles": [
+            {
+              "center": "O",
+              "through": "A"
+            }
+          ],
+          "points": {
+            "A": [
+              -5.831,
+              0
+            ],
+            "B": [
+              2.744,
+              5.145
+            ],
+            "C": [
+              5.831,
+              0
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "right_angles": [
+            "ABC"
+          ],
+          "segments": [
+            "AB",
+            "BC",
+            "AC",
+            "OA",
+            "OB",
+            "OC"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "AB": "10",
+            "BC": "6"
+          },
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure with triangle ABC inscribed in the circle, the right angle marked at B, and center O shown."
     }
   },
   "1f3bf945c1c0d567ed573128439a49fb": {
@@ -6121,6 +6972,61 @@
       }
     }
   },
+  "28c0ea8cab2bf37f08f26dd6a3f4ac5c": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn $\\triangle ABC$, the exterior angle a",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087723.949163
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABC": "(4x - 1)\u00b0",
+            "BAC": "(3x + 9)\u00b0",
+            "DCA": "(8x + 4)\u00b0"
+          },
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              8,
+              0
+            ],
+            "C": [
+              3.289,
+              1.263
+            ],
+            "D": [
+              0.874,
+              1.911
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CA",
+            "CD"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question \u2014 it shows triangle ABC with the two non-adjacent interior angles labeled at A and B, and the exterior angle at C formed by extending side BC to point D."
+    }
+  },
   "28ff780fc4bfeb3605721237406f1fb7": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -7156,6 +8062,154 @@
       ]
     }
   },
+  "2d71c7c4f83277663b7b5768f6f0dffa": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn the figure below, $\\triangle ABC$ and",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087583.398068
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              1,
+              2.236
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              6,
+              0
+            ],
+            "D": [
+              1,
+              -2.236
+            ]
+          },
+          "right_angles": [
+            "BAC",
+            "BDC"
+          ],
+          "segments": [
+            "AB",
+            "AC",
+            "BC",
+            "DB",
+            "DC"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "AB",
+              "DB"
+            ]
+          ],
+          "type": "geometry"
+        }
+      },
+      "reply": "Here's the figure showing both right triangles sharing hypotenuse BC, with right-angle boxes at A and D and tick marks on the equal legs AB and DB."
+    }
+  },
+  "2e1034666ee9463aa1d4e50e3a871ce1": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nGiven: $\\overleftrightarrow{PQ}$ is the ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087780.2106938
+    },
+    "response": {
+      "proposal": {
+        "final_answer": null,
+        "question": null,
+        "solution_steps": [
+          {
+            "description": "We're given that $\\overleftrightarrow{PQ}$ is the **perpendicular bisector** of $\\overline{AB}$, meeting $\\overline{AB}$ at point $M$, and that point $X$ lies somewhere on $\\overleftrightarrow{PQ}$.\n\nThe key insight: $X$ and $M$ are both on line $PQ$, so segment $\\overline{XM}$ lies along that line. This naturally creates **two triangles** \u2014 $\\triangle XMA$ and $\\triangle XMB$ \u2014 that share side $\\overline{XM}$. We'll prove these triangles congruent using **SAS**, then conclude $XA = XB$ by **CPCTC**.\n\nHere's what the figure looks like:",
+            "figure_spec": {
+              "lines": [
+                {
+                  "name": "PQ",
+                  "through": [
+                    "P",
+                    "Q"
+                  ]
+                }
+              ],
+              "points": {
+                "A": [
+                  2,
+                  0
+                ],
+                "B": [
+                  8,
+                  0
+                ],
+                "M": [
+                  5,
+                  0
+                ],
+                "P": [
+                  5,
+                  5.5
+                ],
+                "Q": [
+                  5,
+                  -1.5
+                ],
+                "X": [
+                  5,
+                  3.5
+                ]
+              },
+              "right_angles": [
+                "XMA"
+              ],
+              "segments": [
+                "AM",
+                "MB",
+                "XA",
+                "XB",
+                "XM"
+              ],
+              "shape": "construction",
+              "tick_groups": [
+                [
+                  "AM",
+                  "MB"
+                ]
+              ],
+              "type": "geometry"
+            },
+            "title": "Understand the Setup"
+          },
+          {
+            "description": "| **Statement** | **Reason** |\n|---|---|\n| 1. $\\overleftrightarrow{PQ}$ is the perpendicular bisector of $\\overline{AB}$, meeting $\\overline{AB}$ at $M$; point $X$ lies on $\\overleftrightarrow{PQ}$ | Given |\n| 2. $\\overline{AM} \\cong \\overline{MB}$ | Definition of **bisector** (a bisector divides a segment into two equal parts) |\n| 3. $\\angle XMA = 90\u00b0$ and $\\angle XMB = 90\u00b0$ | Definition of **perpendicular** ($\\overleftrightarrow{PQ} \\perp \\overline{AB}$, so all angles at $M$ are right angles) |\n| 4. $\\angle XMA \\cong \\angle XMB$ | All right angles are congruent |\n| 5. $\\overline{XM} \\cong \\overline{XM}$ | Reflexive Property of Congruence |\n| 6. $\\triangle XMA \\cong \\triangle XMB$ | **SAS** Congruence Theorem (Steps 2, 4, 5: two sides and the included angle are congruent) |\n| 7. $\\overline{XA} \\cong \\overline{XB}$, i.e. $XA = XB$ | **CPCTC** (Corresponding Parts of Congruent Triangles are Congruent) $\\blacksquare$ |",
+            "title": "The Two-Column Proof"
+          },
+          {
+            "description": "The **included angle** is the angle sitting *between* the two known sides. In each triangle the two known sides are $\\overline{XM}$ and half of $\\overline{AB}$, and the angle between them at $M$ is exactly $90\u00b0$. That makes the $90\u00b0$ angle the **included** angle, so the SAS pattern is:\n\n$$\\underbrace{AM}_{\\text{side}} - \\underbrace{\\angle XMA}_{\\text{included}} - \\underbrace{XM}_{\\text{side}} \\quad \\cong \\quad \\underbrace{MB}_{\\text{side}} - \\underbrace{\\angle XMB}_{\\text{included}} - \\underbrace{XM}_{\\text{side}}$$\n\nOnce the triangles are congruent, every pair of corresponding parts must be equal \u2014 so $XA = XB$ follows immediately from **CPCTC**.",
+            "title": "Why SAS? (The Logic)"
+          }
+        ]
+      },
+      "reply": "Here's the figure added to Step 1 \u2014 it shows line PQ as the perpendicular bisector, point X on it, the two triangles XMA and XMB, the right-angle box at M, and the tick marks on the two equal halves of AB."
+    }
+  },
   "2e75a955b2c75e5aae66b80ccf31315c": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -7205,6 +8259,76 @@
       ],
       "segments": [],
       "triangles": []
+    }
+  },
+  "2eee783ef0081c075afe94dfc4eed7c6": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nGiven: $\\triangle ABC$ with side $\\overl",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087793.481709
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              3,
+              5
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              8,
+              0
+            ],
+            "D": [
+              11,
+              0
+            ],
+            "E": [
+              11,
+              5
+            ],
+            "M": [
+              5.5,
+              2.5
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "AC",
+            "CD",
+            "BE",
+            "CE"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "AM",
+              "MC"
+            ],
+            [
+              "BM",
+              "ME"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question, showing triangle ABC with the exterior angle at C, and the midpoint construction from the hint (M on AC, E such that BM = ME, with CE drawn)."
     }
   },
   "2efc2cca2edc7cb98b72051c90abd73a": {
@@ -7282,6 +8406,24 @@
         "ABC",
         "CDA"
       ]
+    }
+  },
+  "2f4d986e35353901a822b4e8badd80b7": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nFind the length of the hypotenuse $c$ in",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087600.74508
+    },
+    "response": {
+      "proposal": null,
+      "reply": "I'd love to add the figure, but the question references \"the right triangle below\" without specifying the leg lengths \u2014 and the solution is currently blank too. Could you share the two leg lengths (e.g., 3 and 5) so I can draw an accurate diagram and work out the hypotenuse?"
     }
   },
   "2f7785ffbaf4c59a0b692af6b494ab2f": {
@@ -7663,6 +8805,90 @@
       ],
       "segments": [],
       "triangles": []
+    }
+  },
+  "30e7da362f4f049b1f8e40a3b5be321a": {
+    "meta": {
+      "mode": "bank_chat_facts_a",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You read geometry problems for a figure checker. List what the problem STATES\nab || Problem:\nTriangle $ABC$ is inscribed in a circle with center $O$ as shown. Given $AB = 10$, $BC = 6$, and $\\angle B ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_facts_system_a@v1",
+        "figure_facts_vocab@v1"
+      ],
+      "recorded_at": 1797087623.9949582
+    },
+    "response": {
+      "circles": [
+        "O"
+      ],
+      "find": [
+        {
+          "item": "circumradius R of the circle",
+          "kind": "other"
+        }
+      ],
+      "givens": [
+        {
+          "circle": "O",
+          "items": [
+            "A",
+            "B",
+            "C"
+          ],
+          "kind": "on_circle",
+          "quote": "Triangle ABC is inscribed in a circle with center O"
+        },
+        {
+          "items": [
+            "AB"
+          ],
+          "kind": "equal_length",
+          "quote": "AB = 10",
+          "value": 10
+        },
+        {
+          "items": [
+            "BC"
+          ],
+          "kind": "equal_length",
+          "quote": "BC = 6",
+          "value": 6
+        },
+        {
+          "items": [
+            "ABC"
+          ],
+          "kind": "right_angle",
+          "quote": "\u2220B = 90\u00b0"
+        }
+      ],
+      "points": [
+        "A",
+        "B",
+        "C",
+        "O"
+      ],
+      "prove": [],
+      "requested": [
+        {
+          "item": "ABC",
+          "kind": "triangle"
+        },
+        {
+          "item": "O",
+          "kind": "circle"
+        }
+      ],
+      "segments": [
+        "AB",
+        "BC",
+        "AC"
+      ],
+      "triangles": [
+        "ABC"
+      ]
     }
   },
   "3172fc4a3f5db27a0ba8f2ac0e234b9f": {
@@ -8323,6 +9549,115 @@
       "reply": "Here's a diagram for the problem showing triangle ABC with the exterior angle at C and the two non-adjacent interior angles at A and B labeled with their expressions."
     }
   },
+  "356680386679e351e5a8bd9aed418ec9": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn right triangle $\\triangle ABC$ with t",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087817.369148
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABC": "(6x - 13)\u00b0",
+            "CAB": "(3x + 4)\u00b0"
+          },
+          "points": {
+            "A": [
+              0,
+              7.961
+            ],
+            "B": [
+              6,
+              0
+            ],
+            "C": [
+              0,
+              0
+            ]
+          },
+          "right_angles": [
+            "ACB"
+          ],
+          "segments": [
+            "AB",
+            "BC",
+            "CA"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        }
+      },
+      "reply": "Here's the right triangle figure with the right-angle box at C and the two given angle expressions labeled at A and B \u2014 the values are intentionally left off since students must find them."
+    }
+  },
+  "360a4b22e20e9a2d92de6a61e8997bd8": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nGiven: $\\triangle ABC$ with $\\overline{A",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087778.628475
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              3,
+              5
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              6,
+              0
+            ],
+            "D": [
+              3,
+              0
+            ]
+          },
+          "segments": [
+            "AB",
+            "AC",
+            "BC",
+            "AD"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "AB",
+              "AC"
+            ],
+            [
+              "BD",
+              "DC"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure for the question showing isosceles \u25b3ABC with D as the midpoint of BC and auxiliary segment AD drawn. Tick marks indicate the given congruences \u2014 AB \u2245 AC (single ticks) and BD \u2245 DC (double ticks) \u2014 but the angles to be proved are intentionally left unmarked."
+    }
+  },
   "362437deb5ddf85e62e82a69da22029e": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -8843,6 +10178,51 @@
         "WXV",
         "YZV"
       ]
+    }
+  },
+  "3ba7c7f8e0030d352b25361cba505a97": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTriangle $ABC$ has vertices $A(0, 0)$, $",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087758.721898
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              6,
+              0
+            ],
+            "C": [
+              3,
+              4
+            ]
+          },
+          "segments": [
+            "AB",
+            "AC",
+            "BC"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question showing triangle ABC with its labeled vertices at the given coordinates."
     }
   },
   "3bd876066fdbfcf9687da73339b5b365": {
@@ -9505,6 +10885,152 @@
       "reply": "Here's a figure showing two parallel lines cut by a transversal, with the two co-interior angles labeled by their expressions."
     }
   },
+  "41388c5141a25468c03b5af47ceabf20": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nA circle has radius $r = 8$ cm. A centra",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087642.107584
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "AOB": "$\\dfrac{3\\pi}{4}$"
+          },
+          "arcs": [
+            {
+              "center": "O",
+              "endpoints": [
+                "A",
+                "B"
+              ]
+            }
+          ],
+          "circles": [
+            {
+              "center": "O",
+              "through": "A"
+            }
+          ],
+          "points": {
+            "A": [
+              8,
+              0
+            ],
+            "B": [
+              -5.657,
+              5.657
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "segments": [
+            "OA",
+            "OB"
+          ],
+          "shaded": [
+            {
+              "sector": {
+                "center": "O",
+                "endpoints": [
+                  "A",
+                  "B"
+                ]
+              }
+            }
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "OA": "8 cm"
+          },
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a diagram showing the circle with the sector and labeled central angle \u2014 the shaded region is the \"pizza slice\" whose arc and area the problem asks about."
+    }
+  },
+  "41b90786de7f4a2164965936a6e8598a": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\n**Given:** $\\overline{WX} \\perp \\overlin",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087562.9414022
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "M": [
+              4,
+              0
+            ],
+            "W": [
+              0,
+              4
+            ],
+            "X": [
+              0,
+              0
+            ],
+            "Y": [
+              8,
+              0
+            ],
+            "Z": [
+              8,
+              4
+            ]
+          },
+          "right_angles": [
+            "WXM",
+            "ZYM"
+          ],
+          "segments": [
+            "WX",
+            "XM",
+            "MY",
+            "ZY",
+            "WM",
+            "ZM"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "WX",
+              "ZY"
+            ],
+            [
+              "XM",
+              "MY"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure with WM and ZM included, showing both right triangles WXM and ZYM with all the given markings."
+    }
+  },
   "41bc082636119597855d67685d52d9bf": {
     "meta": {
       "mode": "bank_chat",
@@ -10095,6 +11621,126 @@
       ]
     }
   },
+  "46766a60891f06d69c118a4dbff95f6d": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You draw exact geometry figures for a math teacher's problem. You don't draw pix || Problem:\nTriangle $RST$ is isosceles with $RS = RT$. The vertex angle at $R$ measures $(3x + 6)\u00b0$ and each base angl",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_redraw_intro@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087853.557081
+    },
+    "response": {
+      "figure_spec": {
+        "angle_labels": {
+          "RST": "(5x\u221212)\u00b0",
+          "RTS": "(5x\u221212)\u00b0",
+          "SRT": "(3x+6)\u00b0"
+        },
+        "arc_groups": [
+          [
+            "RST",
+            "RTS"
+          ]
+        ],
+        "points": {
+          "R": [
+            4.0,
+            6.0
+          ],
+          "S": [
+            1.822,
+            1.499
+          ],
+          "T": [
+            6.178,
+            1.499
+          ]
+        },
+        "segments": [
+          "RS",
+          "RT",
+          "ST"
+        ],
+        "shape": "construction",
+        "tick_groups": [
+          [
+            "RS",
+            "RT"
+          ]
+        ],
+        "type": "geometry"
+      }
+    }
+  },
+  "46b25d2b542a903f3f3dd6e0c1657d2d": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nA circle has a radius of $8$ inches. A c",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087657.854945
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "AOB": "\\dfrac{3\\pi}{4}"
+          },
+          "arcs": [
+            {
+              "center": "O",
+              "endpoints": [
+                "A",
+                "B"
+              ]
+            }
+          ],
+          "circles": [
+            {
+              "center": "O",
+              "through": "A"
+            }
+          ],
+          "points": {
+            "A": [
+              4,
+              0
+            ],
+            "B": [
+              -2.828,
+              2.828
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "segments": [
+            "OA",
+            "OB"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "OA": "8 in"
+          },
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure for the problem showing the circle with center O, the two radii forming the central angle, and the intercepted arc."
+    }
+  },
   "487824fe4a762e114600bc29d0c274e0": {
     "meta": {
       "mode": "bank_chat",
@@ -10423,6 +12069,80 @@
       "triangles": [
         "ABC"
       ]
+    }
+  },
+  "4ad96a3bd76480c11d6ca78595f69e21": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn triangle $\\triangle ABC$, $M$ is the ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087799.827596
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "parallel_groups": [
+            [
+              "MN",
+              "BC"
+            ]
+          ],
+          "points": {
+            "A": [
+              3,
+              6
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              8,
+              0
+            ],
+            "M": [
+              1.5,
+              3
+            ],
+            "N": [
+              5.5,
+              3
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "AC",
+            "MN"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "BC": "8x - 14",
+            "MN": "3x - 1"
+          },
+          "tick_groups": [
+            [
+              "AM",
+              "MB"
+            ],
+            [
+              "AN",
+              "NC"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question, showing triangle ABC with midsegment MN, tick marks on the bisected sides, and the given expressions labeled."
     }
   },
   "4b0d14f9b27a2d539a94204893835c6a": {
@@ -10960,6 +12680,113 @@
       "triangles": [
         "ABC"
       ]
+    }
+  },
+  "4d1ace83060e8e24b13337f324bb6239": {
+    "meta": {
+      "mode": "bank_chat_facts_b",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are auditing a geometry problem before a diagram is drawn for it. Go through || Problem:\nLines $m \\parallel n$ are cut by transversal $t$. The transversal forms an angle of $74\u00b0$ with line $m$. Th",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_facts_system_b@v1",
+        "figure_facts_vocab@v1"
+      ],
+      "recorded_at": 1797087632.0736792
+    },
+    "response": {
+      "circles": [],
+      "find": [
+        {
+          "item": "\u03b8",
+          "kind": "angle"
+        }
+      ],
+      "givens": [
+        {
+          "items": [
+            "m",
+            "n"
+          ],
+          "kind": "parallel",
+          "quote": "Lines m \u2225 n"
+        },
+        {
+          "items": [
+            "t",
+            "m",
+            "n"
+          ],
+          "kind": "transversal",
+          "quote": "cut by transversal t"
+        },
+        {
+          "items": [
+            "m"
+          ],
+          "kind": "angle_measure",
+          "quote": "The transversal forms an angle of 74\u00b0 with line m",
+          "value": 74
+        },
+        {
+          "items": [
+            "t",
+            "m"
+          ],
+          "kind": "bisects_angle",
+          "quote": "The angle bisector of the acute angle at line m"
+        },
+        {
+          "items": [
+            "n"
+          ],
+          "kind": "on_line",
+          "point": "P",
+          "quote": "meets line n at point P"
+        },
+        {
+          "expr": "\u03b8",
+          "items": [
+            "\u03b8"
+          ],
+          "kind": "angle_measure",
+          "quote": "forming an angle \u03b8 with line n"
+        }
+      ],
+      "lines": [],
+      "named_lines": [
+        "m",
+        "n",
+        "t"
+      ],
+      "points": [
+        "P"
+      ],
+      "polygons": [],
+      "prove": [
+        {
+          "items": [],
+          "kind": "other",
+          "quote": "Justify each step using parallel line theorems"
+        }
+      ],
+      "rays": [],
+      "requested": [
+        {
+          "item": "m",
+          "kind": "line"
+        },
+        {
+          "item": "n",
+          "kind": "line"
+        },
+        {
+          "item": "t",
+          "kind": "line"
+        }
+      ],
+      "segments": [],
+      "triangles": []
     }
   },
   "4d1ccb50f8d8cbe85bb799a5293770f9": {
@@ -12773,6 +14600,56 @@
       "triangles": []
     }
   },
+  "56fd76b7f9d6c1d69dde79a3f9a65860": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nThe three interior angles of a triangle ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087748.598367
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABC": "(2x-5)\u00b0",
+            "BCA": "(x+15)\u00b0",
+            "CAB": "(3x+10)\u00b0"
+          },
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              6,
+              0
+            ],
+            "C": [
+              0,
+              6.743
+            ]
+          },
+          "right_angles": [
+            "CAB"
+          ],
+          "segments": [
+            "AB",
+            "BC",
+            "CA"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        }
+      },
+      "reply": "Here's a triangle figure with the three angle expressions labelled at their vertices \u2014 since Angle A works out to exactly 90\u00b0, it also gets a right-angle mark."
+    }
+  },
   "581a12758a030bc1d7e5224744e4bb5e": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -13017,6 +14894,61 @@
       "triangles": []
     }
   },
+  "595f19013b7a54b940aee24c21d56235": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nRay $\\overrightarrow{BD}$ lies in the in",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087683.1939452
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABC": "74\u00b0",
+            "ABD": "4x + 6",
+            "DBC": "2x + 14"
+          },
+          "points": {
+            "A": [
+              1.654,
+              5.768
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              6,
+              0
+            ],
+            "D": [
+              5.088,
+              3.179
+            ]
+          },
+          "rays": [
+            "BA",
+            "BC",
+            "BD"
+          ],
+          "segments": [],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure added to the question \u2014 it places ray BD between rays BA and BC, with the given angle expressions labelled on each sub-angle and 74\u00b0 on the full angle."
+    }
+  },
   "5998cea3b1cb96acf6d1ffe28b641784": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -13090,6 +15022,69 @@
         "ABC",
         "DEF"
       ]
+    }
+  },
+  "5a19a5c4d4d86b659a6434733a254a4f": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\n**Given:** $\\overline{BC} \\cong \\overlin",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087568.665396
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "parallel_groups": [
+            [
+              "BC",
+              "AD"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              1,
+              3
+            ],
+            "C": [
+              6,
+              3
+            ],
+            "D": [
+              5,
+              0
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CD",
+            "DA",
+            "AC"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "BC",
+              "DA"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the diagram for the question \u2014 it shows quadrilateral ABCD with diagonal AC drawn, the congruence ticks on BC and DA, and the parallel arrows on BC and AD."
     }
   },
   "5a4b948653a7f5848a3fd95697f833ff": {
@@ -13622,6 +15617,74 @@
       ]
     }
   },
+  "5de96a744bbfb47aafbbcd76700109ea": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\n**Given:** $\\overline{BE}$ bisects $\\ove",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087570.2199402
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              0,
+              4
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              6,
+              -4
+            ],
+            "E": [
+              6,
+              0
+            ],
+            "M": [
+              3,
+              0
+            ]
+          },
+          "right_angles": [
+            "ABM",
+            "CEM"
+          ],
+          "segments": [
+            "AB",
+            "BE",
+            "EC",
+            "AC"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "AB",
+              "EC"
+            ],
+            [
+              "AM",
+              "MC"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "I've added a diagram to the problem statement. The figure places B and E on a horizontal line with A rising perpendicularly above B and C dropping perpendicularly below E (so that M, the midpoint of AC, falls exactly on BE), which makes all four givens geometrically exact."
+    }
+  },
   "5e33a157f8a1da70ba8f9034a4dfd41c": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -14061,6 +16124,61 @@
       ],
       "segments": [],
       "triangles": []
+    }
+  },
+  "60a4117572ac3bc04e1c937654bf34bd": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nAn exterior angle of a triangle measures",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087714.540576
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABC": "(5x + 3)\u00b0",
+            "ACD": "(11x - 4)\u00b0",
+            "BAC": "(4x + 9)\u00b0"
+          },
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              6,
+              0
+            ],
+            "C": [
+              3.104,
+              2.699
+            ],
+            "D": [
+              1.641,
+              4.063
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CA",
+            "CD"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure for the question showing the triangle with its labeled angle expressions and the exterior angle formed by extending side BC beyond C."
     }
   },
   "6103c7ccdb4942c45f9d837d6f3cc4c2": {
@@ -15548,6 +17666,67 @@
       "reply": "I'd love to add a figure, but I need the leg lengths (or other given measurements) for the triangle to place the points correctly. Could you share the values \u2014 for example, \"legs of length 3 and 4\" or similar?"
     }
   },
+  "693ec408b6cdeef7209645b0e40ccec0": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn $\\triangle PQR$, ray $QS$ bisects $\\a",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087746.736748
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "arc_groups": [
+            [
+              "PQS",
+              "SQR"
+            ]
+          ],
+          "points": {
+            "P": [
+              0,
+              0
+            ],
+            "Q": [
+              8.9,
+              8.049
+            ],
+            "R": [
+              25,
+              0
+            ],
+            "S": [
+              10,
+              0
+            ]
+          },
+          "segments": [
+            "PQ",
+            "QR",
+            "PR",
+            "QS"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "PQ": "12",
+            "PR": "25",
+            "QR": "18"
+          },
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the problem, with the angle bisector QS drawn and the two equal angles at Q marked."
+    }
+  },
   "69455f6c3c3fa1af4494afc199acd3c8": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -15712,6 +17891,106 @@
       "triangles": [
         "PQR"
       ]
+    }
+  },
+  "69d0ad900882111df190f5a20faeb063": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nLines $p$ and $q$ are parallel. A transv",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087561.3179462
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "_p2_m_n": "(7x \u2212 3)\u00b0",
+            "_q1_n_m": "(4x + 18)\u00b0"
+          },
+          "arc_groups": [
+            [
+              "_p2_m_n",
+              "_q1_n_m"
+            ]
+          ],
+          "lines": [
+            {
+              "name": "p",
+              "through": [
+                "_p1",
+                "_p2"
+              ]
+            },
+            {
+              "name": "q",
+              "through": [
+                "_q1",
+                "_q2"
+              ]
+            },
+            {
+              "name": "t",
+              "through": [
+                "_t1",
+                "_t2"
+              ]
+            }
+          ],
+          "parallel_groups": [
+            [
+              "p",
+              "q"
+            ]
+          ],
+          "points": {
+            "_m": [
+              3,
+              4
+            ],
+            "_n": [
+              1,
+              0
+            ],
+            "_p1": [
+              0,
+              4
+            ],
+            "_p2": [
+              7,
+              4
+            ],
+            "_q1": [
+              -1,
+              0
+            ],
+            "_q2": [
+              6,
+              0
+            ],
+            "_t1": [
+              0,
+              -2
+            ],
+            "_t2": [
+              4.5,
+              7
+            ]
+          },
+          "segments": [],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure showing lines p and q with the transversal and both alternate interior angle expressions labelled."
     }
   },
   "69dc5fd803632339f5e3752a140bdcac": {
@@ -17347,6 +19626,83 @@
       ]
     }
   },
+  "72ade4075e7ca5c94f1f9d60d7869c8f": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nA line is drawn through vertex $B$ of $\\",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087804.821548
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "arc_groups": [
+            [
+              "BAC",
+              "DBA"
+            ],
+            [
+              "BCA",
+              "CBE"
+            ]
+          ],
+          "lines": [
+            {
+              "name": "DE",
+              "through": [
+                "D",
+                "E"
+              ]
+            }
+          ],
+          "parallel_groups": [
+            [
+              "DE",
+              "AC"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              2,
+              4
+            ],
+            "C": [
+              6,
+              0
+            ],
+            "D": [
+              -1,
+              4
+            ],
+            "E": [
+              5.5,
+              4
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "AC",
+            "DB",
+            "BE"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        }
+      },
+      "reply": "Here's the figure for the question, showing triangle ABC with the auxiliary parallel line DE through B, the alternate interior angle pairs marked with matching arcs, and the parallel lines marked with arrows."
+    }
+  },
   "72f9a21ec4258508e8cb38a0516fbe00": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -17830,6 +20186,57 @@
       ]
     }
   },
+  "76d98db34debacc175f6d0a674516b9e": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nGiven that lines $\\overleftrightarrow{AB",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087799.781333
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              1,
+              4
+            ],
+            "B": [
+              9,
+              4
+            ],
+            "C": [
+              2.5,
+              7
+            ],
+            "D": [
+              7.5,
+              1
+            ],
+            "E": [
+              5,
+              4
+            ]
+          },
+          "segments": [
+            "AE",
+            "EB",
+            "CE",
+            "ED"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        }
+      },
+      "reply": "Here's a figure showing lines AB and CD intersecting at E, with the four angles clearly formed at the intersection."
+    }
+  },
   "76f91e9e8ea52a1a44ce08ef68824662": {
     "meta": {
       "mode": "bank_chat",
@@ -17876,6 +20283,24 @@
         "shape": "construction",
         "type": "geometry"
       }
+    }
+  },
+  "773ac9ddd815c501c5341bd13d79e9f7": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn the diagram below, $\\overline{AB} \\pa",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087658.2713332
+    },
+    "response": {
+      "proposal": "{\n  \"figure_spec\": {\n    \"type\": \"geometry\",\n    \"shape\": \"construction\",\n    \"points\": {\n      \"A\": [-1, 4],\n      \"B\": [1, 4],\n      \"M\": [3, 2],\n      \"C\": [5, 0],\n      \"D\": [7, 0]\n    },\n    \"segments\": [\"AB\", \"AM\", \"BM\", \"CD\", \"DM\", \"CM\"],\n    \"parallel_groups\": [[\"AB\", \"CD\"]],\n    \"tick_groups\": [[\"BM\", \"CM\"]]\n  },\n  \"solution_steps\": [\n    {\n      \"title\": \"Understand the Setup\",\n      \"description\": \"We have two parallel lines, $\\\\overline{AB} \\\\parallel \\\\overline{CD}$, connected by segment $\\\\overline{BC}$, with $M$ the midpoint of $\\\\overline{BC}$.\\n\\nThe key insight: $M$ sits **between** $B$ and $C$, making it the vertex where the two triangles \"meet.\" When parallel lines are cut by a transversal, they produce **alternate interior angles** \u2014 and any two lines crossing at a point create **vertical angles**. Those two angle facts, combined with the midpoint, give us exactly three congruent pairs.\"\n    },\n    {\n      \"title\": \"Pair 1: Midpoint \u2192 Equal Sides\",\n      \"description\": \"Since $M$ is the **midpoint** of $\\\\overline{BC}$, it divides the segment into two equal halves:\\n$$BM = MC$$\\nThis is our **congruent side**, and it is the side shared between the two triangles (it lies between the two angles we'll identify next).\"\n    },\n    {\n      \"title\": \"Pair 2: Alternate Interior Angles\",\n      \"description\": \"Since $\\\\overline{AB} \\\\parallel \\\\overline{CD}$, and $\\\\overline{BC}$ acts as a **transversal** cutting across those parallel lines, the angles on opposite sides of the transversal between the parallels are **alternate interior angles** \u2014 and alternate interior angles are always equal:\\n$$\\\\angle ABM = \\\\angle DCM$$\\nThink of it as a \"Z\" shape formed by the parallel lines and the transversal \u2014 the angles inside the Z are equal.\"\n    },\n    {\n      \"title\": \"Pair 3: Vertical Angles\",\n      \"description\": \"At point $M$, segments $\\\\overline{AM}$ and $\\\\overline{DM}$ lie on the same straight line through $M$, and $\\\\overline{BM}$ and $\\\\overline{CM}$ lie on the same straight line through $M$. Any two straight lines that cross form **vertical angles** \u2014 the angles directly across from each other \u2014 and vertical angles are always equal:\\n$$\\\\angle AMB = \\\\angle DMC$$\\nThis is our second pair of congruent angles, at the shared vertex $M$.\",\n      \"figure_spec\": {\n        \"type\": \"geometry\",\n        \"shape\": \"construction\",\n        \"points\": {\n          \"A\": [-1, 4],\n          \"B\": [1, 4],\n          \"M\": [3, 2],\n          \"C\": [5, 0],\n          \"D\": [7, 0]\n        },\n        \"segments\": [\"AB\", \"AM\", \"BM\", \"CD\", \"DM\", \"CM\"],\n        \"parallel_groups\": [[\"AB\", \"CD\"]],\n        \"tick_groups\": [[\"BM\", \"CM\"]],\n        \"arc_groups\": [[\"AMB\", \"DMC\"]]\n      }\n    },\n    {\n      \"title\": \"Apply ASA Postulate\",\n      \"description\": \"Gathering our three pairs and matching them to $\\\\triangle ABM$ vs. $\\\\triangle DCM$:\\n\\n| Part | $\\\\triangle ABM$ | $\\\\triangle DCM$ | Reason |\\n|---|---|---|---|\\n| Angle | $\\\\angle ABM$ | $\\\\angle DCM$ | Alternate interior angles, $\\\\overline{AB} \\\\parallel \\\\overline{CD}$ |\\n| **Side** | $BM$ | $MC$ | $M$ is the midpoint of $\\\\overline{BC}$ |\\n| Angle | $\\\\angle AMB$ | $\\\\angle DMC$ | Vertical angles |\\n\\nThe pattern is **Angle\u2013Side\u2013Angle (ASA)**: one angle, the included side between those angles, then the other angle.\\n\\nThe **ASA Congruence Postulate** states: if two angles and the included side of one triangle are congruent to two angles and the included side of another triangle, the triangles are congruent.\\n\\nTherefore:\\n$$\\\\triangle ABM \\\\cong \\\\triangle DCM \\\\quad (\\\\text{ASA})$$\"\n    }\n  ]\n}\n",
+      "reply": "I've added the diagram to the question and a matching diagram to Step 4 (vertical angles) that marks the two vertical angle pairs at M."
     }
   },
   "7857c489a2aaadd78f0f754fdd8f9fcb": {
@@ -18174,6 +20599,150 @@
         "XMA",
         "XMB"
       ]
+    }
+  },
+  "7921eda64a7a238af3418889785d23ec": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nGiven: $M$ is the midpoint of $\\overline",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087848.568604
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              2.0,
+              2.0
+            ],
+            "B": [
+              3.0,
+              6.5
+            ],
+            "C": [
+              8.0,
+              6.0
+            ],
+            "D": [
+              7.0,
+              1.5
+            ],
+            "M": [
+              5.0,
+              4.0
+            ]
+          },
+          "segments": [
+            "AC",
+            "BD",
+            "AB",
+            "CD"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "AM",
+              "CM"
+            ],
+            [
+              "BM",
+              "DM"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question \u2014 it shows the two intersecting segments with M as the shared midpoint, tick marks for the two pairs of equal segments, and all four triangle sides drawn."
+    }
+  },
+  "7942dc3c91aa79208148ed82056b9d3d": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nFrom external point $P$, a tangent touch",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087669.47453
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "APT": "P",
+            "TAO": "168\u00b0",
+            "TBO": "62\u00b0"
+          },
+          "arcs": [
+            {
+              "center": "O",
+              "endpoints": [
+                "A",
+                "T"
+              ]
+            },
+            {
+              "center": "O",
+              "endpoints": [
+                "B",
+                "T"
+              ]
+            }
+          ],
+          "circles": [
+            {
+              "center": "O",
+              "through": "T"
+            }
+          ],
+          "points": {
+            "A": [
+              -3.913,
+              0.832
+            ],
+            "B": [
+              1.878,
+              -3.532
+            ],
+            "O": [
+              0,
+              0
+            ],
+            "P": [
+              4.0,
+              -5.13
+            ],
+            "T": [
+              4.0,
+              0.0
+            ]
+          },
+          "segments": [
+            "PT",
+            "PB",
+            "BA"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question, with the circle, tangent PT, secant PBA, and the two intercepted arcs labelled."
     }
   },
   "79bb5bf0622d88affe2a8ff22325ce72": {
@@ -19309,6 +21878,66 @@
       ]
     }
   },
+  "7d706f29ca3fa24611034f3f3d1a96a5": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\n$\\overrightarrow{QS}$ bisects $\\angle PQ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087673.7955
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "PQS": "7x \u2212 4",
+            "SQR": "4x + 17"
+          },
+          "arc_groups": [
+            [
+              "PQS",
+              "SQR"
+            ]
+          ],
+          "points": {
+            "P": [
+              0,
+              4
+            ],
+            "Q": [
+              0,
+              0
+            ],
+            "R": [
+              4,
+              0
+            ],
+            "S": [
+              2.828,
+              2.828
+            ]
+          },
+          "rays": [
+            "QP",
+            "QR",
+            "QS"
+          ],
+          "segments": [],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure for the question showing ray QS bisecting \u2220PQR into two equal 45\u00b0 halves, with the angle expressions labeled and congruence arcs marking the two equal parts."
+    }
+  },
   "7e499e22909c80413a1bdab732df05ac": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -19460,6 +22089,69 @@
         "ABM",
         "DCM"
       ]
+    }
+  },
+  "7ecbc5134a46de7d4bf10aa9eb00e439": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\n**Given:** $\\overline{AB} \\parallel \\ove",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087582.785194
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "parallel_groups": [
+            [
+              "AB",
+              "CD"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              4,
+              0
+            ],
+            "C": [
+              5,
+              2
+            ],
+            "D": [
+              1,
+              2
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CD",
+            "DA",
+            "AC"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "BC",
+              "DA"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question \u2014 it shows parallelogram ABCD with diagonal AC drawn as a transversal, and the given markings (AB \u2225 CD and BC \u2245 DA) already indicated."
     }
   },
   "7f7e403410bd37d1c37e0c72f28d2f79": {
@@ -20275,6 +22967,96 @@
       ]
     }
   },
+  "833b2ee3122265620f81e5a84eea15d1": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTwo parallel lines are cut by a transver",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087766.8996549
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "AB_br": "$(3x-y+40)\u00b0$",
+            "_tbB_br": "$(7x-10)\u00b0$",
+            "_trAB": "$(5x+2y)\u00b0$"
+          },
+          "lines": [
+            {
+              "name": "ell_1",
+              "through": [
+                "_tl",
+                "_tr"
+              ]
+            },
+            {
+              "name": "ell_2",
+              "through": [
+                "_bl",
+                "_br"
+              ]
+            },
+            {
+              "through": [
+                "_tb",
+                "A"
+              ]
+            }
+          ],
+          "parallel_groups": [
+            [
+              "ell_1",
+              "ell_2"
+            ]
+          ],
+          "points": {
+            "A": [
+              2.89,
+              3.9
+            ],
+            "B": [
+              2.0,
+              0.0
+            ],
+            "_bl": [
+              0.0,
+              0.0
+            ],
+            "_br": [
+              7.0,
+              0.0
+            ],
+            "_tb": [
+              1.778,
+              -0.975
+            ],
+            "_tl": [
+              0.0,
+              3.9
+            ],
+            "_tr": [
+              7.0,
+              3.9
+            ]
+          },
+          "segments": [],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure showing the two parallel lines cut by a transversal, with all three angle expressions labelled in their correct positions \u2014 the two co-interior angles between the lines and the corresponding angle below the bottom parallel line."
+    }
+  },
   "838ce91bb63d90b36122970481862c32": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -20466,6 +23248,162 @@
       ]
     }
   },
+  "840423b0b08a2081330fae4f29b592dd": {
+    "meta": {
+      "mode": "bank_chat_facts_a",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You read geometry problems for a figure checker. List what the problem STATES\nab || Problem:\nGiven: $\\overleftrightarrow{PQ}$ is the perpendicular bisector of $\\overline{AB}$, meeting $\\overline{AB}$ ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_facts_system_a@v1",
+        "figure_facts_vocab@v1"
+      ],
+      "recorded_at": 1797087785.47345
+    },
+    "response": {
+      "circles": [],
+      "find": [],
+      "givens": [
+        {
+          "items": [
+            "PQ",
+            "AB"
+          ],
+          "kind": "bisects_segment",
+          "point": "M",
+          "quote": "\u2194PQ is the perpendicular bisector of AB, meeting AB at point M"
+        },
+        {
+          "items": [
+            "PQ",
+            "AB"
+          ],
+          "kind": "perpendicular",
+          "point": "M",
+          "quote": "\u2194PQ is the perpendicular bisector of AB, meeting AB at point M"
+        },
+        {
+          "items": [
+            "PQ"
+          ],
+          "kind": "on_line",
+          "point": "X",
+          "quote": "Point X lies on \u2194PQ"
+        }
+      ],
+      "lines": [
+        "PQ"
+      ],
+      "named_lines": [],
+      "points": [
+        "P",
+        "Q",
+        "A",
+        "B",
+        "M",
+        "X"
+      ],
+      "polygons": [],
+      "prove": [
+        {
+          "items": [
+            "XA",
+            "XB"
+          ],
+          "kind": "equal_length",
+          "quote": "XA = XB"
+        }
+      ],
+      "rays": [],
+      "requested": [],
+      "segments": [
+        "AB",
+        "XA",
+        "XB",
+        "XM"
+      ],
+      "triangles": []
+    }
+  },
+  "842dabb271de1e2dc4e42a442d82b8ec": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn the figure below, $\\angle A = \\angle ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087617.466814
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "arc_groups": [
+            [
+              "BAC",
+              "EDF"
+            ],
+            [
+              "ACB",
+              "DFE"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              12,
+              0
+            ],
+            "C": [
+              12,
+              9
+            ],
+            "D": [
+              15,
+              1
+            ],
+            "E": [
+              23,
+              1
+            ],
+            "F": [
+              23,
+              7
+            ]
+          },
+          "right_angles": [
+            "ABC",
+            "DEF"
+          ],
+          "segments": [
+            "AB",
+            "BC",
+            "AC",
+            "DE",
+            "EF",
+            "DF"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "AB": "12",
+            "BC": "9",
+            "DE": "8"
+          },
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "I'll add a figure using a clean 3-4-5 right-triangle setup (AB = 12, BC = 9, AC = 15 and DE = 8, EF = 6, DF = 10) so all given lengths are exact and \u2220B = \u2220E = 90\u00b0."
+    }
+  },
   "84dd6cd7b2e307168d6797ace7d66f5d": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -20527,6 +23465,58 @@
         "ABD",
         "CBD"
       ]
+    }
+  },
+  "853c8e7c2b5f41fa321414ad0cb83209": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTwo angles are supplementary. The measur",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087669.688294
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABD": "4x + 15\u00b0",
+            "DBC": "x"
+          },
+          "points": {
+            "A": [
+              -5,
+              0
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              5,
+              0
+            ],
+            "D": [
+              3.355,
+              2.178
+            ]
+          },
+          "rays": [
+            "BD"
+          ],
+          "segments": [
+            "AB",
+            "BC"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        }
+      },
+      "reply": "I've added a figure showing the classic supplementary-angle setup: a straight line with a ray from the vertex creating the two angles, labeled with the variable expressions from the problem."
     }
   },
   "85b4bfe69728f18bd01206a766d9f65f": {
@@ -22027,6 +25017,117 @@
       ]
     }
   },
+  "8ed93993a3a884e18dc4e577c0bd8b82": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn the right triangle below, the hypoten",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087574.575082
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              5,
+              0
+            ],
+            "C": [
+              0,
+              12
+            ]
+          },
+          "right_angles": [
+            "BAC"
+          ],
+          "segments": [
+            "AB",
+            "AC",
+            "BC"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "AB": "a = 5",
+            "AC": "b",
+            "BC": "c = 13"
+          },
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the right triangle figure added to the question, with the right angle marked at vertex A and all three sides labeled."
+    }
+  },
+  "8ef97fa9d59f6f1765d1b3831381d6c2": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\n**Given:** $\\angle QRT \\cong \\angle SRT$",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087544.8746712
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "arc_groups": [
+            [
+              "QRT",
+              "SRT"
+            ],
+            [
+              "RQT",
+              "RST"
+            ]
+          ],
+          "points": {
+            "Q": [
+              1,
+              3
+            ],
+            "R": [
+              4,
+              6
+            ],
+            "S": [
+              7,
+              3
+            ],
+            "T": [
+              4,
+              0
+            ]
+          },
+          "segments": [
+            "QR",
+            "QT",
+            "RT",
+            "SR",
+            "ST"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        }
+      },
+      "reply": "Here's a symmetric figure for the proof \u2014 RT is the shared side, with Q and S placed symmetrically so both pairs of given angle congruences are exactly satisfied."
+    }
+  },
   "8f19f25806a9023a8d49c716a6dbb64b": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -22843,6 +25944,64 @@
       ]
     }
   },
+  "914b31d5aebad049dbc39e3035d19249": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn right triangle $\\triangle ABC$ with t",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087795.810077
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              13,
+              0
+            ],
+            "C": [
+              4,
+              6
+            ],
+            "D": [
+              4,
+              0
+            ]
+          },
+          "right_angles": [
+            "ACB",
+            "CDA"
+          ],
+          "segments": [
+            "AB",
+            "AC",
+            "BC",
+            "CD"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "AD": "4",
+            "DB": "9"
+          },
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the problem, with the right angle at C, the altitude CD to the hypotenuse, and the two given segment lengths AD = 4 and DB = 9 labeled."
+    }
+  },
   "91568bad383183e8a652ef76009adf66": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -23082,6 +26241,84 @@
       ]
     }
   },
+  "92974e889d20349ac1f405c251b3d1ca": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn the diagram below, $\\overline{AB} \\pa",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087592.4621692
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "arc_groups": [
+            [
+              "ABM",
+              "DCM"
+            ],
+            [
+              "AMB",
+              "DMC"
+            ]
+          ],
+          "parallel_groups": [
+            [
+              "AB",
+              "DC"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              5
+            ],
+            "B": [
+              2,
+              5
+            ],
+            "C": [
+              8,
+              1
+            ],
+            "D": [
+              10,
+              1
+            ],
+            "M": [
+              5,
+              3
+            ]
+          },
+          "segments": [
+            "AB",
+            "BM",
+            "AM",
+            "DC",
+            "CM",
+            "DM"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "BM",
+              "MC"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the diagram for the question \u2014 it uses the classic \"bowtie\" layout where A, M, D are collinear and B, M, C are collinear, making the vertical angles and midpoint immediately visible."
+    }
+  },
   "92bcb7a1555ca9d0696520eb7de67cfe": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -23135,6 +26372,74 @@
         "ABC",
         "CDA"
       ]
+    }
+  },
+  "946315b293a645ae52f21b2caa64972d": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You draw exact geometry figures for a math teacher's problem. You don't draw pix || Problem:\nIn the figure below, $\\angle A = \\angle D$ and $\\angle B = \\angle E$. If $AB = 12$, $DE = 8$, and $BC = 9$,",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_redraw_intro@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087651.2678301
+    },
+    "response": {
+      "figure_spec": {
+        "arc_groups": [
+          [
+            "BAC",
+            "EDF"
+          ],
+          [
+            "ABC",
+            "DEF"
+          ]
+        ],
+        "points": {
+          "A": [
+            0,
+            0
+          ],
+          "B": [
+            12,
+            0
+          ],
+          "C": [
+            7.5,
+            7.794
+          ],
+          "D": [
+            15.0,
+            0
+          ],
+          "E": [
+            23.0,
+            0
+          ],
+          "F": [
+            20.0,
+            5.196
+          ]
+        },
+        "segments": [
+          "AB",
+          "BC",
+          "AC",
+          "DE",
+          "EF",
+          "DF"
+        ],
+        "shape": "construction",
+        "side_labels": {
+          "AB": "12",
+          "BC": "9",
+          "DE": "8"
+        },
+        "type": "geometry"
+      }
     }
   },
   "94c251bb380bfa0aad504610d33c318a": {
@@ -23294,6 +26599,66 @@
         "solution_steps": null
       },
       "reply": "Here's the figure for the problem \u2014 triangle ABC with DE drawn parallel to BC inside it, all angle measures placed correctly for x = 10."
+    }
+  },
+  "9674fe60655bd5740f837301394fb6e1": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn the figure below, $\\overrightarrow{OA",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087547.0288372
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "AOB": "2x + 5",
+            "BOC": "x + 8",
+            "COD": "3x \u2212 1"
+          },
+          "points": {
+            "A": [
+              -4,
+              0
+            ],
+            "B": [
+              -1.939,
+              3.498
+            ],
+            "C": [
+              0.488,
+              3.97
+            ],
+            "D": [
+              4,
+              0
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "rays": [
+            "OA",
+            "OD",
+            "OB",
+            "OC"
+          ],
+          "segments": [],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure added to the question \u2014 O is the shared endpoint, with OA and OD as opposite rays forming the straight line, and OB and OC fanning out between them with their given angle expressions labeled."
     }
   },
   "96cdd6b99b1081e8e2b4bcb41107d336": {
@@ -23622,6 +26987,80 @@
       ],
       "segments": [],
       "triangles": []
+    }
+  },
+  "97fe2fbae4b4b2fe6f47712c74fa0c86": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn the figure below, $AB = DE$, $BC = EF",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087585.174693
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              4,
+              0
+            ],
+            "C": [
+              1.5,
+              3
+            ],
+            "D": [
+              6,
+              0
+            ],
+            "E": [
+              10,
+              0
+            ],
+            "F": [
+              7.5,
+              3
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "AC",
+            "DE",
+            "EF",
+            "DF"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "AB",
+              "DE"
+            ],
+            [
+              "BC",
+              "EF"
+            ],
+            [
+              "AC",
+              "DF"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure with both triangles drawn side by side and tick marks showing the three pairs of congruent sides given in the problem."
     }
   },
   "98718a291debb3f63cd6f383a11a7de5": {
@@ -24284,6 +27723,131 @@
       ]
     }
   },
+  "9ab27b934b720756e03c6b096221c703": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\n**Given:** $\\overline{BC} \\cong \\overlin",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087635.656042
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "parallel_groups": [
+            [
+              "BC",
+              "DA"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              1,
+              3
+            ],
+            "C": [
+              7,
+              3
+            ],
+            "D": [
+              6,
+              0
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CD",
+            "DA",
+            "AC"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "BC",
+              "DA"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "solution_steps": [
+          {
+            "description": "We have quadrilateral $ABCD$ with diagonal $\\overline{AC}$ drawn, splitting it into $\\triangle ABC$ and $\\triangle CDA$.\n\nThe key insight: $\\overline{AC}$ is **shared** by both triangles, and since $\\overline{BC} \\parallel \\overline{AD}$, the diagonal $\\overline{AC}$ acts as a **transversal** \u2014 creating a pair of alternate interior angles we can use.\n\nWith one shared side, one given pair of congruent sides, and one pair of congruent angles (from parallel lines), we'll have exactly what we need for **SAS** congruence.",
+            "title": "Understand the Setup"
+          },
+          {
+            "description": "Draw diagonal $\\overline{AC}$, which is a side of **both** triangles.\n\nBy the **Reflexive Property of Congruence**, any segment is congruent to itself:\n$$\\overline{AC} \\cong \\overline{AC}$$\n\nThis gives us one pair of congruent sides shared between the two triangles.",
+            "title": "Mark the Diagonal AC"
+          },
+          {
+            "description": "Since $\\overline{BC} \\parallel \\overline{AD}$, the diagonal $\\overline{AC}$ is a transversal cutting those parallel lines.\n\nBy the **Alternate Interior Angles Theorem**, the angles on opposite sides of the transversal between the parallel lines are congruent:\n$$\\angle BCA \\cong \\angle DAC$$\n\nNotice carefully which angles these are:\n- $\\angle BCA$ is at vertex $C$, inside $\\triangle ABC$, between sides $\\overline{BC}$ and $\\overline{AC}$\n- $\\angle DAC$ is at vertex $A$, inside $\\triangle CDA$, between sides $\\overline{DA}$ and $\\overline{AC}$\n\nThe angle sits **between** the two sides we're using \u2014 exactly what SAS requires.",
+            "figure_spec": {
+              "arc_groups": [
+                [
+                  "BCA",
+                  "DAC"
+                ]
+              ],
+              "parallel_groups": [
+                [
+                  "BC",
+                  "DA"
+                ]
+              ],
+              "points": {
+                "A": [
+                  0,
+                  0
+                ],
+                "B": [
+                  1,
+                  3
+                ],
+                "C": [
+                  7,
+                  3
+                ],
+                "D": [
+                  6,
+                  0
+                ]
+              },
+              "segments": [
+                "AB",
+                "BC",
+                "CD",
+                "DA",
+                "AC"
+              ],
+              "shape": "construction",
+              "tick_groups": [
+                [
+                  "BC",
+                  "DA"
+                ]
+              ],
+              "type": "geometry"
+            },
+            "title": "Identify Alternate Interior Angles"
+          },
+          {
+            "description": "Collect the three facts and match them to the **SAS (Side-Angle-Side)** pattern \u2014 two sides and the **included** angle (the angle sandwiched between those two sides):\n\n| $\\triangle ABC$ | $\\triangle CDA$ | Reason |\n|---|---|---|\n| $\\overline{BC}$ | $\\overline{DA}$ | Given |\n| $\\angle BCA$ | $\\angle DAC$ | Alternate Interior Angles |\n| $\\overline{AC}$ | $\\overline{CA}$ | Reflexive Property |\n\nIn $\\triangle ABC$: the included angle $\\angle BCA$ sits between $\\overline{BC}$ and $\\overline{AC}$. \u2713\nIn $\\triangle CDA$: the included angle $\\angle DAC$ sits between $\\overline{DA}$ and $\\overline{CA}$. \u2713\n\nAll three SAS conditions are met, so:\n$$\\triangle ABC \\cong \\triangle CDA \\quad \\blacksquare$$",
+            "title": "Apply SAS Congruence"
+          }
+        ]
+      },
+      "reply": "Added the quadrilateral diagram (with diagonal AC, tick marks, and parallel arrows) to the question, and placed a matching diagram on Step 3 with the alternate interior angle arcs highlighted."
+    }
+  },
   "9b6b50e9a61d52ec36a6990ccbaf3ee3": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -24455,6 +28019,83 @@
       "triangles": [
         "PQR"
       ]
+    }
+  },
+  "9c403d680fa07feff29f2a44f61c7f94": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTriangles $\\triangle ABC \\sim \\triangle ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087843.936647
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "arc_groups": [
+            [
+              "BAC",
+              "EDF"
+            ],
+            [
+              "ABC",
+              "DEF"
+            ],
+            [
+              "BCA",
+              "EFD"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              4,
+              0
+            ],
+            "C": [
+              0.625,
+              4.961
+            ],
+            "D": [
+              6.5,
+              0
+            ],
+            "E": [
+              16.5,
+              0
+            ],
+            "F": [
+              8.063,
+              12.403
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "AC",
+            "DE",
+            "EF",
+            "DF"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "AB": "4",
+            "AC": "5",
+            "BC": "6",
+            "DE": "10"
+          },
+          "type": "geometry"
+        }
+      },
+      "reply": "Here's a figure showing both triangles with the given side lengths labeled. The corresponding angles are marked with matching arcs to reinforce the similarity relationship."
     }
   },
   "9e2ccfd0b034ab57fb2010c84aeb78d3": {
@@ -26982,6 +30623,85 @@
       ]
     }
   },
+  "abea37a4f9d94c710725681eb6c8ecd5": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTwo triangles $\\triangle JKL$ and $\\tria",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087827.439361
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "J": [
+              0,
+              0
+            ],
+            "K": [
+              4.25,
+              0
+            ],
+            "L": [
+              1.735,
+              6.264
+            ],
+            "M": [
+              5.5,
+              0
+            ],
+            "N": [
+              9.75,
+              0
+            ],
+            "P": [
+              7.235,
+              6.264
+            ]
+          },
+          "segments": [
+            "JK",
+            "KL",
+            "JL",
+            "MN",
+            "NP",
+            "MP"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "JK": "2x+3",
+            "JL": "3x+5",
+            "KL": "4x-1",
+            "MN": "17",
+            "MP": "26",
+            "NP": "27"
+          },
+          "tick_groups": [
+            [
+              "JK",
+              "MN"
+            ],
+            [
+              "JL",
+              "MP"
+            ],
+            [
+              "KL",
+              "NP"
+            ]
+          ],
+          "type": "geometry"
+        }
+      },
+      "reply": "Here's a figure showing both congruent triangles side by side, with the expression labels on \u25b3JKL and numeric labels on \u25b3MNP, plus tick marks to show the three pairs of corresponding sides."
+    }
+  },
   "ac31d7e9bf3f0b12fe1174c4782fb007": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -27364,6 +31084,80 @@
         "shape": "construction",
         "type": "geometry"
       }
+    }
+  },
+  "acf789ee9a519420aafd67a87143d282": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn $\\triangle XYZ$, $M$ is the midpoint ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087734.019316
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "parallel_groups": [
+            [
+              "MN",
+              "YZ"
+            ]
+          ],
+          "points": {
+            "M": [
+              2,
+              3
+            ],
+            "N": [
+              6,
+              3
+            ],
+            "X": [
+              4,
+              6
+            ],
+            "Y": [
+              0,
+              0
+            ],
+            "Z": [
+              8,
+              0
+            ]
+          },
+          "segments": [
+            "XY",
+            "YZ",
+            "XZ",
+            "MN"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "MN": "3k-2",
+            "YZ": "8k-12"
+          },
+          "tick_groups": [
+            [
+              "XM",
+              "MY"
+            ],
+            [
+              "XN",
+              "NZ"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure added to the question \u2014 it shows \u25b3XYZ with midsegment MN, tick marks on the two pairs of half-sides, and the parallel relationship between MN and YZ."
     }
   },
   "ad5263f4baa8abb8baa279b91208350d": {
@@ -28314,6 +32108,171 @@
       "triangles": []
     }
   },
+  "b3017c5de1b4a2fa909b79466dbf8488": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn $\\triangle ABC$ and $\\triangle DEF$, ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087848.6704798
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABC": "79\u00b0",
+            "BAC": "52\u00b0",
+            "DEF": "79\u00b0",
+            "EDF": "52\u00b0"
+          },
+          "arc_groups": [
+            [
+              "BAC",
+              "EDF"
+            ],
+            [
+              "ABC",
+              "DEF"
+            ]
+          ],
+          "points": {
+            "A": [
+              1.0,
+              1.0
+            ],
+            "B": [
+              5.0,
+              1.0
+            ],
+            "C": [
+              4.203,
+              5.1
+            ],
+            "D": [
+              7.0,
+              1.0
+            ],
+            "E": [
+              11.0,
+              1.0
+            ],
+            "F": [
+              10.203,
+              5.1
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CA",
+            "DE",
+            "EF",
+            "FD"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        }
+      },
+      "reply": "Here's a figure showing both triangles side by side, with the given angle measures labelled and the two pairs of congruent angles marked with matching arcs."
+    }
+  },
+  "b340c4bc08d2753cdfe8e7d7cdac148d": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nLines $a \\parallel b$ are cut by two tra",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087754.729001
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ACB": "(2x + 18)\u00b0",
+            "CAB": "(4x + 9)\u00b0",
+            "CBA": "(6x \u2212 11)\u00b0"
+          },
+          "lines": [
+            {
+              "name": "a",
+              "through": [
+                "A",
+                "_p2"
+              ]
+            },
+            {
+              "name": "b",
+              "through": [
+                "B",
+                "_p1"
+              ]
+            },
+            {
+              "through": [
+                "A",
+                "C"
+              ]
+            },
+            {
+              "through": [
+                "B",
+                "C"
+              ]
+            }
+          ],
+          "parallel_groups": [
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "points": {
+            "A": [
+              1,
+              6
+            ],
+            "B": [
+              9,
+              0
+            ],
+            "C": [
+              4,
+              3
+            ],
+            "_p1": [
+              7,
+              0
+            ],
+            "_p2": [
+              -1,
+              6
+            ]
+          },
+          "segments": [
+            "AC",
+            "CB",
+            "AB"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure added to the question \u2014 it shows the two horizontal parallel lines a and b, the triangle with vertex A on line a, vertex B on line b, and apex C between them, with the two transversals drawn as full lines and the angle expressions labelled at each vertex."
+    }
+  },
   "b392765d01cb4446ac6345e6d49f7a1e": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -28549,6 +32508,84 @@
       ],
       "segments": [],
       "triangles": []
+    }
+  },
+  "b47fca4449e2bafbcfad9cc8e02b64d8": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nGiven that $\\triangle FGH \\cong \\triangl",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087821.994266
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "F": [
+              1,
+              1
+            ],
+            "G": [
+              4,
+              1
+            ],
+            "H": [
+              2.5,
+              3
+            ],
+            "P": [
+              6,
+              1
+            ],
+            "Q": [
+              9,
+              1
+            ],
+            "R": [
+              7.5,
+              3
+            ]
+          },
+          "segments": [
+            "FG",
+            "GH",
+            "FH",
+            "PQ",
+            "QR",
+            "PR"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "FG": "3x-1",
+            "PQ": "2x+5"
+          },
+          "tick_groups": [
+            [
+              "FG",
+              "PQ"
+            ],
+            [
+              "GH",
+              "QR"
+            ],
+            [
+              "FH",
+              "PR"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure showing both congruent triangles side by side, with the given expressions labelled on the corresponding sides FG and PQ, and tick marks on all three pairs of corresponding sides."
     }
   },
   "b4f515d903732cf175205bb0aabef00b": {
@@ -28827,6 +32864,64 @@
       ]
     }
   },
+  "b5d265ea84ea1ccc8774fd8e63cd24ba": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn right triangle $PQR$ with the right a",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087761.855111
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "P": [
+              0,
+              0
+            ],
+            "Q": [
+              4,
+              6
+            ],
+            "R": [
+              13,
+              0
+            ],
+            "S": [
+              4,
+              0
+            ]
+          },
+          "right_angles": [
+            "PQR",
+            "QSR"
+          ],
+          "segments": [
+            "PQ",
+            "QR",
+            "PR",
+            "QS"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "PS": "4",
+            "SR": "9"
+          },
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question, with the right angle at Q marked, the altitude QS perpendicular to PR, and the two given segment lengths labeled."
+    }
+  },
   "b60c7cce6b1c592eaf5be55b98b558d2": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -28980,6 +33075,68 @@
       ],
       "segments": [],
       "triangles": []
+    }
+  },
+  "b65c75cb1bc32ce0748b9e2c012a1191": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn isosceles $\\triangle ABC$, $AB = AC$.",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087764.629751
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABC": "(5x \u2212 3)\u00b0",
+            "ACB": "(5x \u2212 3)\u00b0",
+            "BAC": "(4x + 6)\u00b0"
+          },
+          "arc_groups": [
+            [
+              "ABC",
+              "ACB"
+            ]
+          ],
+          "points": {
+            "A": [
+              3,
+              5.5
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              6,
+              0
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "AC"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "AB",
+              "AC"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure for the isosceles triangle with all given angle expressions labeled and the equal sides marked."
     }
   },
   "b6d0b526a76229b6e22faa412b0edff6": {
@@ -29344,6 +33501,70 @@
       ]
     }
   },
+  "b8d3439555e24ab81540b1906f43335e": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You draw exact geometry figures for a math teacher's problem. You don't draw pix || Problem:\n**Given:** $\\overline{BE}$ bisects $\\overline{AC}$ at point $M$, $\\overline{AB} \\perp \\overline{BE}$, $\\ove",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_redraw_intro@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087609.515998
+    },
+    "response": {
+      "figure_spec": {
+        "points": {
+          "A": [
+            0,
+            4
+          ],
+          "B": [
+            0,
+            0
+          ],
+          "C": [
+            6,
+            -4
+          ],
+          "E": [
+            6,
+            0
+          ],
+          "M": [
+            3,
+            0
+          ]
+        },
+        "right_angles": [
+          "ABM",
+          "CEM"
+        ],
+        "segments": [
+          "AB",
+          "BE",
+          "EC",
+          "AM",
+          "BM",
+          "MC",
+          "ME"
+        ],
+        "shape": "construction",
+        "tick_groups": [
+          [
+            "AB",
+            "EC"
+          ],
+          [
+            "AM",
+            "MC"
+          ]
+        ],
+        "type": "geometry"
+      }
+    }
+  },
   "b92aa5b784d72ddd33504ebc367a0c77": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -29690,6 +33911,92 @@
         "solution_steps": null
       },
       "reply": "Here's the diagram for the question \u2014 it shows isosceles triangle ABC with D as the midpoint of BC and segment AD drawn, with the given congruences marked."
+    }
+  },
+  "bab90f3a3dca2a1fc939f9221a0be2c0": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTwo parallel lines are cut by a transver",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087690.46684
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "BEF": "(4x - 15)\u00b0",
+            "EFD": "(2x + 9)\u00b0"
+          },
+          "lines": [
+            {
+              "name": "p",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "name": "q",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "name": "t",
+              "through": [
+                "E",
+                "F"
+              ]
+            }
+          ],
+          "parallel_groups": [
+            [
+              "p",
+              "q"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              0
+            ],
+            "B": [
+              8,
+              0
+            ],
+            "C": [
+              1,
+              4
+            ],
+            "D": [
+              9,
+              4
+            ],
+            "E": [
+              3,
+              0
+            ],
+            "F": [
+              5,
+              4
+            ]
+          },
+          "segments": [],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a diagram showing the two parallel lines cut by the transversal, with the co-interior angles labeled on the same side between the lines."
     }
   },
   "bb6a8abbdfb677026ebd0dd008c681bd": {
@@ -30882,6 +35189,61 @@
       "reply": "Here are both triangles drawn side by side with the given side lengths labeled and the similar-triangle correspondence clear."
     }
   },
+  "c143c749660932f60dae80c6fbc6c256": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn isosceles $\\triangle PQR$, $\\overline",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087813.84061
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "PQR": "(5y - 8)\u00b0",
+            "QRP": "(3y + 14)\u00b0"
+          },
+          "points": {
+            "P": [
+              3.0,
+              3.217
+            ],
+            "Q": [
+              0.0,
+              0.0
+            ],
+            "R": [
+              6.0,
+              0.0
+            ]
+          },
+          "segments": [
+            "PQ",
+            "QR",
+            "PR"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "PQ",
+              "PR"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the isosceles triangle figure with the given angle expressions labeled at the base angles and tick marks on the equal sides PQ and PR."
+    }
+  },
   "c15eb7a77af67d3dbbf2e62a705e25c5": {
     "meta": {
       "mode": "bank_chat",
@@ -31555,6 +35917,101 @@
       ]
     }
   },
+  "c4ab9cdf3b18c086aa34ca8349c51a8f": {
+    "meta": {
+      "mode": "bank_chat_facts_b",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are auditing a geometry problem before a diagram is drawn for it. Go through || Problem:\nGiven: $\\overleftrightarrow{PQ}$ is the perpendicular bisector of $\\overline{AB}$, meeting $\\overline{AB}$ ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_facts_system_b@v1",
+        "figure_facts_vocab@v1"
+      ],
+      "recorded_at": 1797087786.881633
+    },
+    "response": {
+      "find": [],
+      "givens": [
+        {
+          "expr": "PQ is the perpendicular bisector of AB",
+          "items": [
+            "PQ",
+            "AB"
+          ],
+          "kind": "other",
+          "quote": "\u2194PQ is the perpendicular bisector of AB"
+        },
+        {
+          "items": [
+            "PQ",
+            "AB"
+          ],
+          "kind": "perpendicular",
+          "point": "M",
+          "quote": "\u2194PQ is the perpendicular bisector of AB, meeting AB at point M"
+        },
+        {
+          "items": [
+            "PQ",
+            "AB"
+          ],
+          "kind": "bisects_segment",
+          "point": "M",
+          "quote": "\u2194PQ is the perpendicular bisector of AB, meeting AB at point M"
+        },
+        {
+          "items": [
+            "PQ"
+          ],
+          "kind": "on_line",
+          "point": "M",
+          "quote": "\u2194PQ is the perpendicular bisector of AB, meeting AB at point M"
+        },
+        {
+          "items": [
+            "PQ"
+          ],
+          "kind": "on_line",
+          "point": "X",
+          "quote": "Point X lies on \u2194PQ"
+        }
+      ],
+      "named_lines": [
+        "PQ"
+      ],
+      "points": [
+        "P",
+        "Q",
+        "A",
+        "B",
+        "M",
+        "X"
+      ],
+      "prove": [
+        {
+          "items": [
+            "XA",
+            "XB"
+          ],
+          "kind": "equal_length",
+          "quote": "XA = XB"
+        }
+      ],
+      "requested": [],
+      "segments": [
+        "AB",
+        "XA",
+        "XB",
+        "XM",
+        "MA",
+        "MB"
+      ],
+      "triangles": [
+        "XMA",
+        "XMB"
+      ]
+    }
+  },
   "c4b86450699c70b2e845245b34940f5b": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -31790,6 +36247,64 @@
           "kind": "line"
         }
       ]
+    }
+  },
+  "c73cfc11ae9a3f07b709d41acb467ef1": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nWrite a complete two-column proof.\n\n**Gi",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087557.458831
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "AOC": "1",
+            "BOD": "3"
+          },
+          "points": {
+            "A": [
+              1,
+              7
+            ],
+            "B": [
+              9,
+              1
+            ],
+            "C": [
+              9,
+              7
+            ],
+            "D": [
+              1,
+              1
+            ],
+            "O": [
+              5,
+              4
+            ]
+          },
+          "segments": [
+            "AO",
+            "OB",
+            "CO",
+            "OD"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a diagram showing the two intersecting lines with angles \u22201 and \u22203 marked as vertical angles at the intersection point O."
     }
   },
   "c78b9d3367ff5d1950bc7c816ba32c40": {
@@ -32188,6 +36703,106 @@
       ],
       "segments": [],
       "triangles": []
+    }
+  },
+  "c9a4ccb704584dd73ff1c32ea4536638": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTwo parallel lines are cut by a transver",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087704.381485
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "BEF": "(3x + 12)\u00b0",
+            "EFD": "(5x \u2212 8)\u00b0"
+          },
+          "arc_groups": [
+            [
+              "BEF",
+              "EFD"
+            ]
+          ],
+          "lines": [
+            {
+              "name": "p",
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "name": "q",
+              "through": [
+                "C",
+                "D"
+              ]
+            },
+            {
+              "name": "t",
+              "through": [
+                "_t1",
+                "_t2"
+              ]
+            }
+          ],
+          "parallel_groups": [
+            [
+              "p",
+              "q"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              4
+            ],
+            "B": [
+              8,
+              4
+            ],
+            "C": [
+              0,
+              0
+            ],
+            "D": [
+              8,
+              0
+            ],
+            "E": [
+              2,
+              4
+            ],
+            "F": [
+              6,
+              0
+            ],
+            "_t1": [
+              0,
+              6
+            ],
+            "_t2": [
+              8,
+              -2
+            ]
+          },
+          "segments": [],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the diagram added to the question \u2014 two parallel lines p and q cut by transversal t, with the two corresponding angles labeled at each intersection point."
     }
   },
   "c9a79f277eeb2ee3a68566dc217463bf": {
@@ -33001,6 +37616,78 @@
           "kind": "angle"
         }
       ]
+    }
+  },
+  "cc3d39ed9ebb110f5cb4afa11b15af2a": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn the diagram below, $\\overline{WX} \\co",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087633.258253
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "arc_groups": [
+            [
+              "XWV",
+              "ZYV"
+            ],
+            [
+              "WXV",
+              "YZV"
+            ]
+          ],
+          "points": {
+            "V": [
+              5,
+              3
+            ],
+            "W": [
+              1,
+              6
+            ],
+            "X": [
+              9,
+              6
+            ],
+            "Y": [
+              9,
+              0
+            ],
+            "Z": [
+              1,
+              0
+            ]
+          },
+          "segments": [
+            "WX",
+            "WV",
+            "XV",
+            "YZ",
+            "YV",
+            "ZV"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "WX",
+              "YZ"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure for the question showing both triangles sharing vertex V, with all three given congruences marked."
     }
   },
   "cc7356c06bcd63e22c9e989901e86f1d": {
@@ -33870,6 +38557,81 @@
       ]
     }
   },
+  "cf9538351c45a0b1d5bb05b177da8f68": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nGiven: $\\overleftrightarrow{AB} \\paralle",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087803.4192069
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "parallel_groups": [
+            [
+              "GB",
+              "HD"
+            ]
+          ],
+          "points": {
+            "A": [
+              0,
+              4
+            ],
+            "B": [
+              8,
+              4
+            ],
+            "C": [
+              0,
+              0
+            ],
+            "D": [
+              8,
+              0
+            ],
+            "E": [
+              1,
+              8
+            ],
+            "F": [
+              7,
+              -4
+            ],
+            "G": [
+              3,
+              4
+            ],
+            "H": [
+              5,
+              0
+            ]
+          },
+          "segments": [
+            "AG",
+            "GB",
+            "CH",
+            "HD",
+            "EG",
+            "GH",
+            "HF"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure added to the question \u2014 it shows lines AB and CD with the transversal EF, labeling all named points and marking the parallel relationship."
+    }
+  },
   "cfd8528127fea9a678276e459f5d0ff1": {
     "meta": {
       "mode": "bank_chat",
@@ -34519,6 +39281,63 @@
       ]
     }
   },
+  "d3a70cce36ab0c9f1123406de34a86d8": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn $\\triangle PQR$, the interior angles ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087745.7217112
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "PQR": "(2x-5)\u00b0",
+            "QPR": "(3x+10)\u00b0"
+          },
+          "points": {
+            "P": [
+              0,
+              3.325
+            ],
+            "Q": [
+              6,
+              0
+            ],
+            "R": [
+              0,
+              0
+            ],
+            "_e": [
+              0,
+              5.5
+            ]
+          },
+          "right_angles": [
+            "QRP"
+          ],
+          "segments": [
+            "PR",
+            "RQ",
+            "PQ",
+            "P_e"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure for the question showing \u25b3PQR with the right angle at R, the two labeled interior angles, and the extension of R\u0304P beyond P to indicate the exterior angle."
+    }
+  },
   "d3f6358f12055fd9d73983398e37b77d": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -35047,6 +39866,73 @@
       ]
     }
   },
+  "d67d89b1c63099f3735f73ec935a468e": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You draw exact geometry figures for a math teacher's problem. You don't draw pix || Problem:\nIn $\\triangle ABC$ and $\\triangle DEF$, $\\angle A \\cong \\angle D$ and $\\angle B \\cong \\angle E$. Given that",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "figure_redraw_intro@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087858.452645
+    },
+    "response": {
+      "figure_spec": {
+        "angle_labels": {
+          "ABC": "79\u00b0",
+          "BAC": "52\u00b0"
+        },
+        "arc_groups": [
+          [
+            "BAC",
+            "EDF"
+          ],
+          [
+            "ABC",
+            "DEF"
+          ]
+        ],
+        "points": {
+          "A": [
+            1.0,
+            1.0
+          ],
+          "B": [
+            5.0,
+            1.0
+          ],
+          "C": [
+            4.203,
+            5.1
+          ],
+          "D": [
+            7.0,
+            1.0
+          ],
+          "E": [
+            11.0,
+            1.0
+          ],
+          "F": [
+            10.203,
+            5.1
+          ]
+        },
+        "segments": [
+          "AB",
+          "BC",
+          "CA",
+          "DE",
+          "EF",
+          "FD"
+        ],
+        "shape": "construction",
+        "type": "geometry"
+      }
+    }
+  },
   "d7a236f30a598c14f352456f668ffd41": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -35342,6 +40228,105 @@
       "reply": "Here's a triangle figure with the three angle expressions labeled. Since one angle works out to exactly 90\u00b0, I've placed the triangle as a right triangle with the right angle at A."
     }
   },
+  "dac2bbd33e9e80bacc83f0274552dd6d": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nLines $m \\parallel n$ are cut by transve",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087625.1595361
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "APB": "\u03b8",
+            "_m2AB": "74\u00b0",
+            "_m2AP": "37\u00b0"
+          },
+          "lines": [
+            {
+              "name": "m",
+              "through": [
+                "_m1",
+                "_m2"
+              ]
+            },
+            {
+              "name": "n",
+              "through": [
+                "_n1",
+                "_n2"
+              ]
+            },
+            {
+              "name": "t",
+              "through": [
+                "_t1",
+                "B"
+              ]
+            }
+          ],
+          "parallel_groups": [
+            [
+              "m",
+              "n"
+            ]
+          ],
+          "points": {
+            "A": [
+              2,
+              4
+            ],
+            "B": [
+              3.146,
+              0
+            ],
+            "P": [
+              7.309,
+              0
+            ],
+            "_m1": [
+              0,
+              4
+            ],
+            "_m2": [
+              5.5,
+              4
+            ],
+            "_n1": [
+              0,
+              0
+            ],
+            "_n2": [
+              9.5,
+              0
+            ],
+            "_t1": [
+              1.724,
+              4.961
+            ]
+          },
+          "segments": [
+            "AB",
+            "AP",
+            "BP"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the diagram added to the question, showing lines m and n, transversal t, and the angle bisector from A to P with the key angles labelled."
+    }
+  },
   "db6314311d75d9b3f314ae43d3c095be": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -35555,6 +40540,71 @@
       ]
     }
   },
+  "dc577bd281c82a863a780d022d8fc655": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn the figure below, $\\overline{DE} \\par",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087613.785727
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABC": "6x \u2212 12",
+            "ADE": "4x + 8",
+            "DAE": "38\u00b0"
+          },
+          "parallel_groups": [
+            [
+              "DE",
+              "BC"
+            ]
+          ],
+          "points": {
+            "A": [
+              6.504,
+              7.223
+            ],
+            "B": [
+              0.0,
+              0.0
+            ],
+            "C": [
+              6.0,
+              0.0
+            ],
+            "D": [
+              2.602,
+              2.889
+            ],
+            "E": [
+              6.202,
+              2.889
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CA",
+            "DE"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the question, with the parallel segment DE inside triangle ABC, the given angle expressions labeled, and the parallel mark on DE and BC."
+    }
+  },
   "dc7aa69db0848e7352a5883bd144266d": {
     "meta": {
       "mode": "bank_chat_facts_a",
@@ -35622,6 +40672,67 @@
         "ABC",
         "CDA"
       ]
+    }
+  },
+  "dcc3a4d2abf4c7c4ad90dc55050295cb": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nGiven: $\\overline{BD}$ bisects $\\angle A",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087778.8089118
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "arc_groups": [
+            [
+              "ABD",
+              "CBD"
+            ]
+          ],
+          "points": {
+            "A": [
+              -2.463,
+              2.933
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              2.463,
+              2.933
+            ],
+            "D": [
+              0,
+              5
+            ]
+          },
+          "right_angles": [
+            "DAB",
+            "DCB"
+          ],
+          "segments": [
+            "AB",
+            "BD",
+            "DA",
+            "BC",
+            "DC"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the diagram for the question, showing B at the vertex, the bisector BD, the two right angles at A and C, and the shared hypotenuse BD."
     }
   },
   "dce39f5937d732408d8d4ceb38ac111d": {
@@ -36184,6 +41295,82 @@
       "triangles": [
         "PQR"
       ]
+    }
+  },
+  "e0f9ddfdf9bd4a4a01190b7720fc8e6c": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn the figure below, $AB = DE$, $\\angle ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087608.314382
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "arc_groups": [
+            [
+              "ABC",
+              "DEF"
+            ]
+          ],
+          "points": {
+            "A": [
+              1.928,
+              2.298
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              4,
+              0
+            ],
+            "D": [
+              7.928,
+              2.298
+            ],
+            "E": [
+              6,
+              0
+            ],
+            "F": [
+              10,
+              0
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CA",
+            "DE",
+            "EF",
+            "FD"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "AB",
+              "DE"
+            ],
+            [
+              "BC",
+              "EF"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure added to the question \u2014 two triangles with the given tick marks and angle arcs showing the SAS correspondence."
     }
   },
   "e22d96d8d700cb17c40a279395e1eb34": {
@@ -37603,6 +42790,74 @@
       }
     }
   },
+  "eab7810e66cf1f64eff28cd60526d2d0": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn circle $O$, inscribed angle $\\angle B",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087660.648795
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "BAC": "38\u00b0"
+          },
+          "arcs": [
+            {
+              "center": "O",
+              "endpoints": [
+                "B",
+                "C"
+              ]
+            }
+          ],
+          "circles": [
+            {
+              "center": "O",
+              "through": "A"
+            }
+          ],
+          "points": {
+            "A": [
+              0,
+              -3
+            ],
+            "B": [
+              -1.847,
+              2.364
+            ],
+            "C": [
+              1.847,
+              2.364
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "segments": [
+            "AB",
+            "AC",
+            "OB",
+            "OC"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a figure for the question showing the circle with center O, the inscribed angle \u2220BAC = 38\u00b0 (given), and the central angle \u2220BOC with radii OB and OC drawn in."
+    }
+  },
   "eb0136c89c47234df25c2673a058d858": {
     "meta": {
       "mode": "bank_chat_facts_b",
@@ -37799,6 +43054,73 @@
         }
       ],
       "triangles": []
+    }
+  },
+  "eb850d8865b20e12ea47d9da5330f462": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTwo lines intersect forming two pairs of",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087666.019616
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "COB": "3x + 20",
+            "DOA": "5x - 8"
+          },
+          "lines": [
+            {
+              "through": [
+                "A",
+                "B"
+              ]
+            },
+            {
+              "through": [
+                "C",
+                "D"
+              ]
+            }
+          ],
+          "points": {
+            "A": [
+              -4,
+              0
+            ],
+            "B": [
+              4,
+              0
+            ],
+            "C": [
+              1.878,
+              3.532
+            ],
+            "D": [
+              -1.878,
+              -3.532
+            ],
+            "O": [
+              0,
+              0
+            ]
+          },
+          "segments": [],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure added to the question \u2014 two intersecting lines with the two given angle expressions labeled on a pair of vertical angles."
     }
   },
   "eba223f280d6fa6462c142aa408cff12": {
@@ -38901,6 +44223,61 @@
       ]
     }
   },
+  "f03a71eb1bb212ab0f89bdde0d4c1119": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nAn exterior angle of a triangle measures",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087723.459595
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "ABC": "(4x - 7)\u00b0",
+            "ACD": "(8x + 5)\u00b0",
+            "BAC": "(3x + 12)\u00b0"
+          },
+          "points": {
+            "A": [
+              2,
+              4
+            ],
+            "B": [
+              0,
+              0
+            ],
+            "C": [
+              7,
+              0
+            ],
+            "D": [
+              10,
+              0
+            ]
+          },
+          "segments": [
+            "AB",
+            "BC",
+            "CA",
+            "CD"
+          ],
+          "shape": "construction",
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's a diagram showing the triangle with the exterior angle at C (formed by extending side BC to point D) and the two remote interior angles at A and B labeled with their algebraic expressions."
+    }
+  },
   "f115ecbbf94cdff8996d51f0993b3578": {
     "meta": {
       "mode": "bank_chat",
@@ -39357,6 +44734,58 @@
       "triangles": [
         "ABC"
       ]
+    }
+  },
+  "f3ca1eb8fd86f8c9a3b0a1219e55a8f1": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nIn right triangle $ABC$ with the right a",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087829.379787
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "points": {
+            "A": [
+              0,
+              1.8
+            ],
+            "B": [
+              8,
+              0
+            ],
+            "C": [
+              0,
+              0
+            ]
+          },
+          "right_angles": [
+            "ACB"
+          ],
+          "segments": [
+            "CA",
+            "CB",
+            "AB"
+          ],
+          "shape": "construction",
+          "side_labels": {
+            "CA": "9",
+            "CB": "40"
+          },
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's the figure for the right triangle \u2014 right angle marked at C, with both given leg lengths labeled."
     }
   },
   "f3fd3efcba564d28947d942cf5c95820": {
@@ -41027,6 +46456,68 @@
       "triangles": [
         "ABC"
       ]
+    }
+  },
+  "fe3dbcee07d072d6af2133cad9ee6539": {
+    "meta": {
+      "mode": "bank_chat",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Course: Geometry Honors/Trig\nTopic: Geometry Honors/Trig\n\nCurrent question:\nTriangle $RST$ is isosceles with $RS = R",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "bank_chat_system@v1",
+        "bank_chat_construction_figures@v1",
+        "construction_figure_rules@v1"
+      ],
+      "recorded_at": 1797087811.836582
+    },
+    "response": {
+      "proposal": {
+        "figure_spec": {
+          "angle_labels": {
+            "RST": "(5x\u221212)\u00b0",
+            "SRT": "(3x+6)\u00b0",
+            "STR": "(5x\u221212)\u00b0"
+          },
+          "arc_groups": [
+            [
+              "RST",
+              "STR"
+            ]
+          ],
+          "points": {
+            "R": [
+              4,
+              6
+            ],
+            "S": [
+              0,
+              0
+            ],
+            "T": [
+              8,
+              0
+            ]
+          },
+          "segments": [
+            "RS",
+            "RT",
+            "ST"
+          ],
+          "shape": "construction",
+          "tick_groups": [
+            [
+              "RS",
+              "RT"
+            ]
+          ],
+          "type": "geometry"
+        },
+        "final_answer": null,
+        "question": null,
+        "solution_steps": null
+      },
+      "reply": "Here's an isosceles triangle figure for the question, with tick marks on the equal sides and angle labels placed at each vertex."
     }
   },
   "febd4e4b2260eda6d0eb5384548482fc": {
