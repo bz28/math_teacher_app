@@ -40,6 +40,19 @@ describe("ExtractionConfirmScreen", () => {
 
     expect(await waitForText("Submitted!")).toBeTruthy();
     expect(screen.queryByText("Did we read this right?")).toBeNull();
+    expect(screen.getByText(/already graded this work/)).toBeTruthy();
+  });
+
+  it("tells the student why when a confirm with edits hits a closed reading", async () => {
+    mockedApi.getSubmission
+      .mockResolvedValueOnce(SUBMISSION as never)
+      .mockResolvedValue({ ...SUBMISSION, reading_closed: true } as never);
+    mockedApi.confirmExtraction.mockRejectedValue(new Error("Your teacher has already graded this work"));
+    render(<ExtractionConfirmScreen assignmentId="a" onDone={jest.fn()} onIntegrityCheck={jest.fn()} />);
+    await waitForText("Did we read this right?");
+    fireEvent.press(await waitForText("Looks right"));
+
+    expect(await waitForText(/already graded this work/)).toBeTruthy();
   });
 
   it("renders the confirm UI from the real {steps, final_answers, confidence} shape", async () => {

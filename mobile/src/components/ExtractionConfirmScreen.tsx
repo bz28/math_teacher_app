@@ -230,7 +230,9 @@ export function ExtractionConfirmScreen({ assignmentId, onDone, onIntegrityCheck
         <Text style={styles.bodyText}>
           {state.extraction_flagged_at
             ? "Your teacher will grade this by hand."
-            : "You're all set — check back for your grade."}
+            : state.reading_closed && !state.extraction_confirmed_at
+              ? "Your teacher has already graded this work, so the reading can't be changed now. Talk to your teacher if something looks wrong."
+              : "You're all set — check back for your grade."}
         </Text>
         <Button label="Done" onPress={onDone} />
         {state.extraction_flagged_at && state.can_retake && onRetake ? (

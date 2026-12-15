@@ -514,8 +514,13 @@ export function SubmissionExtractionConfirmView({
           return;
         }
         conflictShownRef.current = true;
+        // The server says why when it can (e.g. the teacher already had
+        // the AI grade it, which closes the reading for good).
+        const detail = typeof e.body?.detail === "string" ? e.body.detail : null;
         setError(
-          "This submission already moved on, so your edits weren't applied — your teacher will see what we originally read. Tap Confirm to continue.",
+          detail
+            ? `${detail} Your edits weren't applied. Tap Confirm to continue.`
+            : "This submission already moved on, so your edits weren't applied — your teacher will see what we originally read. Tap Confirm to continue.",
         );
         setSubmitting(false);
         return;

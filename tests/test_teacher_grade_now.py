@@ -576,14 +576,14 @@ async def test_unconfirmed_work_past_the_window_can_be_ai_graded(
     assert _graded_ids(grader).count(sid) == 1
     assert (await _job(sid)).status == STATUS_DONE  # type: ignore[union-attr]
 
-    # The student confirming afterwards doesn't grade it a second time:
-    # their confirm re-enqueues, which leaves a `done` job alone.
-    async with get_session_factory()() as s:
-        assignment = (await s.execute(
-            select(Assignment).where(Assignment.id == world["assignment_id"])
-        )).scalar_one()
-        assert not await enqueue_submission(s, sid, assignment)
-        await s.commit()
+    # The student confirming afterwards is refused (the reading is
+    # closed), so nothing re-enqueues and it isn't graded a second time.
+    token = await _student_token(sid)
+    confirm = await client.post(
+        f"/v1/school/student/submissions/{sid}/confirm-extraction",
+        headers=_auth(token),
+    )
+    assert confirm.status_code == 409, confirm.text
     assert (await _job(sid)).status == STATUS_DONE  # type: ignore[union-attr]
 
 
@@ -648,6 +648,40 @@ async def test_a_reading_the_ai_already_graded_is_closed_to_the_student(
     )
     assert r.status_code == 200, r.text
     assert r.json()["reading_closed"] is True
+
+
+async def test_another_students_ai_grade_does_not_close_this_reading(
+    client: AsyncClient,
+) -> None:
+    """The closed-reading guard is per submission: a classmate's AI grade
+    or running job must not lock this student out of confirming."""
+    world = await _ungraded_world(n_submissions=2, **_ABANDONED)
+    graded_sid, open_sid = world["submission_ids"]
+    async with get_session_factory()() as s:
+        s.add(SubmissionGrade(
+            submission_id=graded_sid, ai_score=90.0, final_score=90.0,
+            ai_breakdown={"grades": [{"problem_position": 1}]}, breakdown=[],
+        ))
+        s.add(GradingJob(
+            submission_id=graded_sid, assignment_id=world["assignment_id"],
+            status=STATUS_RUNNING, started_at=datetime.now(UTC),
+        ))
+        await s.commit()
+    token = await _student_token(open_sid)
+    r = await client.get(
+        f"/v1/school/student/homework/{world['assignment_id']}/submission",
+        headers=_auth(token),
+    )
+    assert r.json()["reading_closed"] is False
+    with patch(
+        "api.routes.school_student_practice._run_integrity_and_grading_background",
+        new=AsyncMock(),
+    ):
+        confirm = await client.post(
+            f"/v1/school/student/submissions/{open_sid}/confirm-extraction",
+            headers=_auth(token),
+        )
+    assert confirm.status_code == 200, confirm.text
 
 
 async def test_a_reading_the_ai_is_grading_is_closed_to_the_student(
