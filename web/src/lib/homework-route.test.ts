@@ -25,6 +25,7 @@ function sub(over: Partial<StudentSubmission>): StudentSubmission {
     integrity_check_enabled: true,
     ai_grading_enabled: true,
     can_retake: false,
+    reading_closed: false,
     ...over,
   };
 }
@@ -98,6 +99,11 @@ describe("routeSubmittedHomework", () => {
   it("a published grade skips the confirm screen and the reading spinner", () => {
     assert.deepEqual(route(sub({}), state("extracting"), true), { kind: "homework" });
     assert.deepEqual(route(sub({ extraction: null }), state("extracting"), true), { kind: "homework" });
+  });
+
+  it("a reading the AI already graded skips the confirm screen it can no longer pass", () => {
+    assert.deepEqual(route(sub({ reading_closed: true }), null), { kind: "homework" });
+    assert.deepEqual(route(sub({ reading_closed: true }), state("extracting")), { kind: "homework" });
   });
 
   it("both toggles switched off since submit: an unconfirmed reading waits on nothing", () => {

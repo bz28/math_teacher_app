@@ -278,6 +278,51 @@ def has_any_grade_clause() -> ColumnElement[bool]:
     )
 
 
+def reading_closed_clause(submission_id: Any) -> ColumnElement[bool]:
+    """SQL: the AI has graded this submission's reading, or is grading
+    it right now — so the student can no longer change or dispute it.
+
+    Only reachable for unconfirmed work past `CONFIRM_WINDOW`, which the
+    teacher sent to the grader. A confirm landing after that would store
+    corrections the grade never saw (the confirm's own enqueue leaves a
+    `done` job alone, and a `running` one has already read the work), and
+    a flag would leave an AI grade on a reading the student disputes.
+    Both endpoints refuse once this holds, atomically in their UPDATE.
+
+    AI grade data only (`ai_score` / `ai_breakdown`, which outlive a
+    teacher clearing the live grade): a teacher's hand grade is made
+    from the photos with the student's corrections overlaid, so a later
+    confirm or flag still reaches the teacher, as it always has.
+    """
+    return or_(
+        select(SubmissionGrade.id).where(
+            SubmissionGrade.submission_id == submission_id,
+            or_(
+                SubmissionGrade.ai_score.is_not(None),
+                _json_has_content(SubmissionGrade.ai_breakdown),
+            ),
+        ).exists(),
+        select(GradingJob.id).where(
+            GradingJob.submission_id == submission_id,
+            GradingJob.status == STATUS_RUNNING,
+        ).exists(),
+    )
+
+
+async def reading_closed_ids(
+    db: AsyncSession, submission_ids: list[uuid.UUID],
+) -> set[uuid.UUID]:
+    """Which of these submissions `reading_closed_clause` holds for."""
+    if not submission_ids:
+        return set()
+    return set((await db.execute(
+        select(Submission.id).where(
+            Submission.id.in_(submission_ids),
+            reading_closed_clause(Submission.id),
+        )
+    )).scalars().all())
+
+
 def ai_grade_block(
     sub: Submission,
     grade: SubmissionGrade | None,

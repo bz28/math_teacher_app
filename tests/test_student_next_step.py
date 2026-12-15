@@ -148,6 +148,22 @@ async def test_published_grade_ends_the_nudge(
     assert got == {"list": None, "dashboard": "absent", "detail": None}
 
 
+async def test_an_ai_graded_reading_is_not_sent_back_to_confirm(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """The teacher had the AI grade it without the student's confirm:
+    confirm is refused from then on, so nudging toward it would strand
+    the student on a screen whose button fails."""
+    sub_id = await _submission(world, extraction=EXTRACTION)
+    async with get_session_factory()() as s:
+        s.add(SubmissionGrade(
+            submission_id=sub_id, ai_score=90.0, ai_breakdown={"grades": []},
+            final_score=90.0, breakdown=[],
+        ))
+        await s.commit()
+    assert await _next_steps(client, world) == _all(None)
+
+
 async def _set_toggles(world: dict[str, Any], *, integrity: bool, ai_grading: bool) -> None:
     async with get_session_factory()() as s:
         a = (await s.execute(

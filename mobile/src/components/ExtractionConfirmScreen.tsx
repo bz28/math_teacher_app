@@ -146,8 +146,12 @@ export function ExtractionConfirmScreen({ assignmentId, onDone, onIntegrityCheck
     } catch {
       setActing(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      // If the reading moved on (flagged elsewhere, or the teacher had the
+      // AI grade it, which closes it), re-read it so the screen settles on
+      // the right state instead of a Confirm that keeps failing.
+      getSubmission(assignmentId).then(setState).catch(() => {});
     }
-  }, [state, acting, edits, onDone, onIntegrityCheck]);
+  }, [state, acting, edits, onDone, onIntegrityCheck, assignmentId]);
 
   const doFlag = useCallback(async () => {
     if (!state || acting || !flagNoteReady(note)) return;
@@ -212,7 +216,13 @@ export function ExtractionConfirmScreen({ assignmentId, onDone, onIntegrityCheck
   }
 
   // Already resolved, or nothing to confirm → acknowledge.
-  if (!needsExtraction(state) || state.extraction_confirmed_at || state.extraction_flagged_at) {
+  // `reading_closed`: the teacher had the AI grade it before a confirm.
+  if (
+    !needsExtraction(state) ||
+    state.extraction_confirmed_at ||
+    state.extraction_flagged_at ||
+    state.reading_closed
+  ) {
     return (
       <Centered styles={styles} colors={colors}>
         <Ionicons name="checkmark-circle" size={48} color={colors.success} />

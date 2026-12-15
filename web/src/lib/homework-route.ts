@@ -72,7 +72,10 @@ export function routeSubmittedHomework(
     return waitingOnReading ? { kind: "integrity_pending" } : { kind: "homework" };
   }
   if (sub && sub.extraction != null && sub.extraction_confirmed_at == null) {
-    if (!waitingOnReading) return { kind: "homework" };
+    // Nothing waits on the confirm: AI grading and the check are off,
+    // or the teacher already had the AI grade this reading, which closes
+    // it (the confirm and flag endpoints refuse from then on).
+    if (!waitingOnReading || sub.reading_closed) return { kind: "homework" };
     if (sub.files != null && sub.files.length > 0) {
       return {
         kind: "integrity_confirm",

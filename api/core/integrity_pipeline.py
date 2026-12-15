@@ -2427,6 +2427,7 @@ def student_next_step(
     check: IntegrityCheckSubmission | None,
     *,
     grade_published: bool,
+    reading_closed: bool = False,
     integrity_enabled: bool,
     ai_grading_enabled: bool,
     now: datetime,
@@ -2452,6 +2453,10 @@ def student_next_step(
     if grade_published or sub.extraction_flagged_at is not None:
         return None
     if sub.extraction is not None and sub.extraction_confirmed_at is None:
+        # The teacher already had the AI grade it (past the confirm
+        # window): confirm is refused now, so there's nothing to ask.
+        if reading_closed:
+            return None
         if integrity_enabled or ai_grading_enabled:
             return NEXT_STEP_CONFIRM_READING
         return None

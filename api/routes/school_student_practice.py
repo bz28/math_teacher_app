@@ -45,6 +45,7 @@ from api.core.audit_log import client_ip, record_student_activity
 from api.core.constants import MAX_SUBMISSION_FILES
 from api.core.extraction_queue import drain as extraction_drain
 from api.core.extraction_queue import enqueue_submission as enqueue_extraction
+from api.core.grading_queue import reading_closed_clause, reading_closed_ids
 from api.core.image_utils import (
     PAGE_ROTATIONS,
     page_looks_sideways,
@@ -730,6 +731,11 @@ class StudentSubmissionDetail(BaseModel):
     # for a fresh one (POST /submissions/{id}/retake) — see `_retake_block`.
     # Drives the "Retake photos" offer on the flagged screen.
     can_retake: bool = False
+    # The AI has graded the reading (or is grading it) without the
+    # student's confirm — the teacher sent it once the confirm window
+    # passed. Confirm and flag are refused from here on, so the student
+    # skips the confirm screen. See `grading_queue.reading_closed_clause`.
+    reading_closed: bool = False
 
 
 # ── Dashboard / grades shapes ──
@@ -1281,11 +1287,13 @@ async def _next_steps(
             SubmissionGrade.published_final_score.is_not(None),
         )
     )).scalars().all())
+    closed = await reading_closed_ids(db, submission_ids)
     now = datetime.now(UTC)
     return {
         sub.id: student_next_step(
             sub, checks.get(sub.id),
             grade_published=sub.id in published,
+            reading_closed=sub.id in closed,
             integrity_enabled=integrity_on,
             ai_grading_enabled=ai_grading_on,
             now=now,
@@ -2673,6 +2681,25 @@ class FlagExtractionBody(BaseModel):
     edits: dict[str, str] | None = Field(default=None, max_length=200)
 
 
+# Shown when the reading is closed (`grading_queue.reading_closed_clause`):
+# the teacher sent unconfirmed work to the AI grader, so a confirm's
+# corrections or a flag would no longer reach the grade.
+READING_CLOSED_DETAIL = (
+    "Your teacher has already graded this work, so the reading can't be "
+    "changed now. Talk to your teacher if something looks wrong."
+)
+
+
+async def _raise_if_reading_closed(
+    db: AsyncSession, submission_id: uuid.UUID,
+) -> None:
+    """After a confirm/flag UPDATE matched nothing: say why when the
+    reason is that grading has closed the reading, rather than the
+    generic "state changed"."""
+    if submission_id in await reading_closed_ids(db, [submission_id]):
+        raise HTTPException(status_code=409, detail=READING_CLOSED_DETAIL)
+
+
 @router.post("/submissions/{submission_id}/confirm-extraction")
 async def confirm_extraction(
     submission_id: uuid.UUID,
@@ -2748,11 +2775,13 @@ async def confirm_extraction(
             Submission.id == submission_id,
             Submission.extraction_confirmed_at.is_(None),
             Submission.extraction_flagged_at.is_(None),
+            ~reading_closed_clause(Submission.id),
         )
         .values(**update_values)
     )
     if result.rowcount == 0:  # type: ignore[attr-defined]
         await db.rollback()
+        await _raise_if_reading_closed(db, submission_id)
         raise HTTPException(
             status_code=409,
             detail="Submission state changed — reload and try again",
@@ -2846,11 +2875,13 @@ async def flag_extraction_submission(
             Submission.id == submission_id,
             Submission.extraction_confirmed_at.is_(None),
             Submission.extraction_flagged_at.is_(None),
+            ~reading_closed_clause(Submission.id),
         )
         .values(**update_values)
     )
     if result.rowcount == 0:  # type: ignore[attr-defined]
         await db.rollback()
+        await _raise_if_reading_closed(db, submission_id)
         raise HTTPException(
             status_code=409,
             detail="Submission state changed — reload and try again",
@@ -3120,6 +3151,11 @@ async def get_my_submission(
         integrity_check_enabled=integrity_on,
         ai_grading_enabled=grading_on,
         can_retake=can_retake,
+        reading_closed=(
+            sub.extraction_confirmed_at is None
+            and sub.extraction_flagged_at is None
+            and sub.id in await reading_closed_ids(db, [sub.id])
+        ),
     )
 
 

@@ -37,7 +37,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.audit_log import log_student_record_access
-from api.core.grading_queue import EXTRACTION_GRACE
+from api.core.grading_queue import CONFIRM_WINDOW, EXTRACTION_GRACE
 from api.core.insights_counting import FLAG_MIN_COUNTED, counted_breakdown, is_flagged, missed_full_credit, tally
 from api.core.integrity_ai import UNREADABLE_THRESHOLD
 from api.core.late_policy import section_due_column
@@ -195,8 +195,12 @@ def _coverage_bucket(
             # and with nothing to confirm the student can't unblock it.
             if r.submitted_at is not None and now - r.submitted_at < EXTRACTION_GRACE:
                 return "grading"
-        elif r.extraction_confirmed_at is None:
-            # AI grading waits for the student to confirm the reading.
+        elif r.extraction_confirmed_at is None and (
+            r.submitted_at is None or now - r.submitted_at < CONFIRM_WINDOW
+        ):
+            # AI grading waits for the student to confirm the reading —
+            # for `CONFIRM_WINDOW`; past it the teacher may AI-grade it,
+            # so it's theirs to grade, as on the review page.
             return "awaiting_student"
     # Nothing will grade it unless the teacher acts: AI grading is off,
     # the student flagged the reading, it was unreadable or never read,

@@ -34,6 +34,14 @@ const SUBMISSION = {
 describe("ExtractionConfirmScreen", () => {
   beforeEach(() => jest.clearAllMocks());
 
+  it("skips the confirm UI once the teacher had the AI grade the reading", async () => {
+    mockedApi.getSubmission.mockResolvedValue({ ...SUBMISSION, reading_closed: true } as never);
+    render(<ExtractionConfirmScreen assignmentId="a" onDone={jest.fn()} onIntegrityCheck={jest.fn()} />);
+
+    expect(await waitForText("Submitted!")).toBeTruthy();
+    expect(screen.queryByText("Did we read this right?")).toBeNull();
+  });
+
   it("renders the confirm UI from the real {steps, final_answers, confidence} shape", async () => {
     mockedApi.getSubmission.mockResolvedValue(SUBMISSION as never);
     render(<ExtractionConfirmScreen assignmentId="a" onDone={jest.fn()} onIntegrityCheck={jest.fn()} />);

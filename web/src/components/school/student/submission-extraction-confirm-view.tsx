@@ -479,6 +479,9 @@ export function SubmissionExtractionConfirmView({
     setEdits(next);
   }
 
+  // Set once a confirm with edits came back 409 and the student was told.
+  const conflictShownRef = useRef(false);
+
   async function handleContinue() {
     // Flush any open editor draft so the last keystrokes ride along
     // on this confirm. commit() updates editsRef synchronously even
@@ -501,11 +504,16 @@ export function SubmissionExtractionConfirmView({
       // corrections didn't apply, then keep them on the screen so
       // they can re-confirm (the second call hits already_confirmed
       // and routes them naturally).
+      //
+      // A second 409 routes forward too: the reading can be closed for
+      // good (the teacher had the AI grade it), so re-confirming would
+      // only fail again — the re-fetch lands them on the right screen.
       if (e instanceof ApiError && e.status === 409) {
-        if (Object.keys(editsRef.current).length === 0) {
+        if (Object.keys(editsRef.current).length === 0 || conflictShownRef.current) {
           onContinue();
           return;
         }
+        conflictShownRef.current = true;
         setError(
           "This submission already moved on, so your edits weren't applied — your teacher will see what we originally read. Tap Confirm to continue.",
         );

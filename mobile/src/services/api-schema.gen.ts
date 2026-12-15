@@ -6636,6 +6636,11 @@ export interface components {
             integrity_check_enabled: boolean;
             /** Is Late */
             is_late: boolean;
+            /**
+             * Reading Closed
+             * @default false
+             */
+            reading_closed: boolean;
             /** Submission Id */
             submission_id: string;
             /**

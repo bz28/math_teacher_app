@@ -6029,6 +6029,11 @@
             "title": "Is Late",
             "type": "boolean"
           },
+          "reading_closed": {
+            "default": false,
+            "title": "Reading Closed",
+            "type": "boolean"
+          },
           "submission_id": {
             "title": "Submission Id",
             "type": "string"

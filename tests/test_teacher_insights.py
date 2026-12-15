@@ -108,7 +108,10 @@ def test_still_grading_means_a_live_job() -> None:
     assert bucket(_row()) == "to_grade"            # confirmed, no job
     assert bucket(_row(), ai=False) == "to_grade"  # AI grading off
     # AI grading waits on the student confirming the reading.
-    assert bucket(_row(extraction_confirmed_at=None)) == "awaiting_student"
+    assert bucket(_row(extraction_confirmed_at=None, submitted_at=NOW - timedelta(hours=2))) == "awaiting_student"
+    # Past the confirm window the teacher may AI-grade it (`ai_grade_block`),
+    # so it's theirs to grade, not still "waiting on the student".
+    assert bucket(_row(extraction_confirmed_at=None)) == "to_grade"
     assert bucket(_row(extraction_confirmed_at=None), ai=False) == "to_grade"
     assert bucket(_row(extraction_confirmed_at=None, ai_grading_status="skipped_unreadable")) == "to_grade"
     # AI grading switched off after a job was queued: the drain will skip it.
@@ -132,7 +135,9 @@ def test_a_low_confidence_reading_is_unreadable_like_ai_grade_block() -> None:
 
     for raw in ("0.1", None, "junk"):  # low, missing and malformed all read as 0
         assert bucket(_row(extraction_confirmed_at=None, reading_confidence=raw)) == "to_grade"
-    assert bucket(_row(extraction_confirmed_at=None, reading_confidence="0.9")) == "awaiting_student"
+    assert bucket(_row(
+        extraction_confirmed_at=None, reading_confidence="0.9", submitted_at=NOW - timedelta(hours=2),
+    )) == "awaiting_student"
 
 
 def test_a_running_job_is_grading_even_with_ai_switched_off() -> None:

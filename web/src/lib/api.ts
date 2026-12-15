@@ -3129,6 +3129,10 @@ export interface StudentSubmission {
   /** The student flagged the reading and may still replace their photos,
    *  once, for a fresh one — see `retakeSubmission`. */
   can_retake: boolean;
+  /** The teacher had the AI grade this reading before the student
+   *  confirmed it (past the confirm window). Confirm and flag are
+   *  refused from then on, so the confirm screen is skipped. */
+  reading_closed: boolean;
 }
 
 export interface SubmitHomeworkResponse {

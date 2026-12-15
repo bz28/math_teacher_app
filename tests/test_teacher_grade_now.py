@@ -587,6 +587,119 @@ async def test_unconfirmed_work_past_the_window_can_be_ai_graded(
     assert (await _job(sid)).status == STATUS_DONE  # type: ignore[union-attr]
 
 
+async def _student_token(sid: uuid.UUID) -> str:
+    from api.core.auth import create_access_token
+
+    async with get_session_factory()() as s:
+        student_id = (await s.execute(
+            select(Submission.student_id).where(Submission.id == sid)
+        )).scalar_one()
+    return create_access_token(str(student_id), "student")
+
+
+async def _student_reading_calls(
+    client: AsyncClient, sid: uuid.UUID, token: str,
+) -> tuple[Any, Any]:
+    confirm = await client.post(
+        f"/v1/school/student/submissions/{sid}/confirm-extraction",
+        headers=_auth(token), json={"edits": {"1:1": "x^2 - 5x + 8 = 0"}},
+    )
+    flag = await client.post(
+        f"/v1/school/student/submissions/{sid}/flag-extraction",
+        headers=_auth(token), json={"note": "it misread me"},
+    )
+    return confirm, flag
+
+
+async def test_a_reading_the_ai_already_graded_is_closed_to_the_student(
+    client: AsyncClient,
+) -> None:
+    """Once the teacher has had the AI grade an unconfirmed reading, the
+    student can't confirm corrections the grade never saw (the confirm's
+    re-enqueue leaves the `done` job alone, so nothing regrades) nor flag
+    it into "never AI-graded" work that carries an AI grade. Both are
+    refused, nothing is stored, and the homework page stops sending them
+    to the confirm screen."""
+    world = await _ungraded_world(**_ABANDONED)
+    sid = world["submission_ids"][0]
+    assert (await _grade_now(client, world, sid)).status_code == 200
+    grader = AsyncMock(side_effect=_fake_grade)
+    with patch("api.core.grading_ai.run_ai_grading_for_submission", new=grader):
+        await drain()
+    assert _graded_ids(grader) == [sid]
+
+    token = await _student_token(sid)
+    confirm, flag = await _student_reading_calls(client, sid, token)
+    assert confirm.status_code == 409, confirm.text
+    assert "already graded" in confirm.json()["detail"]
+    assert flag.status_code == 409, flag.text
+    assert "already graded" in flag.json()["detail"]
+    async with get_session_factory()() as s:
+        sub = (await s.execute(
+            select(Submission).where(Submission.id == sid)
+        )).scalar_one()
+        assert sub.extraction_confirmed_at is None
+        assert sub.extraction_flagged_at is None
+        assert sub.extraction_edits is None
+
+    r = await client.get(
+        f"/v1/school/student/homework/{world['assignment_id']}/submission",
+        headers=_auth(token),
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["reading_closed"] is True
+
+
+async def test_a_reading_the_ai_is_grading_is_closed_to_the_student(
+    client: AsyncClient,
+) -> None:
+    """A running job has already read the work: a confirm landing now
+    would store edits the grade in flight never sees."""
+    world = await _ungraded_world(**_ABANDONED)
+    sid = world["submission_ids"][0]
+    async with get_session_factory()() as s:
+        s.add(GradingJob(
+            submission_id=sid, assignment_id=world["assignment_id"],
+            status=STATUS_RUNNING, started_at=datetime.now(UTC),
+        ))
+        await s.commit()
+    confirm, flag = await _student_reading_calls(
+        client, sid, await _student_token(sid),
+    )
+    assert confirm.status_code == 409, confirm.text
+    assert flag.status_code == 409, flag.text
+
+
+async def test_a_hand_grade_leaves_the_reading_open(
+    client: AsyncClient,
+) -> None:
+    """A teacher's hand grade is made from the photo with the student's
+    corrections overlaid, so a confirm after it still lands, as before."""
+    world = await _ungraded_world(**_ABANDONED)
+    sid = world["submission_ids"][0]
+    async with get_session_factory()() as s:
+        s.add(SubmissionGrade(
+            submission_id=sid, final_score=80.0,
+            breakdown=[{"problem_id": "x", "percent": 80.0}],
+        ))
+        await s.commit()
+    token = await _student_token(sid)
+    r = await client.get(
+        f"/v1/school/student/homework/{world['assignment_id']}/submission",
+        headers=_auth(token),
+    )
+    assert r.json()["reading_closed"] is False
+    with patch(
+        "api.routes.school_student_practice._run_integrity_and_grading_background",
+        new=AsyncMock(),
+    ):
+        confirm = await client.post(
+            f"/v1/school/student/submissions/{sid}/confirm-extraction",
+            headers=_auth(token),
+        )
+    assert confirm.status_code == 200, confirm.text
+
+
 async def test_flagged_work_stays_blocked_past_the_confirm_window(
     client: AsyncClient,
 ) -> None:
