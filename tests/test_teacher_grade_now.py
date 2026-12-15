@@ -19,7 +19,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
-from api.core.grading_queue import drain, enqueue_submission
+from api.core.grading_queue import CONFIRM_WINDOW, drain, enqueue_submission
 from api.database import get_session_factory
 from api.models.assignment import Assignment, Submission, SubmissionGrade
 from api.models.grading_job import (
@@ -547,6 +547,61 @@ async def test_grade_now_waits_for_the_student_to_confirm(
     assert await _job(sid) is None
 
 
+# Turned in, then never confirmed: past `CONFIRM_WINDOW`, so the
+# student has walked away from the confirm screen.
+_ABANDONED = {
+    "extraction_confirmed_at": None,
+    "submitted_at": datetime.now(UTC) - CONFIRM_WINDOW - timedelta(hours=1),
+}
+
+
+async def test_unconfirmed_work_past_the_window_can_be_ai_graded(
+    client: AsyncClient,
+) -> None:
+    """Confirm is the only thing that queues a grade, so work the student
+    never confirmed used to be un-AI-gradeable forever — the button said
+    "waiting for the student" for good, and the teacher graded by hand.
+    Past the window, their silence stops blocking the teacher's button,
+    and the job grades through the drain like any other."""
+    world = await _ungraded_world(**_ABANDONED)
+    sid = world["submission_ids"][0]
+
+    r = await _grade_now(client, world, sid)
+    assert r.status_code == 200, r.text
+    assert r.json()["queued"] == 1
+
+    grader = AsyncMock(side_effect=_fake_grade)
+    with patch("api.core.grading_ai.run_ai_grading_for_submission", new=grader):
+        await drain()
+    assert _graded_ids(grader).count(sid) == 1
+    assert (await _job(sid)).status == STATUS_DONE  # type: ignore[union-attr]
+
+    # The student confirming afterwards doesn't grade it a second time:
+    # their confirm re-enqueues, which leaves a `done` job alone.
+    async with get_session_factory()() as s:
+        assignment = (await s.execute(
+            select(Assignment).where(Assignment.id == world["assignment_id"])
+        )).scalar_one()
+        assert not await enqueue_submission(s, sid, assignment)
+        await s.commit()
+    assert (await _job(sid)).status == STATUS_DONE  # type: ignore[union-attr]
+
+
+async def test_flagged_work_stays_blocked_past_the_confirm_window(
+    client: AsyncClient,
+) -> None:
+    """The window is about silence, not a dispute: work the student said
+    was misread is never AI-graded, however old."""
+    world = await _ungraded_world(
+        **_FLAGGED, submitted_at=_ABANDONED["submitted_at"],
+    )
+    sid = world["submission_ids"][0]
+    r = await _grade_now(client, world, sid)
+    assert r.status_code == 409, r.text
+    assert "grade it by hand" in r.json()["detail"]
+    assert await _job(sid) is None
+
+
 async def test_teacher_notes_alone_do_not_count_as_a_grade(
     client: AsyncClient,
 ) -> None:
@@ -713,8 +768,8 @@ async def test_grade_all_grades_only_what_it_can_grade(
     client: AsyncClient,
 ) -> None:
     """The count on the button and the jobs it moves are one rule."""
-    world = await _ungraded_world(n_submissions=6)
-    eligible, graded, unreadable, unread, unconfirmed, flagged = (
+    world = await _ungraded_world(n_submissions=7)
+    eligible, graded, unreadable, unread, unconfirmed, flagged, abandoned = (
         world["submission_ids"]
     )
     async with get_session_factory()() as s:
@@ -722,6 +777,11 @@ async def test_grade_all_grades_only_what_it_can_grade(
         (await s.execute(
             select(Submission).where(Submission.id == unconfirmed)
         )).scalar_one().extraction_confirmed_at = None
+        abandoned_sub = (await s.execute(
+            select(Submission).where(Submission.id == abandoned)
+        )).scalar_one()
+        for k, v in _ABANDONED.items():
+            setattr(abandoned_sub, k, v)
         flagged_sub = (await s.execute(
             select(Submission).where(Submission.id == flagged)
         )).scalar_one()
@@ -745,8 +805,9 @@ async def test_grade_all_grades_only_what_it_can_grade(
             headers=_auth(world["teacher_token"]),
         )
     assert r.status_code == 200, r.text
-    assert r.json()["queued"] == 1
+    assert r.json()["queued"] == 2
     assert (await _job(eligible)) is not None
+    assert (await _job(abandoned)) is not None
     for sid in (graded, unreadable, unread, unconfirmed, flagged):
         assert await _job(sid) is None
 
@@ -763,6 +824,7 @@ async def test_grade_all_grades_only_what_it_can_grade(
     assert rows[str(unread)]["ai_grade_block"] == "no_extraction"
     assert rows[str(unread)]["grading_job_status"] is None
     assert rows[str(unconfirmed)]["ai_grade_block"] == "awaiting_confirmation"
+    assert rows[str(abandoned)]["ai_grade_block"] is None
     assert rows[str(flagged)]["ai_grade_block"] == "flagged"
 
 

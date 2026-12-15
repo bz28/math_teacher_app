@@ -13,8 +13,11 @@ The stage that matters most is ``awaiting_confirm``: Vision read the
 work, the student was shown it, and they never ruled on it. Nothing
 downstream runs — `school_student_practice.confirm_extraction` is what
 spawns integrity and enqueues grading — so the submission sits
-finished-looking and ungraded forever, and until this module existed
-there was no surface that said so.
+finished-looking and ungraded, and until this module existed there was
+no surface that said so. Nothing grades it on its own; once
+`grading_queue.CONFIRM_WINDOW` has passed, the teacher's "Grade with
+AI" / "Grade all" can (the integrity check still never runs, since it
+is a conversation with the student).
 
 ## Why "no read yet" is two stages, not one
 

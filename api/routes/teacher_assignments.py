@@ -1775,7 +1775,7 @@ _AI_GRADE_BLOCK_DETAIL = {
     ),
     "awaiting_confirmation": (
         "Waiting for the student to confirm the reading of their work — "
-        "AI grading opens once they do"
+        "AI grading opens once they do, or a day after they turned it in"
     ),
 }
 
@@ -1799,7 +1799,8 @@ async def grade_pending_submissions(
     It used to count every score-less submission, including work the
     student hadn't confirmed (which has no grading job, so this moved
     zero jobs for it and the count never went down). Those now read as
-    waiting on the student instead. A confirmed submission with no job
+    waiting on the student instead — for `CONFIRM_WINDOW` after they
+    turned it in; past that, unconfirmed work is eligible here too. A confirmed submission with no job
     (AI grading was off when it was confirmed) gets one created here.
     Flagged work is never eligible — see `ai_grade_block`.
 
@@ -1879,7 +1880,8 @@ async def grade_submission_now(
     First grading only — never a regrade. Refused (409) when the
     submission carries grade data of ANY kind (AI, hand, partial,
     reviewed, previously published), when the student flagged the
-    reading as wrong or hasn't confirmed it yet, when there is no
+    reading as wrong or hasn't confirmed it yet (within
+    `CONFIRM_WINDOW` of turning it in), when there is no
     transcription to grade,
     or when the photo was unreadable; 400 when AI grading is off for the
     homework. The rule is `grading_queue.ai_grade_block`, the same one

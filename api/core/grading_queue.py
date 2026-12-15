@@ -207,6 +207,19 @@ BLOCK_AWAITING_CONFIRMATION = "awaiting_confirmation"
 # reading is treated as a failed one.
 EXTRACTION_GRACE = timedelta(minutes=15)
 
+# How long work the student hasn't confirmed waits for them before the
+# teacher may AI-grade it anyway. The confirm screen opens the moment the
+# read lands, and the homework page sends them back to it, so a student
+# who hasn't tapped Confirm a day after turning in has walked away from
+# it — and without this the submission could never be AI-graded at all:
+# confirm is the only thing that queues it, and this rule refused the
+# teacher's own button forever. Past the window it is the teacher's
+# call; they review every AI grade, and the review page already says the
+# reading was never confirmed (`needsReadingCheck`). Teacher-triggered
+# only: nothing grades unconfirmed work on its own, and the integrity
+# check, a conversation with the student, still waits for the confirm.
+CONFIRM_WINDOW = timedelta(hours=24)
+
 
 def has_any_grade(grade: SubmissionGrade | None) -> bool:
     """Does this submission carry grade data of ANY kind?
@@ -275,9 +288,12 @@ def ai_grade_block(
     One rule, shared by the per-student button, "Grade all" and the
     count on it, so the label and the action can't disagree.
 
-    Requires the student to have confirmed the reading. Work the
-    student hasn't looked at yet waits for them — grading it would
-    grade a reading they may still correct. Work they flagged ("reader
+    Requires the student to have confirmed the reading, for the first
+    `CONFIRM_WINDOW` after they turned it in. Work the student hasn't
+    looked at yet waits for them — grading it would grade a reading
+    they may still correct. Past the window their silence stops
+    blocking: unconfirmed work would otherwise never be AI-gradeable,
+    since only the confirm queues it. Work they flagged ("reader
     got something wrong") is never AI-graded: the flag stores no edits,
     so the only transcription is the one the student says is wrong, and
     grading it turns a misread into a deduction. The teacher grades it
@@ -316,7 +332,9 @@ def ai_grade_block(
         and grade.ai_grading_status == GRADING_STATUS_SKIPPED_TOO_LONG
     ):
         return BLOCK_TOO_LONG
-    if sub.extraction_confirmed_at is None:
+    if sub.extraction_confirmed_at is None and (
+        sub.submitted_at is None or _now() - sub.submitted_at < CONFIRM_WINDOW
+    ):
         return BLOCK_AWAITING_CONFIRMATION
     return None
 
