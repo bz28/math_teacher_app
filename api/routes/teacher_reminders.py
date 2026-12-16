@@ -106,7 +106,6 @@ async def _nudge_one(db: AsyncSession, submission_id: uuid.UUID, teacher: Nudger
             submission_id=str(submission_id), outcome="recently_reminded", last_reminded_at=last,
         )
     delivered = await deliver_reminder(db, target, kind=KIND_TEACHER, teacher=teacher, now=now)
-    await db.commit()
     return NudgeResult(
         submission_id=str(submission_id),
         outcome="sent" if delivered else "failed",
