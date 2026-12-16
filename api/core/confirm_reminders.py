@@ -54,6 +54,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
+from time import monotonic
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
@@ -101,6 +102,10 @@ SEND_SPACING_SECONDS = 0.6
 REMINDER_COUNTERS = ("reminders_sent", "reminders_failed", "reminders_skipped")
 SEND_GRACE = timedelta(minutes=30)
 SWEEP_LIMIT = 100
+# Wall-clock cap per sweep: it runs ahead of grading in the same request,
+# and a Resend that's timing out mustn't eat the drain's time. Whatever's
+# left goes on the next run, five minutes later.
+SWEEP_BUDGET_SECONDS = 120.0
 
 _ET = ZoneInfo("America/New_York")
 QUIET_START = time(22, 0)
@@ -392,8 +397,11 @@ async def send_due_reminders(*, now: datetime | None = None) -> dict[str, int]:
             )
             .order_by(Submission.submitted_at)
         )).scalars().all())
+    started = monotonic()
     for sid in candidates:
         if counts["reminders_sent"] + counts["reminders_failed"] >= SWEEP_LIMIT:
+            break
+        if monotonic() - started > SWEEP_BUDGET_SECONDS:
             break
         try:
             outcome = await _send_if_due(sid, now)

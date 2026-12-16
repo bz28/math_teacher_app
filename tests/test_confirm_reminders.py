@@ -252,6 +252,27 @@ async def test_early_turn_in_still_gets_its_before_due_reminder(
     assert sent.await_count == 2
 
 
+@pytest.mark.parametrize("integrity,ai_grading", [(True, False), (False, True)])
+async def test_either_ai_toggle_on_still_sends(
+    world: dict[str, Any], sent: AsyncMock, integrity: bool, ai_grading: bool,
+) -> None:
+    await _submission(world, turned_in=NOW - timedelta(hours=1))
+    async with get_session_factory()() as s:
+        await s.execute(update(Assignment).where(Assignment.id == world["assignment_id"]).values(
+            integrity_check_enabled=integrity, ai_grading_enabled=ai_grading,
+        ))
+        await s.commit()
+    await send_due_reminders(now=NOW)
+    assert sent.await_count == 1
+
+
+async def test_sweep_stops_at_its_time_budget(world: dict[str, Any], sent: AsyncMock) -> None:
+    await _submission(world, turned_in=NOW - timedelta(hours=1))
+    with patch.object(cr, "SWEEP_BUDGET_SECONDS", -1):
+        await send_due_reminders(now=NOW)
+    assert sent.await_count == 0
+
+
 async def test_both_ai_toggles_off_gets_none(world: dict[str, Any], sent: AsyncMock) -> None:
     await _submission(world, turned_in=NOW - timedelta(hours=1))
     async with get_session_factory()() as s:
