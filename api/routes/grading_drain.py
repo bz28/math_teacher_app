@@ -26,6 +26,7 @@ import secrets
 from fastapi import APIRouter, Header, HTTPException, status
 
 from api.config import settings
+from api.core.confirm_reminders import send_due_reminders
 from api.core.grading_queue import DEFAULT_DRAIN_LIMIT, drain
 from api.core.integrity_pipeline import finalize_abandoned_checks
 from api.core.reteach_reasons import refresh_reteach_reasons
@@ -70,6 +71,11 @@ async def drain_grading_queue(
     the drain can spend minutes on LLM calls — and a failure in it never
     blocks grading.
 
+    Next come the emails to students who turned work in but never
+    confirmed its reading (`reminders_*`; see
+    api/core/confirm_reminders.py) — also owed at a time, not on a page
+    view. No model calls; a failure there never blocks grading either.
+
     After grading, the same pass writes the reasons Student Insights shows
     under a flagged problem (`reteach_reasons`) for any homework × period
     whose approved grades moved — so they're stored before a teacher
@@ -97,6 +103,11 @@ async def drain_grading_queue(
             abandoned = await finalize_abandoned_checks(db)
     except Exception:
         logger.exception("abandoned-check sweep failed; grading drain continues")
+    reminders = {"reminders_sent": 0, "reminders_failed": 0, "reminders_skipped": 0}
+    try:
+        reminders = await send_due_reminders()
+    except Exception:
+        logger.exception("confirm-reminder sweep failed; grading drain continues")
     # Bounded so one pass can't run past a platform request timeout and
     # get killed halfway. Anything unclaimed stays queued for next time.
     result = await drain(limit=max(1, min(limit, DEFAULT_DRAIN_LIMIT)))
@@ -108,6 +119,7 @@ async def drain_grading_queue(
     return {
         **result,
         "abandoned_checks": abandoned,
+        **reminders,
         "reasons_pairs": reasons["pairs"],
         "reasons_written": reasons["written"],
         "reasons_failed": reasons["failed"],

@@ -16,7 +16,9 @@ name: Grading queue drain
 #
 # The same call also closes understanding checks a student walked away from
 # (12h with no activity), so the teacher's "Didn't finish the check" marker
-# doesn't wait for someone to open a page. See api/routes/grading_drain.py.
+# doesn't wait for someone to open a page, and emails students who turned
+# work in but never confirmed its reading (api/core/confirm_reminders.py).
+# See api/routes/grading_drain.py.
 #
 # Config (Settings → Secrets and variables → Actions):
 #   GRADING_DRAIN_TOKEN (secret) — must match the backend's
