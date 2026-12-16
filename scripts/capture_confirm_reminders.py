@@ -1,8 +1,8 @@
 """Screenshot the review page's "haven't finished submitting" card.
 
-Seeds a Period with four students: two whose reading is waiting on
-them (one never reminded, one reminded 2 hours ago), one confirmed and
-graded, one not turned in. Standalone (not a durable test) — drives a
+Seeds a Period with five students: three whose reading is waiting on
+them (two never reminded, one reminded 2 hours ago), one confirmed, one
+not turned in. Standalone (not a durable test) — drives a
 running stack:
 
     DATABASE_URL=... NEXT_PUBLIC_API_URL=http://localhost:8023/v1 \
@@ -83,7 +83,7 @@ async def seed() -> dict[str, str]:
             published_at=now, due_at=now + timedelta(days=1),
         ))
         students = {}
-        for name in ["Avery Chen", "Jordan Lee", "Sam Patel", "Riley Ortiz"]:
+        for name in ["Avery Chen", "Maya Brooks", "Jordan Lee", "Sam Patel", "Riley Ortiz"]:
             u = User(
                 email=f"cr_{name.split()[0].lower()}_{suffix}@school.edu",
                 password_hash=hash_password("x"), grade_level=9, role="student", name=name,
@@ -94,7 +94,7 @@ async def seed() -> dict[str, str]:
             students[name] = u
         reading = {"confidence": 0.9, "steps": [], "final_answers": []}
         subs = {}
-        for name, confirmed in [("Avery Chen", False), ("Jordan Lee", False), ("Sam Patel", True)]:
+        for name, confirmed in [("Avery Chen", False), ("Maya Brooks", False), ("Jordan Lee", False), ("Sam Patel", True)]:
             sub = Submission(
                 assignment_id=assignment.id, student_id=students[name].id,
                 section_id=section.id, status="submitted", extraction=reading,

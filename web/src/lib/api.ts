@@ -2585,6 +2585,10 @@ export interface TeacherSubmissionRow {
   /** This submission's grading-queue job, if one exists. `running`
    *  means a grade is in flight; `failed` means the last try gave up. */
   grading_job_status: "queued" | "running" | "done" | "skipped" | "failed" | null;
+  /** The student still has to confirm (or dispute) the AI's reading —
+   *  the rule the reminders and Nudge use. Not `ai_grade_block`, which
+   *  reports ai_disabled / graded ahead of it. */
+  owes_confirm: boolean;
   /** The last "confirm your reading" email that reached the student on
    *  this turn-in, automatic or a teacher's nudge. */
   last_reminded_at: string | null;

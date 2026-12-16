@@ -36,7 +36,7 @@ export function UnconfirmedStudents({
 
   const rows: Row[] = roster.flatMap((e) => {
     const sub = e.submission;
-    if (!sub || sub.is_preview || sub.ai_grade_block !== "awaiting_confirmation") return [];
+    if (!sub || sub.is_preview || !sub.owes_confirm) return [];
     const result = results[sub.id];
     if (result?.outcome === "nothing_to_confirm") return [];
     return [{
@@ -81,8 +81,8 @@ export function UnconfirmedStudents({
             {n} {n === 1 ? "student hasn’t" : "students haven’t"} finished submitting
           </h2>
           <p className="mt-0.5 text-xs text-text-muted">
-            They turned work in but haven’t checked our reading of it, so the AI can’t grade it
-            yet. A nudge emails them a link to finish.
+            They turned work in but haven’t checked our reading of it, so it can’t be AI-graded
+            or checked yet. A nudge emails them a link to finish.
           </p>
         </div>
         {nudgeable.length > 1 && (
