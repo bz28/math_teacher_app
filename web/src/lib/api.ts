@@ -2178,11 +2178,14 @@ export const teacher = {
   },
   /** Email these students a reminder to confirm their reading, naming
    *  the teacher. At most one per student per 12 hours, counting the
-   *  automatic ones. */
+   *  automatic ones. The server spaces its sends (~0.6s each, up to 60
+   *  students), so "Nudge all" gets a long timeout: cut off early, the
+   *  emails still go but the card never learns which. */
   nudgeStudents(assignmentId: string, submissionIds: string[]) {
     return apiFetch<NudgeResult[]>(`/teacher/assignments/${assignmentId}/reminders`, {
       method: "POST",
       body: JSON.stringify({ submission_ids: submissionIds }),
+      timeout: 120_000,
     });
   },
   /** "Grade with AI" — first grading of one never-graded submission the
