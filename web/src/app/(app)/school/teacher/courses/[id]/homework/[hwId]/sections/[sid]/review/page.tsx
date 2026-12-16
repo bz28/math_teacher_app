@@ -47,6 +47,7 @@ import { IntegrityCard } from "./_components/integrity-card";
 import { PinnedWorkRail } from "./_components/pinned-work";
 import { GradeAllButton, RegradeConfirmDialog } from "./_components/header-actions";
 import { UngradedReasons } from "./_components/ungraded-reasons";
+import { UnconfirmedStudents } from "./_components/unconfirmed-students";
 import { PublishButton, PublishConfirmDialog } from "./_components/publish-controls";
 
 // Suspense boundary required because the inner component reads
@@ -862,19 +863,17 @@ function HomeworkSectionReview({
   // hadn't confirmed (no grading job existed, so the click moved zero
   // jobs and the count never went down). Ungraded work the AI won't
   // take is counted separately so it's explained, not hidden: waiting
-  // on the student, no readable work, or too long to grade in one pass.
+  // on the student (its own card, UnconfirmedStudents), no readable work, or too long to grade in one pass.
   // Work still being read is in neither — it becomes one or the other in
   // a minute.
   const {
     ungradedInSection,
-    awaitingStudentInSection,
     flaggedInSection,
     cantAiGradeInSection,
     tooLongInSection,
   } =
     useMemo(() => {
       let gradeable = 0;
-      let awaiting = 0;
       let flagged = 0;
       let cant = 0;
       let tooLong = 0;
@@ -883,7 +882,6 @@ function HomeworkSectionReview({
         const sub = e.submission;
         if (!sub) continue;
         if (canAiGrade(sub) && !isAiGrading(sub, aiPendingIds)) gradeable += 1;
-        if (sub.ai_grade_block === "awaiting_confirmation") awaiting += 1;
         if (sub.ai_grade_block === "flagged") flagged += 1;
         if (
           sub.ai_grade_block === "unreadable" ||
@@ -895,7 +893,6 @@ function HomeworkSectionReview({
       }
       return {
         ungradedInSection: gradeable,
-        awaitingStudentInSection: awaiting,
         flaggedInSection: flagged,
         cantAiGradeInSection: cant,
         tooLongInSection: tooLong,
@@ -1557,7 +1554,6 @@ function HomeworkSectionReview({
               </p>
             )}
             <UngradedReasons
-              awaiting={awaitingStudentInSection}
               flagged={flaggedInSection}
               cantAiGrade={cantAiGradeInSection}
               tooLong={tooLongInSection}
@@ -1571,6 +1567,8 @@ function HomeworkSectionReview({
       )}
 
       {roster === null && !error && <ReviewLoadingSkeleton />}
+
+      {roster !== null && <UnconfirmedStudents assignmentId={assignmentId} roster={roster} />}
 
       {/* Class-side: her rehearsal being the only row must not suppress
           the onboarding card. This is exactly the state it exists for —

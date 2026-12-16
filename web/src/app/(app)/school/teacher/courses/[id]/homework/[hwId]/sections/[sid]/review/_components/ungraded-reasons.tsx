@@ -1,20 +1,18 @@
 // Ungraded work the "Grade with AI" button won't touch — said once,
 // under it, so the count beside it reads as complete rather than
-// quietly short. Each row names its own reason.
+// quietly short. Each row names its own reason. Work waiting on the
+// student to confirm its reading has its own card, with names and a
+// Nudge (UnconfirmedStudents).
 export function UngradedReasons({
-  awaiting,
   flagged,
   cantAiGrade,
   tooLong,
 }: {
-  awaiting: number;
   flagged: number;
   cantAiGrade: number;
   tooLong: number;
 }) {
   const reasons = [
-    awaiting > 0 &&
-      `${awaiting} waiting on ${awaiting === 1 ? "the student" : "students"} to confirm`,
     flagged > 0 && `${flagged} flagged as misread — grade from the photo`,
     cantAiGrade > 0 && `${cantAiGrade} can’t be AI-graded — no readable work`,
     tooLong > 0 && `${tooLong} too long for AI — grade by hand`,

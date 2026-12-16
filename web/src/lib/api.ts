@@ -2176,6 +2176,15 @@ export const teacher = {
       { method: "POST" },
     );
   },
+  /** Email these students a reminder to confirm their reading, naming
+   *  the teacher. At most one per student per 12 hours, counting the
+   *  automatic ones. */
+  nudgeStudents(assignmentId: string, submissionIds: string[]) {
+    return apiFetch<NudgeResult[]>(`/teacher/assignments/${assignmentId}/reminders`, {
+      method: "POST",
+      body: JSON.stringify({ submission_ids: submissionIds }),
+    });
+  },
   /** "Grade with AI" — first grading of one never-graded submission the
    *  student has confirmed. 409 if it has any grade data, was flagged as
    *  misread, is still waiting on the student, or has no readable work; 400 if AI
@@ -2496,6 +2505,10 @@ export interface SubmissionAttempt {
 /** A section a homework is on, and that section's due date. */
 export type SectionDueDate = Schemas["SectionDueDate"];
 
+/** One student's result from a "Nudge": sent, failed, already reminded
+ *  in the last 12 hours, or nothing left to confirm. */
+export type NudgeResult = Schemas["NudgeResult"];
+
 export interface StudentReopen {
   student_id: string;
   /** The personal due date in force; null once removed. */
@@ -2572,6 +2585,9 @@ export interface TeacherSubmissionRow {
   /** This submission's grading-queue job, if one exists. `running`
    *  means a grade is in flight; `failed` means the last try gave up. */
   grading_job_status: "queued" | "running" | "done" | "skipped" | "failed" | null;
+  /** The last "confirm your reading" email that reached the student on
+   *  this turn-in, automatic or a teacher's nudge. */
+  last_reminded_at: string | null;
   /** Graph checklist items the drawing check couldn't decide; Approve
    *  waits on them. */
   graph_items_open?: number;
