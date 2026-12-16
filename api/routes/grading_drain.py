@@ -26,7 +26,7 @@ import secrets
 from fastapi import APIRouter, Header, HTTPException, status
 
 from api.config import settings
-from api.core.confirm_reminders import send_due_reminders
+from api.core.confirm_reminders import REMINDER_COUNTERS, send_due_reminders
 from api.core.grading_queue import DEFAULT_DRAIN_LIMIT, drain
 from api.core.integrity_pipeline import finalize_abandoned_checks
 from api.core.reteach_reasons import refresh_reteach_reasons
@@ -103,7 +103,7 @@ async def drain_grading_queue(
             abandoned = await finalize_abandoned_checks(db)
     except Exception:
         logger.exception("abandoned-check sweep failed; grading drain continues")
-    reminders = {"reminders_sent": 0, "reminders_failed": 0, "reminders_skipped": 0}
+    reminders = dict.fromkeys(REMINDER_COUNTERS, 0)
     try:
         reminders = await send_due_reminders()
     except Exception:

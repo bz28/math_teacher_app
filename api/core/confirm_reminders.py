@@ -48,6 +48,7 @@ teacher.
 
 from __future__ import annotations
 
+import asyncio
 import html
 import logging
 import uuid
@@ -56,7 +57,7 @@ from datetime import UTC, datetime, time, timedelta
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.config import settings
@@ -87,10 +88,17 @@ FALLBACK_GAP = timedelta(hours=3)
 MIN_GAP = timedelta(hours=1)
 MAX_AUTO = 2
 NUDGE_COOLDOWN = timedelta(hours=12)
-# Only turn-ins this recent get automatic reminders, so the first deploy
-# doesn't email everyone who left a reading unconfirmed months ago. A
-# teacher can still nudge them.
+# Only turn-ins this recent get a FIRST automatic reminder, so the first
+# deploy doesn't email everyone who left a reading unconfirmed months
+# ago. A teacher can still nudge them. The second, once the first went,
+# may come later (work turned in well ahead of its due date).
 AUTO_WINDOW = timedelta(days=7)
+# How far back the sweep looks at all.
+SWEEP_LOOKBACK = timedelta(days=30)
+# Between sends, so a batch stays under Resend's per-second rate limit
+# (a refused send is recorded as failed and not retried).
+SEND_SPACING_SECONDS = 0.6
+REMINDER_COUNTERS = ("reminders_sent", "reminders_failed", "reminders_skipped")
 SEND_GRACE = timedelta(minutes=30)
 SWEEP_LIMIT = 100
 
@@ -134,7 +142,10 @@ def next_auto_at(
     if len(auto_at) >= MAX_AUTO:
         return None
     if not auto_at:
-        return fit_to_waking_hours(ready_at + FIRST_DELAY, not_before=ready_at)
+        # Never pulled earlier than its 15 minutes: they may still be on
+        # the confirm screen.
+        first = ready_at + FIRST_DELAY
+        return fit_to_waking_hours(first, not_before=first)
     first = min(auto_at)
     floor = first + MIN_GAP
     before_due = due_at - BEFORE_DUE if due_at is not None else None
@@ -157,14 +168,14 @@ class SentReminder:
     at: datetime
     kind: str
     delivered: bool
-    skipped: bool
 
 
 async def reminders_since_turn_in(
     db: AsyncSession, turned_in: dict[uuid.UUID, datetime],
 ) -> dict[uuid.UUID, list[SentReminder]]:
-    """Each submission's reminders on its current turn-in, oldest first.
-    A retake or resubmit is a new reading to check, so it starts over."""
+    """Each submission's reminders on its current turn-in (keyed by its
+    `submitted_at`, which a retake and a resubmit both move), oldest
+    first: a new reading to check starts the count over."""
     out: dict[uuid.UUID, list[SentReminder]] = {sid: [] for sid in turned_in}
     if not turned_in:
         return out
@@ -185,7 +196,6 @@ async def reminders_since_turn_in(
             at=at,
             kind=str(m.get("kind")),
             delivered=bool(m.get("delivered")),
-            skipped=bool(m.get("skipped")),
         ))
     return out
 
@@ -194,13 +204,6 @@ def last_reminded_at(reminders: list[SentReminder]) -> datetime | None:
     """The last reminder that actually went to the student."""
     sent = [r.at for r in reminders if r.delivered]
     return max(sent) if sent else None
-
-
-def turned_in_at(sub: Submission) -> datetime:
-    """When the reading the student is asked to confirm was turned in."""
-    if sub.retaken_at is not None and sub.retaken_at > sub.submitted_at:
-        return sub.retaken_at
-    return sub.submitted_at
 
 
 # ── The email ──
@@ -303,7 +306,8 @@ async def load_targets(
     db: AsyncSession, submission_ids: list[uuid.UUID],
 ) -> dict[uuid.UUID, tuple[ReminderTarget, Submission, Assignment]]:
     """Reminder targets among these submissions: still owed a confirm,
-    from a real, active student still in the class."""
+    on published homework, from a real, active student still in the
+    class."""
     if not submission_ids:
         return {}
     steps = await next_steps_for(db, submission_ids)
@@ -321,6 +325,10 @@ async def load_targets(
         ))
         .where(
             Submission.id.in_(owed),
+            # What the student's homework list shows: a link to work the
+            # teacher unpublished would open on "not published".
+            Assignment.status == "published",
+            Course.status != "archived",
             User.is_active.is_(True),
             User.is_preview.is_(False),
         )
@@ -352,7 +360,7 @@ async def send_due_reminders(*, now: datetime | None = None) -> dict[str, int]:
     grading drain's five-minute clock; safe to run concurrently with
     itself and with a teacher's nudge (each send locks its submission)."""
     now = now or datetime.now(UTC)
-    counts = {"reminders_sent": 0, "reminders_failed": 0, "reminders_skipped": 0}
+    counts = dict.fromkeys(REMINDER_COUNTERS, 0)
     async with get_session_factory()() as db:
         candidates = list((await db.execute(
             select(Submission.id)
@@ -360,10 +368,7 @@ async def send_due_reminders(*, now: datetime | None = None) -> dict[str, int]:
                 Submission.extraction.is_not(None),
                 Submission.extraction_confirmed_at.is_(None),
                 Submission.extraction_flagged_at.is_(None),
-                func.greatest(
-                    Submission.submitted_at,
-                    func.coalesce(Submission.retaken_at, Submission.submitted_at),
-                ) >= now - AUTO_WINDOW,
+                Submission.submitted_at >= now - SWEEP_LOOKBACK,
             )
             .order_by(Submission.submitted_at)
         )).scalars().all())
@@ -377,6 +382,8 @@ async def send_due_reminders(*, now: datetime | None = None) -> dict[str, int]:
             outcome = "failed"
         if outcome is not None:
             counts[f"reminders_{outcome}"] += 1
+        if outcome in ("sent", "failed"):
+            await asyncio.sleep(SEND_SPACING_SECONDS)
     return counts
 
 
@@ -386,7 +393,9 @@ async def _send_if_due(
     async with get_session_factory()() as db:
         locked = (await db.execute(
             select(Submission.id).where(Submission.id == submission_id)
-            .with_for_update(skip_locked=True)
+            # NO KEY: a grading job inserted meanwhile (FK to this row)
+            # needn't wait on an email.
+            .with_for_update(skip_locked=True, key_share=True)
         )).scalar_one_or_none()
         if locked is None:
             return None  # another sweep or a teacher's nudge has it
@@ -394,18 +403,21 @@ async def _send_if_due(
         if found is None:
             return None
         target, sub, assignment = found
-        turned_in = turned_in_at(sub)
+        turned_in = sub.submitted_at
         reminders = (await reminders_since_turn_in(db, {submission_id: turned_in}))[submission_id]
         finished = (await db.execute(
             select(ExtractionJob.finished_at).where(ExtractionJob.submission_id == submission_id)
         )).scalar_one_or_none()
         ready = max(turned_in, finished) if finished is not None else turned_in
         due = (await effective_due_dates(db, assignment, [sub.student_id]))[sub.student_id]
+        auto_at = [r.at for r in reminders if r.kind == KIND_AUTO]
+        if not auto_at and now - turned_in > AUTO_WINDOW:
+            return None
         at = next_auto_at(
             ready_at=ready,
             turned_in_at=turned_in,
             due_at=due,
-            auto_at=[r.at for r in reminders if r.kind == KIND_AUTO],
+            auto_at=auto_at,
         )
         if at is None or not is_due(at, now):
             return None

@@ -101,7 +101,9 @@ def activity_last_action_sq(
     publish) into an entity's "last active" signal — the gap the
     session/submission-only recency fields miss.
     """
-    filters: list[Any] = [group_col.isnot(None)]
+    # "system" rows (automatic student reminders) are the platform
+    # acting, not anyone being active.
+    filters: list[Any] = [group_col.isnot(None), ActivityLog.actor_role != "system"]
     if since is not None:
         filters.append(ActivityLog.performed_at >= since)
     return (

@@ -52,6 +52,13 @@ def test_first_after_ten_pm_waits_for_seven_am() -> None:
     assert next_auto_at(ready_at=ready, turned_in_at=ready, due_at=None, auto_at=[]) == et(16, 7)
 
 
+def test_first_is_never_pulled_into_the_fifteen_minutes() -> None:
+    """Read at 9:58pm: 10:13pm is quiet, and 9:59pm would land while they
+    may still be on the confirm screen — so 7am."""
+    ready = et(15, 21, 58)
+    assert next_auto_at(ready_at=ready, turned_in_at=ready, due_at=None, auto_at=[]) == et(16, 7)
+
+
 def test_second_goes_three_hours_before_the_due_date() -> None:
     got = next_auto_at(
         ready_at=et(15, 16), turned_in_at=et(15, 16), due_at=et(15, 23, 59), auto_at=[et(15, 16, 15)],
@@ -122,6 +129,12 @@ def test_is_due_never_in_quiet_hours_past_the_grace() -> None:
 # ── The sweep ──
 
 NOW = et(15, 15)
+
+
+@pytest.fixture(autouse=True)
+def _no_spacing() -> Iterator[None]:
+    with patch.object(cr, "SEND_SPACING_SECONDS", 0):
+        yield
 
 
 @pytest.fixture
@@ -210,6 +223,35 @@ async def test_old_turn_ins_get_no_automatic_reminder(world: dict[str, Any], sen
     assert sent.await_count == 0
 
 
+async def test_unpublished_homework_gets_none(world: dict[str, Any], sent: AsyncMock) -> None:
+    await _submission(world, turned_in=NOW - timedelta(hours=1))
+    async with get_session_factory()() as s:
+        await s.execute(update(Assignment).where(Assignment.id == world["assignment_id"]).values(
+            status="draft",
+        ))
+        await s.commit()
+    await send_due_reminders(now=NOW)
+    assert sent.await_count == 0
+
+
+async def test_early_turn_in_still_gets_its_before_due_reminder(
+    world: dict[str, Any], sent: AsyncMock,
+) -> None:
+    """Turned in ten days ahead: the first goes at once, the second the
+    evening it's due — past the window that only guards the first."""
+    due = NOW + timedelta(days=10)
+    async with get_session_factory()() as s:
+        await s.execute(update(Assignment).where(Assignment.id == world["assignment_id"]).values(due_at=due))
+        await s.execute(update(AssignmentSection).where(
+            AssignmentSection.assignment_id == world["assignment_id"],
+        ).values(due_at=due))
+        await s.commit()
+    await _submission(world, turned_in=NOW - timedelta(minutes=20))
+    await send_due_reminders(now=NOW)
+    await send_due_reminders(now=due - timedelta(hours=3))
+    assert sent.await_count == 2
+
+
 async def test_both_ai_toggles_off_gets_none(world: dict[str, Any], sent: AsyncMock) -> None:
     await _submission(world, turned_in=NOW - timedelta(hours=1))
     async with get_session_factory()() as s:
@@ -263,8 +305,9 @@ async def test_a_retake_starts_the_count_over(world: dict[str, Any], sent: Async
     await send_due_reminders(now=NOW - timedelta(hours=4))
     assert sent.await_count == 2
     async with get_session_factory()() as s:
+        # What POST /retake writes: a new turn-in time (and retaken_at).
         await s.execute(update(Submission).where(Submission.id == sub_id).values(
-            retaken_at=NOW - timedelta(minutes=20),
+            submitted_at=NOW - timedelta(minutes=20), retaken_at=NOW - timedelta(minutes=20),
         ))
         await s.commit()
     await send_due_reminders(now=NOW)
