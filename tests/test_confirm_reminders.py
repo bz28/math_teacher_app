@@ -468,3 +468,16 @@ async def test_roster_flags_an_owed_confirm_with_ai_grading_off(
     )).json()["submissions"]
     assert row["ai_grade_block"] == "ai_disabled"
     assert row["owes_confirm"] is True
+
+
+async def test_failed_nudge_says_so_and_can_be_retried(
+    client: Any, world: dict[str, Any],
+) -> None:
+    sub_id = await _submission(world, turned_in=datetime.now(UTC) - timedelta(minutes=5))
+    with patch.object(cr, "deliver_email", AsyncMock(return_value=False)):
+        [res] = (await _nudge(client, world, [sub_id])).json()
+    assert res["outcome"] == "failed"
+    assert (await _reminders(sub_id))[0]["delivered"] is False
+    with patch.object(cr, "deliver_email", AsyncMock(return_value=True)):
+        [res] = (await _nudge(client, world, [sub_id])).json()
+    assert res["outcome"] == "sent"
