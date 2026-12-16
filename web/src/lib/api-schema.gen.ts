@@ -2640,6 +2640,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teacher/assignments/{assignment_id}/reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Nudge Students
+         * @description Remind each of these students to confirm their reading. One per
+         *     student per `NUDGE_COOLDOWN`, counting the automatic ones; a student
+         *     with nothing left to confirm (confirmed, flagged, graded, left the
+         *     class, a preview account) is left alone.
+         */
+        post: operations["nudge_students_v1_teacher_assignments__assignment_id__reminders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/teacher/assignments/{assignment_id}/sections": {
         parameters: {
             query?: never;
@@ -5854,6 +5877,23 @@ export interface components {
              */
             status: "served";
             variation: components["schemas"]["VariationPayload"];
+        };
+        /** NudgeRequest */
+        NudgeRequest: {
+            /** Submission Ids */
+            submission_ids: string[];
+        };
+        /** NudgeResult */
+        NudgeResult: {
+            /** Last Reminded At */
+            last_reminded_at: string | null;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "sent" | "failed" | "recently_reminded" | "nothing_to_confirm";
+            /** Submission Id */
+            submission_id: string;
         };
         /** OtherCourse */
         OtherCourse: {
@@ -11523,6 +11563,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nudge_students_v1_teacher_assignments__assignment_id__reminders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NudgeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NudgeResult"][];
                 };
             };
             /** @description Validation Error */

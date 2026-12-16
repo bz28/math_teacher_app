@@ -18,6 +18,7 @@ from api.core import photo_store
 from api.core.answer_units import units_not_in_work
 from api.core.audit_log import record_activity
 from api.core.class_rubric import MAX_CLASS_RULES
+from api.core.confirm_reminders import last_reminded_at, reminders_since_turn_in, turned_in_at
 from api.core.constants import DEFAULT_HOMEWORK_INSTRUCTIONS, MAX_RUBRIC_FIELD_CHARS
 from api.core.extraction_edits import apply_extraction_edits
 from api.core.graph_checklist import homework_checklists
@@ -1069,6 +1070,7 @@ async def list_submissions(
 
     now = datetime.now(UTC)
     due_by_student = await effective_due_dates(db, a, {sub.student_id for sub, *_ in rows})
+    reminders = await reminders_since_turn_in(db, {sub.id: turned_in_at(sub) for sub, *_ in rows})
     submissions = []
     for sub, grade, student_name, student_email, is_preview, job_status in rows:
         check = check_by_sub.get(sub.id)
@@ -1174,6 +1176,11 @@ async def list_submissions(
             # flight instead of offering the button again, and stop polling
             # once a job has settled without a grade (failed, skipped).
             "grading_job_status": job_status,
+            # The last "confirm your reading" email that reached the
+            # student on this turn-in (automatic or a teacher's nudge).
+            "last_reminded_at": (
+                last.isoformat() if (last := last_reminded_at(reminders[sub.id])) else None
+            ),
         })
 
     # Every personal due date on this homework (reopens), so the roster
