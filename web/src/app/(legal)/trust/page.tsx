@@ -61,7 +61,7 @@ const sections = [
           <tr><td>Anthropic</td><td>AI model (Claude)</td><td>The content each AI task needs. Zero data retention; never used for training.</td></tr>
           <tr><td>Railway (photos via Tigris Data)</td><td>Servers, database, photo storage</td><td>All Veradic data, encrypted in transit and at rest.</td></tr>
           <tr><td>Vercel</td><td>Website hosting</td><td>Web requests only. Its analytics run only on public marketing pages.</td></tr>
-          <tr><td>Resend</td><td>Account emails</td><td>Email address and message.</td></tr>
+          <tr><td>Resend</td><td>Account emails and homework reminders</td><td>Email address and message.</td></tr>
           <tr><td>Sentry</td><td>Error alerts</td><td>Technical error details only, never request contents or student work.</td></tr>
           <tr><td>Stripe</td><td>Billing for teachers who pay themselves</td><td>None.</td></tr>
           <tr><td>RevenueCat</td><td>Individual-plan subscriptions, mobile app and website</td><td>A random account ID and subscription status; for a website purchase, the account email we pass to its checkout and the payment details entered there. Never student work.</td></tr>

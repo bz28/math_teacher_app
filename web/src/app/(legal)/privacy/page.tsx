@@ -97,6 +97,7 @@ const sections = [
         <li>provide Veradic to the school: grading, understanding checks, practice, and the teacher's view of the class;</li>
         <li>keep accounts secure, prevent abuse, and fix problems;</li>
         <li>send account emails such as password resets and sign-in codes;</li>
+        <li>remind a student to finish a step on homework they already turned in (for example, checking that we read their work correctly). These reminders contain no grades or student work;</li>
         <li>meet our legal obligations.</li>
       </ul>
       <p>We do not use student data for any other purpose. We never build a profile of a student except what the school's own use of Veradic needs, such as the teacher's view of which problems a student found hard.</p>
@@ -127,7 +128,7 @@ const sections = [
           <tr><td>Anthropic</td><td>The AI model (Claude)</td><td>Homework photos and text, and the conversations needed for each task. Zero data retention; never used for training.</td></tr>
           <tr><td>Railway (photo storage through its provider, Tigris Data)</td><td>Hosts our servers, database and homework photo storage</td><td>All Veradic data, encrypted in transit and at rest.</td></tr>
           <tr><td>Vercel</td><td>Hosts our website</td><td>Web requests. Its visitor analytics run only on our public marketing pages, never on pages that students or teachers use.</td></tr>
-          <tr><td>Resend</td><td>Sends account emails</td><td>The recipient's email address and the email's content.</td></tr>
+          <tr><td>Resend</td><td>Sends account emails and homework reminders</td><td>The recipient's email address and the email's content.</td></tr>
           <tr><td>Sentry</td><td>Tells us when something breaks</td><td>Error reports with technical details only. They never include request contents or student work.</td></tr>
           <tr><td>Stripe</td><td>Billing, for teachers who pay for a plan themselves</td><td>The teacher's email address and subscription status. Never student data.</td></tr>
           <tr><td>RevenueCat</td><td>Subscriptions for individual plans, in the mobile app and on our website</td><td>The user's Veradic account ID (a random identifier, with no name or email) and subscription status. For a plan bought on our website, also the email address on the user's Veradic account, which we pass to its checkout, and the payment details entered there. Never student work.</td></tr>

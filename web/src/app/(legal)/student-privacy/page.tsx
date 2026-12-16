@@ -20,6 +20,7 @@ const sections = [
     title: "What we keep",
     content: `
       <p>Your school uses Veradic for homework. To make it work, we keep your name, your school email, your grade, and the classes you joined.</p>
+      <p>We use your email to help you sign in, and to remind you if you turned in homework but didn't finish a step, like checking that we read your work correctly. These reminders never include your grades or your work.</p>
       <p>We also keep the photos of your homework, what Veradic read from them, your grades, your teacher's comments, and your conversations with Veradic about your work.</p>
       <p>When Veradic asks you questions about your homework, we also note things like whether you switched to another tab and how long you took to answer. We never record what you paste, only that you pasted something.</p>
     `,
