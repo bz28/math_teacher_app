@@ -46,6 +46,7 @@ import { usePublishGrades } from "./_hooks/use-publish-grades";
 import { IntegrityCard } from "./_components/integrity-card";
 import { PinnedWorkRail } from "./_components/pinned-work";
 import { GradeAllButton, RegradeConfirmDialog } from "./_components/header-actions";
+import { UngradedReasons } from "./_components/ungraded-reasons";
 import { PublishButton, PublishConfirmDialog } from "./_components/publish-controls";
 
 // Suspense boundary required because the inner component reads
@@ -1555,30 +1556,12 @@ function HomeworkSectionReview({
                 {gradeAllError}
               </p>
             )}
-            {(awaitingStudentInSection > 0 ||
-              flaggedInSection > 0 ||
-              cantAiGradeInSection > 0 ||
-              tooLongInSection > 0) && (
-              // Ungraded work the button won't touch — said once, here,
-              // so the count beside it reads as complete rather than
-              // quietly short. Each row names its own reason.
-              <p className="text-[11.5px] text-text-muted">
-                {[
-                  awaitingStudentInSection > 0 &&
-                    `${awaitingStudentInSection} waiting on ${
-                      awaitingStudentInSection === 1 ? "the student" : "students"
-                    } to confirm`,
-                  flaggedInSection > 0 &&
-                    `${flaggedInSection} flagged as misread — grade from the photo`,
-                  cantAiGradeInSection > 0 &&
-                    `${cantAiGradeInSection} can’t be AI-graded — no readable work`,
-                  tooLongInSection > 0 &&
-                    `${tooLongInSection} too long for AI — grade by hand`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
+            <UngradedReasons
+              awaiting={awaitingStudentInSection}
+              flagged={flaggedInSection}
+              cantAiGrade={cantAiGradeInSection}
+              tooLong={tooLongInSection}
+            />
           </div>
         )}
       </div>
