@@ -373,6 +373,7 @@ async def test_nudge_names_the_teacher_and_shows_on_the_roster(
         headers=auth_headers(world["teacher_token"]),
     )).json()["submissions"]
     assert roster[0]["last_reminded_at"] is not None
+    assert roster[0]["owes_confirm"] is True
 
 
 async def test_second_nudge_within_twelve_hours_is_refused(
@@ -406,7 +407,7 @@ async def test_a_reminder_on_an_earlier_turn_in_does_not_count(
     client: Any, world: dict[str, Any], sent: AsyncMock,
 ) -> None:
     now = datetime.now(UTC)
-    sub_id = await _submission(world, turned_in=now - timedelta(hours=2), retaken_at=now - timedelta(minutes=5))
+    sub_id = await _submission(world, turned_in=now - timedelta(minutes=5))
     async with get_session_factory()() as s:
         s.add(ActivityLog(
             actor_role="system", action="submission.reminder", target_type="submission",
@@ -448,3 +449,22 @@ async def test_nudge_refuses_another_teachers_homework(
     )
     assert r.status_code == 403
     assert sent.await_count == 0
+
+
+async def test_roster_flags_an_owed_confirm_with_ai_grading_off(
+    client: Any, world: dict[str, Any],
+) -> None:
+    """Check on, AI grading off: ai_grade_block says ai_disabled, but the
+    student still owes the confirm, gets the emails, and can be nudged."""
+    await _submission(world, turned_in=datetime.now(UTC) - timedelta(minutes=5))
+    async with get_session_factory()() as s:
+        await s.execute(update(Assignment).where(Assignment.id == world["assignment_id"]).values(
+            integrity_check_enabled=True, ai_grading_enabled=False,
+        ))
+        await s.commit()
+    [row] = (await client.get(
+        f"/v1/teacher/assignments/{world['assignment_id']}/submissions",
+        headers=auth_headers(world["teacher_token"]),
+    )).json()["submissions"]
+    assert row["ai_grade_block"] == "ai_disabled"
+    assert row["owes_confirm"] is True

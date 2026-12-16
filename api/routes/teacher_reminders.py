@@ -2,6 +2,7 @@
 confirmed its reading. Same email as the automatic one, naming the
 teacher. See api/core/confirm_reminders.py."""
 
+import asyncio
 import uuid
 from datetime import UTC, datetime
 from typing import Literal
@@ -14,12 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.core.confirm_reminders import (
     KIND_TEACHER,
     NUDGE_COOLDOWN,
+    SEND_SPACING_SECONDS,
     Nudger,
     deliver_reminder,
     last_reminded_at,
     load_targets,
     reminders_since_turn_in,
-    turned_in_at,
 )
 from api.database import get_db
 from api.middleware.auth import CurrentUser, get_current_user_full, require_teacher
@@ -76,7 +77,10 @@ async def nudge_students(
                 submission_id=str(sid), outcome="nothing_to_confirm", last_reminded_at=None,
             ))
             continue
-        results.append(await _nudge_one(db, sid, nudger))
+        result = await _nudge_one(db, sid, nudger)
+        results.append(result)
+        if result.outcome in ("sent", "failed"):
+            await asyncio.sleep(SEND_SPACING_SECONDS)
     return results
 
 
@@ -84,7 +88,7 @@ async def _nudge_one(db: AsyncSession, submission_id: uuid.UUID, teacher: Nudger
     """Locked like the sweep's send, so a nudge and an automatic reminder
     racing on one student can't both go out."""
     await db.execute(
-        select(Submission.id).where(Submission.id == submission_id).with_for_update()
+        select(Submission.id).where(Submission.id == submission_id).with_for_update(key_share=True)
     )
     found = (await load_targets(db, [submission_id])).get(submission_id)
     if found is None:
@@ -94,7 +98,7 @@ async def _nudge_one(db: AsyncSession, submission_id: uuid.UUID, teacher: Nudger
         )
     target, sub, _ = found
     now = datetime.now(UTC)
-    reminders = (await reminders_since_turn_in(db, {submission_id: turned_in_at(sub)}))[submission_id]
+    reminders = (await reminders_since_turn_in(db, {submission_id: sub.submitted_at}))[submission_id]
     last = last_reminded_at(reminders)
     if last is not None and now - last < NUDGE_COOLDOWN:
         await db.rollback()
