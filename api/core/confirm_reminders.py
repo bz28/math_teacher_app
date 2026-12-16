@@ -57,7 +57,7 @@ from datetime import UTC, datetime, time, timedelta
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.config import settings
@@ -258,9 +258,14 @@ async def deliver_reminder(
     teacher: User | None = None,
     now: datetime,
 ) -> bool:
-    """Email the reminder and add its log row (the caller commits).
-    Returns whether Resend took it. A failed send is still recorded, so
-    an outage costs one reminder rather than retrying it every sweep."""
+    """Record the reminder, commit, then email it — so the caller's lock
+    on the submission isn't held through a slow Resend call, and a crash
+    mid-send can't let the next sweep send it again. The row says
+    delivered until the send fails; a failed send stays recorded, so an
+    outage costs one reminder rather than a retry every sweep. Returns
+    whether Resend took it."""
+    entry = record_reminder(db, target, kind=kind, teacher=teacher, delivered=True, now=now)
+    await db.commit()
     subject, body = reminder_email(
         course_name=target.course_name,
         homework_title=target.homework_title,
@@ -268,7 +273,9 @@ async def deliver_reminder(
         teacher_name=(teacher.name or None) if teacher is not None else None,
     )
     delivered = await deliver_email(to=[target.email], subject=subject, html=body)
-    record_reminder(db, target, kind=kind, teacher=teacher, delivered=delivered, now=now)
+    if not delivered:
+        entry.action_metadata = {**(entry.action_metadata or {}), "delivered": False}
+        await db.commit()
     return delivered
 
 
@@ -281,7 +288,7 @@ def record_reminder(
     teacher: User | None = None,
     delivered: bool = False,
     skipped: str | None = None,
-) -> None:
+) -> ActivityLog:
     meta: dict[str, Any] = {
         "kind": kind,
         "assignment_id": str(target.assignment_id),
@@ -290,7 +297,7 @@ def record_reminder(
     }
     if skipped:
         meta["skipped"] = skipped
-    db.add(ActivityLog(
+    entry = ActivityLog(
         actor_user_id=teacher.id if teacher is not None else None,
         actor_role=teacher.role if teacher is not None else "system",
         school_id=target.school_id,
@@ -299,7 +306,9 @@ def record_reminder(
         target_id=target.submission_id,
         action_metadata=meta,
         performed_at=now,
-    ))
+    )
+    db.add(entry)
+    return entry
 
 
 async def load_targets(
@@ -364,11 +373,22 @@ async def send_due_reminders(*, now: datetime | None = None) -> dict[str, int]:
     async with get_session_factory()() as db:
         candidates = list((await db.execute(
             select(Submission.id)
+            .join(Assignment, Assignment.id == Submission.assignment_id)
             .where(
                 Submission.extraction.is_not(None),
                 Submission.extraction_confirmed_at.is_(None),
                 Submission.extraction_flagged_at.is_(None),
                 Submission.submitted_at >= now - SWEEP_LOOKBACK,
+                Assignment.status == "published",
+                Assignment.integrity_check_enabled | Assignment.ai_grading_enabled,
+                # Past the first's window only work that already had a
+                # reminder on this turn-in can have one coming.
+                (Submission.submitted_at >= now - AUTO_WINDOW) | exists().where(
+                    ActivityLog.action == REMINDER_ACTION,
+                    ActivityLog.target_type == "submission",
+                    ActivityLog.target_id == Submission.id,
+                    ActivityLog.performed_at >= Submission.submitted_at,
+                ),
             )
             .order_by(Submission.submitted_at)
         )).scalars().all())
@@ -430,5 +450,4 @@ async def _send_if_due(
             await db.commit()
             return "skipped"
         delivered = await deliver_reminder(db, target, kind=KIND_AUTO, now=now)
-        await db.commit()
         return "sent" if delivered else "failed"
