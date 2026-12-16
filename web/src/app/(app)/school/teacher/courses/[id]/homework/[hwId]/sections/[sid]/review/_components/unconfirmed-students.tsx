@@ -9,6 +9,9 @@ import type { RosterEntry } from "../_lib/types";
 // or a nudge; the button hides inside that window rather than offering
 // a click the server would turn down.
 const COOLDOWN_MS = 12 * 60 * 60 * 1000;
+// Under the server's 60 per call, and short enough that each call
+// finishes well inside its timeout.
+const BATCH = 20;
 
 type Row = { submissionId: string; name: string; lastRemindedAt: string | null };
 
@@ -55,9 +58,12 @@ export function UnconfirmedStudents({
     setError(null);
     setBusy((b) => new Set([...b, ...ids]));
     try {
-      const out = await teacher.nudgeStudents(assignmentId, ids);
-      setResults((r) => ({ ...r, ...Object.fromEntries(out.map((x) => [x.submission_id, x])) }));
-      const failed = out.filter((x) => x.outcome === "failed").length;
+      let failed = 0;
+      for (let i = 0; i < ids.length; i += BATCH) {
+        const out = await teacher.nudgeStudents(assignmentId, ids.slice(i, i + BATCH));
+        setResults((r) => ({ ...r, ...Object.fromEntries(out.map((x) => [x.submission_id, x])) }));
+        failed += out.filter((x) => x.outcome === "failed").length;
+      }
       if (failed > 0) {
         setError(
           failed === 1
