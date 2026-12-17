@@ -92,8 +92,12 @@ export function MethodTagChips({
   };
 
   const saveTags = (next: TagIn[]) => save(() => onSaveTags(tagsForSave(next)));
+  // Refocus whether or not the save worked: the busy row disables the
+  // focused ×, which drops focus to the page either way (the effect leaves
+  // it alone if the teacher has moved it somewhere real).
   const remove = (i: number) => {
-    void saveTags(tags.filter((_, j) => j !== i)).then((ok) => ok && setRefocus(true));
+    setRefocus(true);
+    void saveTags(tags.filter((_, j) => j !== i));
   };
   const add = async (tag: TagIn) => {
     const ok = await saveTags([...tags, tag]);
@@ -106,10 +110,9 @@ export function MethodTagChips({
   const setDrawing = async (next: boolean) => {
     if (!onSetDrawing) return;
     const ok = await save(() => onSetDrawing(next));
-    if (ok) {
-      setMenuOpen(false);
-      setRefocus(true);
-    }
+    if (ok) setMenuOpen(false);
+    // Removing the chip from its × (no menu open) loses focus the same way.
+    if (ok || !next) setRefocus(true);
   };
 
   const offered = addableTypes(tags);
