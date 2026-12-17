@@ -12,6 +12,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from api.core.auth import create_access_token, hash_password
 from api.database import get_session_factory
@@ -474,3 +475,38 @@ async def test_flag_kind_keeps_a_check_apart_from_a_photo_problem(client: AsyncC
     }
     assert all(by_sub[str(v)]["flagged"] == (kinds[k] is not None) for k, v in {
         "asked": asked, "blurry": blurry, "plain": plain}.items())
+
+
+async def test_disputed_reading_clears_once_teacher_approves_a_grade(client: AsyncClient) -> None:
+    """A student-flagged reading asks one thing of the teacher: grade it
+    from the photo. Once she approves that grade (reviewed_at) the flag is
+    settled. It used to stay flagged forever, so a reviewed, published row
+    kept the homework in "Needs you today" and "Needs your eyes · 1" on
+    the review page (teacher report c5fb1569)."""
+    w = await _seed()
+    hw = await _publish_hw(w, due_at=None)
+    sub_id = await _add_submission(w, hw)
+    now = datetime.now(UTC)
+    async with get_session_factory()() as s:
+        (await s.get(Submission, sub_id)).extraction_flagged_at = now
+        # Hand-graded but not yet approved: still flagged.
+        s.add(SubmissionGrade(submission_id=sub_id, final_score=81.0))
+        await s.commit()
+    items = (await _get(w, client))["items"]
+    assert [(i["reason"], i["flag_kind"]) for i in items] == [("flagged", "reading")]
+
+    async with get_session_factory()() as s:
+        grade = (await s.execute(
+            select(SubmissionGrade).where(SubmissionGrade.submission_id == sub_id)
+        )).scalar_one()
+        grade.reviewed_at = now
+        grade.grade_published_at = now
+        grade.published_final_score = 81.0
+        await s.commit()
+    assert await _get(w, client) == {"items": [], "total": 0}
+
+    # The course pills share the predicate: nothing flagged, nothing to review.
+    r = await client.get("/v1/teacher/courses", headers=_auth(w["teacher_token"]))
+    assert r.status_code == 200, r.text
+    course = next(c for c in r.json()["courses"] if c["id"] == str(w["course_id"]))
+    assert (course["flagged"], course["to_review"]) == (0, 0)

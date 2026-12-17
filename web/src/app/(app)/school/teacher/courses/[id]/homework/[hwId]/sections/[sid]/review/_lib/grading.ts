@@ -1,4 +1,4 @@
-import { isFlaggedSubmission } from "@/components/school/teacher/roster-flagged";
+import { isFlaggedSubmission, readingFlagOpen } from "@/components/school/teacher/roster-flagged";
 import type {
   AiGradeBlock,
   AiGradeEntry,
@@ -274,12 +274,10 @@ export function rowStatusLabel(
   }
   // Student said "the reader got my work wrong" on the confirm screen —
   // the submission skipped AI grading + integrity entirely and needs a
-  // manual pass. Surface it loudly (red) until the teacher publishes a
-  // clean grade, at which point the published branch below takes over.
-  if (
-    sub.extraction_flagged_at &&
-    !(sub.grade_published_at && !sub.grade_dirty)
-  ) {
+  // manual pass. Surface it loudly (red) until the teacher approves a
+  // grade for it — the same rule the Flagged count uses — after which
+  // the graded / published branches below take over.
+  if (readingFlagOpen(sub)) {
     return {
       text: "Reader misread · review",
       dotClass: "bg-[color:var(--color-error)]",

@@ -46,7 +46,9 @@ def flag_kind_case() -> Any:
                 no recorded reason: the roster's "Inconclusive"), unresolved
       reading — the check skipped an unreadable photo, unresolved
               — AI grading skipped it as unreadable and there's no grade
-              — the student flagged the reading as wrong
+              — the student flagged the reading as wrong, until the
+                teacher has approved a grade for it (reviewed_at): she
+                graded from the photo, which is all the flag asks of her
       too_long — AI grading ran out of room (too long to grade in one
                 pass) and there's no grade
 
@@ -78,7 +80,13 @@ def flag_kind_case() -> Any:
             ),
             FLAG_READING,
         ),
-        (Submission.extraction_flagged_at.is_not(None), FLAG_READING),
+        (
+            and_(
+                Submission.extraction_flagged_at.is_not(None),
+                SubmissionGrade.reviewed_at.is_(None),
+            ),
+            FLAG_READING,
+        ),
         (
             and_(
                 SubmissionGrade.ai_grading_status == "skipped_too_long",
