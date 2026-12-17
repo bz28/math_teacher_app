@@ -4,8 +4,24 @@ import type { TeacherSubmissionRow } from "@/lib/api";
 
 export type FlaggedInput = Pick<
   TeacherSubmissionRow,
-  "extraction_flagged_at" | "ai_grading_status" | "final_score" | "integrity_overview"
+  | "extraction_flagged_at"
+  | "ai_grading_status"
+  | "final_score"
+  | "reviewed_at"
+  | "integrity_overview"
 >;
+
+/** The student said the reading was wrong and the teacher hasn't yet
+ *  approved a grade for it. Approving (or a hand grade covering every
+ *  problem, which stamps `reviewed_at` itself) is how she settles it —
+ *  there is no separate "resolve" for a disputed reading. The roster's
+ *  status pill and the Flagged count both read this, so the row and the
+ *  count can't disagree. Mirrors the reading branch of `flag_kind_case`. */
+export function readingFlagOpen(
+  sub: Pick<TeacherSubmissionRow, "extraction_flagged_at" | "reviewed_at">,
+): boolean {
+  return !!sub.extraction_flagged_at && !sub.reviewed_at;
+}
 
 /** True when the roster's Flagged filter lists this submission.
  *
@@ -26,8 +42,8 @@ export type FlaggedInput = Pick<
  */
 export function isFlaggedSubmission(sub: FlaggedInput): boolean {
   // Student-raised "reader got something wrong": no AI ran, the teacher
-  // grades from the photo.
-  if (sub.extraction_flagged_at) return true;
+  // grades from the photo — open until she approves that grade.
+  if (readingFlagOpen(sub)) return true;
   // The AI couldn't grade it (unreadable photo / too long) and nobody has
   // yet. No integrity row involved, so no resolution to check.
   if (

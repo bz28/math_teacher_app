@@ -24,6 +24,7 @@ const base: FlaggedInput = {
   extraction_flagged_at: null,
   ai_grading_status: null,
   final_score: 80,
+  reviewed_at: null,
   integrity_overview: overview({ disposition: "pass" }),
 };
 
@@ -80,14 +81,18 @@ test("a check the student didn't finish never flags", () => {
   assert.equal(isFlaggedSubmission({ ...base, integrity_overview: null }), false);
 });
 
-test("a disputed reading flags with no check row", () => {
+test("a disputed reading flags until the teacher approves a grade for it", () => {
+  const disputed = {
+    ...base,
+    integrity_overview: null,
+    extraction_flagged_at: "2026-10-28T10:00:00Z",
+  };
+  assert.equal(isFlaggedSubmission(disputed), true);
+  // Graded from the photo and approved: handled, even once published —
+  // it used to stay flagged forever ("needs your eyes" on a finished row).
   assert.equal(
-    isFlaggedSubmission({
-      ...base,
-      integrity_overview: null,
-      extraction_flagged_at: "2026-10-28T10:00:00Z",
-    }),
-    true,
+    isFlaggedSubmission({ ...disputed, reviewed_at: "2026-10-29T10:00:00Z" }),
+    false,
   );
 });
 
