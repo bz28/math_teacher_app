@@ -4,7 +4,7 @@ versions of them."""
 
 import copy
 import uuid
-from datetime import UTC, datetime
+from datetime import datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -258,11 +258,9 @@ async def duplicate_homework(
         )
     db.add(copy_)
     await db.flush()
-    # Stamped now, as the sections endpoint does for a draft: publish only
-    # fills the rows it fans out itself.
-    now = datetime.now(UTC)
+    # The copy is a draft: its sections get a publish time on Publish.
     for sid in dict.fromkeys(section_ids):
         db.add(AssignmentSection(
-            assignment_id=copy_.id, section_id=sid, published_at=now, due_at=due_at,
+            assignment_id=copy_.id, section_id=sid, due_at=due_at,
         ))
     return copy_

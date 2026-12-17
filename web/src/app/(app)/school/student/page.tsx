@@ -11,6 +11,7 @@ import { useAuthStore } from "@/stores/auth";
 import { TOUR_IDS, useTour } from "@/components/tour";
 import { DashboardCard } from "@/components/school/student/dashboard-card";
 import { DashboardAssignmentRow } from "@/components/school/student/dashboard-assignment-row";
+import { DashboardPracticeRow } from "@/components/school/student/dashboard-practice-row";
 import { StudentGradeRow } from "@/components/school/student/student-grade-row";
 import { SidebarJoinModal } from "@/components/school/student/sidebar-join-modal";
 import { Button, PageErrorState } from "@/components/ui";
@@ -168,7 +169,7 @@ export default function SchoolStudentDashboard() {
     );
   }
 
-  const { first_name, due_this_week, overdue, closed, in_review, recently_graded } = data;
+  const { first_name, due_this_week, overdue, closed, in_review, recently_graded, practice_waiting } = data;
   const dueCount = due_this_week.length + overdue.length;
   // Turned in, one step left (confirm the reading / finish the check).
   // Its own card above Due: it's the quickest thing on the page to finish.
@@ -234,6 +235,19 @@ export default function SchoolStudentDashboard() {
             )}
           </DashboardCard>
         </div>
+
+        {/* Practice the teacher published and the student hasn't done.
+            After the homework (that's graded and due); before the
+            graded work, so a new set doesn't hide behind a tab. */}
+        {practice_waiting.length > 0 && (
+          <div className="dashboard-card-enter" style={{ animationDelay: "120ms" }}>
+            <DashboardCard title="Practice" count={practice_waiting.length}>
+              {practice_waiting.map((p) => (
+                <DashboardPracticeRow key={p.assignment_id} practice={p} />
+              ))}
+            </DashboardCard>
+          </div>
+        )}
 
         <div
           data-tour-id={TOUR_IDS.studentGetUnstuck}

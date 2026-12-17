@@ -1,0 +1,122 @@
+[
+  {
+    "final_answer": "Amplitude $3$, period $\\pi$",
+    "step1_title": "Amplitude",
+    "step1": "$|A| = |3| = 3$",
+    "hint_shown": false
+  },
+  {
+    "final_answer": "Amplitude $2$, period $4\\pi$, midline $y = 1$",
+    "step1_title": "Amplitude",
+    "step1": "$|-2| = 2$ — the negative sign reflects the graph but doesn't change the amplitude.",
+    "hint_shown": false
+  },
+  {
+    "final_answer": "Maximum height $45$ ft; one revolution takes $30$ s",
+    "step1_title": "Maximum height",
+    "step1": "$-20\\cos(\\cdot)$ is largest when $\\cos = -1$: $h = 25 + 20 = 45$ ft.",
+    "hint_shown": false
+  },
+  {
+    "final_answer": "$d = 2$",
+    "step1_title": "Understand the Setup",
+    "step1": "Both lines have the **same left-hand side** ($5x - 12y$), which confirms they are parallel — they never intersect. The distance between two parallel lines of the form $ax + by = c_1$ and $ax + by = c_2$ is given by the formula:\n\n$$d = \\frac{|c_1 - c_2|}{\\sqrt{a^2 + b^2}}$$\n\nThis works because the numerator measures how far apart the two constant values are, and the denominator **normalizes** for the direction of the normal vector $(a, b)$, converting that raw gap into a true perpendicular distance.",
+    "hint_shown": false
+  },
+  {
+    "final_answer": "$x = 3, \\quad y = 5$",
+    "step1_title": "Understand the Problem",
+    "step1": "We have two equations and two unknowns ($x$ and $y$). The **substitution method** works by using one equation to express one variable in terms of the other, then plugging that expression into the second equation — turning two equations into one with a single unknown we can solve directly.\n\nThe key observation here: the first equation already gives us $y$ by itself ($y = 3x - 4$), so we can drop it straight into the second equation with zero extra work.",
+    "hint_shown": false
+  },
+  {
+    "final_answer": "$\\sin\\theta = -\\dfrac{12}{13}, \\quad \\cos\\theta = \\dfrac{5}{13}, \\quad \\tan\\theta = -\\dfrac{12}{5}$\n\n$\\csc\\theta = -\\dfrac{13}{12}, \\quad \\sec\\theta = \\dfrac{13}{5}, \\quad \\cot\\theta = -\\dfrac{5}{12}$",
+    "step1_title": "Understand the Setup",
+    "step1": "We're given $\\cos\\theta = \\dfrac{5}{13}$ with $\\theta$ in **Quadrant IV**.\n\nThe key facts to keep in mind:\n- In Quadrant IV, $x > 0$ and $y < 0$, so **cosine is positive** and **sine is negative**.\n- The Pythagorean identity $\\sin^2\\theta + \\cos^2\\theta = 1$ lets us recover $\\sin\\theta$ from $\\cos\\theta$ alone — we just need to pick the correct sign based on the quadrant.\n- Once we have $\\sin\\theta$ and $\\cos\\theta$, all other trig functions follow immediately from their definitions.",
+    "hint_shown": false
+  },
+  {
+    "final_answer": "$(a)\\ WX = 11$\n\n$(b)\\ XY = 8$\n\n$(c)$ Yes, $X$ is between $W$ and $Y$ because $WX + XY = 11 + 8 = 19 = WY$, satisfying the Segment Addition Postulate. $\\checkmark$",
+    "step1_title": "Understand the Setup",
+    "step1": "We have three points on a number line:\n- $W = -8$\n- $X = 3$\n- $Y = 11$\n\nThe **distance between two points** on a number line is always the **absolute value of their difference** — we subtract the coordinates and take the absolute value so distance is never negative.\n\n$$\\text{Distance} = |\\text{coordinate}_2 - \\text{coordinate}_1|$$\n\nFor part (c), the **Segment Addition Postulate** says: if $X$ is *between* $W$ and $Y$, then the two smaller distances must add up exactly to the total distance $WY$.\n$$WX + XY = WY$$",
+    "hint_shown": false
+  },
+  {
+    "final_answer": "$x = 7$ and each alternate interior angle measures $46°$.",
+    "step1_title": "Understand the Setup",
+    "step1": "Two parallel lines $p$ and $q$ are cut by a transversal, creating two **alternate interior angles**: $(7x - 3)°$ and $(4x + 18)°$.\n\nAlternate interior angles sit on **opposite sides** of the transversal, between the two parallel lines. The key property: **when lines are parallel, alternate interior angles are always equal.** So we simply set the two expressions equal to each other and solve.",
+    "hint_shown": false
+  },
+  {
+    "final_answer": "**(a)** $M = 6$\n\n**(b)** $PM = MQ = 12$",
+    "step1_title": "Understand the Problem",
+    "step1": "We have three points on a number line: $P = -6$, $Q = 18$, and $M$ is the **midpoint** of $\\overline{PQ}$. A midpoint sits exactly halfway between two points, so it splits the segment into **two equal halves**.\n\nFor any midpoint problem: average the two endpoints to find the middle, then subtract to find the half-lengths.",
+    "hint_shown": false
+  },
+  {
+    "final_answer": "$\\theta = \\frac{\\pi}{3}, \\frac{5\\pi}{3}$",
+    "step1_title": "Isolate",
+    "step1": "$\\cos\\theta = \\frac{1}{2}$",
+    "hint_shown": true
+  },
+  {
+    "final_answer": "$MN = 14$",
+    "step1_title": "Understand the Setup",
+    "step1": "We have trapezoid $ABCD$ with parallel bases $\\overline{AB} = 18$ and $\\overline{DC} = 10$. Points $M$ and $N$ are the midpoints of the two **legs** ($\\overline{AD}$ and $\\overline{BC}$), so $\\overline{MN}$ is the **midsegment** of the trapezoid.\n\nThe key insight: the midsegment of a trapezoid is parallel to both bases, and its length is exactly the **average** of the two base lengths. No coordinates or algebra needed — one formula finishes the problem.",
+    "hint_shown": true
+  },
+  {
+    "final_answer": "$(0,\\ 5)$ and $(-3,\\ -4)$",
+    "step1_title": "Understand the Problem",
+    "step1": "We have two equations: a **circle** $x^2 + y^2 = 25$ (radius 5, centered at the origin) and a **line** $3x - y = -5$. Solving the system means finding the points where the line crosses the circle.\n\nThe smartest move here is **substitution** — isolate one variable from the simpler linear equation and plug it into the circle. This turns a two-variable problem into a one-variable polynomial we can factor.",
+    "hint_shown": true
+  },
+  {
+    "final_answer": "$d = \\dfrac{7}{5} = 1.40$",
+    "step1_title": "Understand the Problem",
+    "step1": "We need the **shortest distance** from a single point to a line. The shortest path from a point to a line is always the **perpendicular** from the point to the line — and there's a ready-made formula that computes exactly this length without having to construct the perpendicular manually.\n\nFor a line $ax + by + c = 0$ and a point $(x_0, y_0)$, the distance is:\n$$d = \\frac{|ax_0 + by_0 + c|}{\\sqrt{a^2 + b^2}}$$\n\nThe **numerator** measures how far the point is from satisfying the line's equation; the **denominator** normalizes for the slope of the line. Identify the ingredients from our problem:",
+    "hint_shown": true
+  },
+  {
+    "final_answer": "$y = \\frac{3}{5}x + \\frac{17}{5}$",
+    "step1_title": "Understand the Problem",
+    "step1": "We need a line through $(1, 4)$ that is **parallel** to $3x - 5y = 10$.\n\n**Key insight:** Parallel lines have the **exact same slope**. So if we can pull the slope out of the given line, we already know the slope of our new line. Then we just need to find the right **y-intercept** so the new line passes through $(1, 4)$.",
+    "hint_shown": true
+  },
+  {
+    "final_answer": "$\\angle K < \\angle L < \\angle M$",
+    "step1_title": "Understand the Problem",
+    "step1": "We have $\\triangle KLM$ with side lengths $KL = 11$, $LM = 7$, and $KM = 9$. We need to order the three angles by size.\n\n**Key principle:** In any triangle, a **larger side is always opposite a larger angle**. This means we don't need to calculate any angles — we just need to figure out which side sits across from each angle, then rank the sides.",
+    "hint_shown": true
+  },
+  {
+    "final_answer": "$AC = \\sqrt{336} \\approx 18.33, \\quad \\angle A \\approx 15.26°, \\quad \\angle B \\approx 74.74°$",
+    "step1_title": "Understand the Setup",
+    "step1": "We have right triangle $ABC$ with the right angle at $C$, so $\\overline{AB}$ is the hypotenuse. The known measurements are:\n- Hypotenuse: $AB = 19$\n- Leg: $BC = 5$\n- Unknown leg: $AC = ?$\n\nThe **key insight**: once we know two sides of a right triangle, the Pythagorean theorem gives us the third side instantly, and the trig ratios $\\sin$, $\\cos$, $\\tan$ connect the sides directly to the angles.",
+    "hint_shown": true
+  },
+  {
+    "final_answer": "$FH = 30$",
+    "step1_title": "Understand the Setup",
+    "step1": "In a rectangle, the two diagonals ($\\overline{FH}$ and $\\overline{GI}$) **always bisect each other** — they cut each other into two equal halves at their intersection point $J$. This means $J$ is the midpoint of both diagonals, so every half-diagonal from the center is the same length:\n$$FJ = GJ = HJ = IJ$$\nThis is the key property that lets us set up an equation directly.",
+    "hint_shown": true
+  },
+  {
+    "final_answer": "$1.28 \\times 10^{3}$",
+    "step1_title": "Understand the Problem",
+    "step1": "We're multiplying two numbers written in **scientific notation** — each number has the form $a \\times 10^n$.\n\nThe key insight: since everything is multiplication, we can **freely regroup** — multiply the decimal parts together, and multiply the powers of 10 together separately. Then check if the result is in proper scientific notation (the decimal part must be between 1 and 10).",
+    "hint_shown": true
+  },
+  {
+    "final_answer": "$\\dfrac{b^{6}}{a^{5}}$",
+    "step1_title": "Understand the Problem",
+    "step1": "We have a fraction with variables raised to **negative exponents**. The goal is to end up with only positive exponents.\n\nThe key insight: a **negative exponent means \"flip it to the other side of the fraction.\"** Specifically, $x^{-n} = \\frac{1}{x^n}$, so a negative exponent in the numerator moves to the denominator (and vice versa), becoming positive.\n\nOnce everything is on the correct side, we use the rule: **when dividing same bases, subtract exponents** — $\\frac{x^m}{x^n} = x^{m-n}$.\n\nOur expression: $$\\frac{a^{-3}b^{5}}{a^{2}b^{-1}}$$",
+    "hint_shown": true
+  },
+  {
+    "final_answer": "$x = \\pm 4, \\quad XY = 142$",
+    "step1_title": "Understand the Setup",
+    "step1": "Since $M$ is the **midpoint** of $\\overline{XY}$, it splits the segment into two perfectly equal halves. That one fact is the entire key to this problem: $$XM = MY$$ We don't need any other formula — just set the two expressions equal and solve.",
+    "hint_shown": true
+  }
+]

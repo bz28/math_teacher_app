@@ -3003,7 +3003,16 @@ export interface StudentPracticeSummary {
   problem_count: number;
   source_homework_id: string | null;
   source_homework_title: string | null;
+  /** This student's progress: "new" (untouched), "learned" (read the
+   *  walkthroughs, never practiced) or "practiced" (finished a run). */
+  status: StudentPracticeStatus;
+  /** The latest finished run: first-try count out of problems answered.
+   *  Null until the set is practiced. */
+  last_run_first_try: number | null;
+  last_run_total: number | null;
 }
+
+export type StudentPracticeStatus = Schemas["StudentPracticeSummary"]["status"];
 
 /** Per-problem payload on a practice detail. Unlike HW primaries,
  *  practice problems expose the full answer + steps since the whole
@@ -3233,7 +3242,12 @@ export interface StudentDashboardResponse {
   closed: DashboardAssignment[];
   in_review: DashboardAssignment[];
   recently_graded: DashboardGrade[];
+  /** Published practice the student hasn't practiced yet, reached in the
+   *  last 3 weeks. Newest first. */
+  practice_waiting: DashboardPractice[];
 }
+
+export type DashboardPractice = Schemas["DashboardPractice"];
 
 export interface StudentGradesResponse {
   grades: DashboardGrade[];

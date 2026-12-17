@@ -5075,6 +5075,33 @@ export interface components {
             title: string;
         };
         /**
+         * DashboardPractice
+         * @description A practice set waiting on the dashboard: published to the student,
+         *     not practiced yet. Ungraded, so no due date or score.
+         */
+        DashboardPractice: {
+            /** Assignment Id */
+            assignment_id: string;
+            /** Course Id */
+            course_id: string;
+            /** Course Name */
+            course_name: string;
+            /** Problem Count */
+            problem_count: number;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "learned";
+            /** Title */
+            title: string;
+        };
+        /**
          * Deduction
          * @description One line in a problem's itemized grade receipt — the AI's
          *     justification for a single point change. Threaded through the teacher
@@ -6432,6 +6459,8 @@ export interface components {
             in_review: components["schemas"]["DashboardAssignment"][];
             /** Overdue */
             overdue: components["schemas"]["DashboardAssignment"][];
+            /** Practice Waiting */
+            practice_waiting: components["schemas"]["DashboardPractice"][];
             /** Recently Graded */
             recently_graded: components["schemas"]["DashboardGrade"][];
         };
@@ -6621,12 +6650,21 @@ export interface components {
         StudentPracticeSummary: {
             /** Assignment Id */
             assignment_id: string;
+            /** Last Run First Try */
+            last_run_first_try: number | null;
+            /** Last Run Total */
+            last_run_total: number | null;
             /** Problem Count */
             problem_count: number;
             /** Source Homework Id */
             source_homework_id: string | null;
             /** Source Homework Title */
             source_homework_title: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "learned" | "practiced";
             /** Title */
             title: string;
         };

@@ -98,6 +98,7 @@ from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
 from api.schemas.extraction import ExtractionOut, SubmissionFileOut
 from api.services.bank import approved_practice_items, problem_ids_in_content
+from api.services.student_practice_progress import practice_progress, waiting_practice
 
 logger = logging.getLogger(__name__)
 
@@ -460,6 +461,13 @@ class StudentPracticeSummary(BaseModel):
     problem_count: int
     source_homework_id: str | None
     source_homework_title: str | None
+    # This student's progress (api/services/student_practice_progress.py):
+    # "new" = never opened a run or walkthrough, "learned" = read the
+    # walkthroughs but never practiced, "practiced" = finished a run.
+    status: Literal["new", "learned", "practiced"]
+    # The latest finished run: first-try count out of problems answered.
+    last_run_first_try: int | None
+    last_run_total: int | None
 
 
 class StudentPracticeProblem(BaseModel):
@@ -762,6 +770,18 @@ class DashboardAssignment(BaseModel):
     can_resubmit: bool = False
 
 
+class DashboardPractice(BaseModel):
+    """A practice set waiting on the dashboard: published to the student,
+    not practiced yet. Ungraded, so no due date or score."""
+    assignment_id: str
+    course_id: str
+    course_name: str
+    title: str
+    problem_count: int
+    status: Literal["new", "learned"]
+    published_at: datetime
+
+
 class DashboardGrade(BaseModel):
     assignment_id: str
     title: str
@@ -784,6 +804,9 @@ class StudentDashboardResponse(BaseModel):
     closed: list[DashboardAssignment]
     in_review: list[DashboardAssignment]
     recently_graded: list[DashboardGrade]
+    # Published practice the student hasn't practiced yet, reached in the
+    # last 3 weeks (student_practice_progress.waiting_practice).
+    practice_waiting: list[DashboardPractice]
 
 
 class StudentGradesResponse(BaseModel):
@@ -1432,6 +1455,7 @@ async def list_practice(
         )).all()
         source_titles = {sid: title for sid, title in src_rows}
 
+    progress = await practice_progress(db, user.id, aid_rows)
     return [
         StudentPracticeSummary(
             assignment_id=str(a.id),
@@ -1444,6 +1468,9 @@ async def list_practice(
                 source_titles.get(a.source_homework_id)
                 if a.source_homework_id else None
             ),
+            status=progress[a.id].status,
+            last_run_first_try=progress[a.id].last_run_first_try,
+            last_run_total=progress[a.id].last_run_total,
         )
         for a in rows
     ]
@@ -1490,6 +1517,18 @@ async def get_dashboard(
     }
 
     first_name = user.name.split(" ", 1)[0] if user.name else ""
+    practice_waiting = [
+        DashboardPractice(
+            assignment_id=str(w.assignment_id),
+            course_id=str(w.course_id),
+            course_name=w.course_name,
+            title=w.title,
+            problem_count=w.problem_count,
+            status="learned" if w.status == "learned" else "new",
+            published_at=w.published_at,
+        )
+        for w in await waiting_practice(db, user.id, datetime.now(UTC))
+    ]
 
     if not section_ids:
         return StudentDashboardResponse(
@@ -1499,6 +1538,7 @@ async def get_dashboard(
             closed=[],
             in_review=[],
             recently_graded=[],
+            practice_waiting=practice_waiting,
         )
 
     # Every published HW the student has access to, paired with the
@@ -1529,6 +1569,7 @@ async def get_dashboard(
             closed=[],
             in_review=[],
             recently_graded=[],
+            practice_waiting=practice_waiting,
         )
 
     # Which of these has the student submitted? We carry submitted_at
@@ -1729,6 +1770,7 @@ async def get_dashboard(
         closed=closed,
         in_review=in_review,
         recently_graded=recently_graded,
+        practice_waiting=practice_waiting,
     )
 
 

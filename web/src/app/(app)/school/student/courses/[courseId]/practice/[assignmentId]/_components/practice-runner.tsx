@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { LearnRunner } from "./learn-runner";
 import { buildChoices } from "@/lib/practice-choices";
 import {
+  firstStepHint,
   encouragementFor,
   isLearnable,
   isSolved,
@@ -88,6 +89,9 @@ export function PracticeRunner({
   const [picked, setPicked] = useState<string | null>(null);
   const [triedWrong, setTriedWrong] = useState(false);
   const [result, setResult] = useState<Outcome | null>(null);
+  // After a first miss the student can open step 1 of the worked
+  // solution before retrying. Step 1 only: the method, never the answer.
+  const [hintOpen, setHintOpen] = useState(false);
   // The revealed problem's walkthrough, opened in place so the run keeps
   // its position. The outcome stays "revealed" — learning it afterwards
   // doesn't make it solved.
@@ -141,6 +145,7 @@ export function PracticeRunner({
     setPicked(null);
     setTriedWrong(false);
     setResult(null);
+    setHintOpen(false);
   }
 
   if (done) {
@@ -157,6 +162,7 @@ export function PracticeRunner({
           setPicked(null);
           setTriedWrong(false);
           setResult(null);
+          setHintOpen(false);
           setDone(false);
           postedRef.current = false; // a fresh run records its own session
         }}
@@ -197,6 +203,7 @@ export function PracticeRunner({
       ? "wrong"
       : null;
   const revealAnswer = result === "revealed" ? correctAnswer : undefined;
+  const hint = triedWrong && !result ? firstStepHint(problem, correctAnswer) : null;
   const selectedChoice = picked === null ? null : choices.indexOf(picked);
 
   return (
@@ -241,6 +248,15 @@ export function PracticeRunner({
             onSelectChoice={handlePick}
             disableChoices={result !== null}
             correctAnswer={revealAnswer}
+            retryHint={
+              hint && (
+                <StartHint
+                  hint={hint}
+                  open={hintOpen}
+                  onOpen={() => setHintOpen(true)}
+                />
+              )
+            }
           />
         </motion.div>
       </AnimatePresence>
@@ -419,6 +435,43 @@ function ResultRow({
         <div className="mt-0.5 line-clamp-2 text-sm text-text-primary">
           <MathText text={problem.question} />
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ── First-miss nudge ──
+
+/** "See how to start": step 1 of the worked solution, folded until the
+ *  student asks. Lives inside the "try again" box so it reads as help
+ *  with this retry, and it never names the answer (firstStepHint). */
+function StartHint({
+  hint,
+  open,
+  onOpen,
+}: {
+  hint: { title: string | null; description: string };
+  open: boolean;
+  onOpen: () => void;
+}) {
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        className="mt-2 block text-sm font-semibold text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+      >
+        See how to start
+      </button>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-[--radius-sm] border border-border-light bg-surface p-3 font-normal text-text-primary">
+      <p className="text-xs font-semibold text-text-secondary">
+        {hint.title ? `First step: ${hint.title}` : "First step"}
+      </p>
+      <div className="mt-1 text-sm leading-relaxed">
+        <MathText text={hint.description} />
       </div>
     </div>
   );
