@@ -5131,6 +5131,8 @@ export interface components {
          *     (e.g. confirming the AI grade, or editing only the feedback).
          */
         Deduction: {
+            /** Method Tag */
+            method_tag?: ("no_solving" | "required_method" | "exact_form" | "show_prove") | null;
             /** Points Off */
             points_off: number;
             /** Reason */
@@ -5138,7 +5140,7 @@ export interface components {
             /** Rule Id */
             rule_id?: string | null;
             /** Source */
-            source?: ("class_rule" | "ai_judgment" | "graph_checklist") | null;
+            source?: ("class_rule" | "ai_judgment" | "graph_checklist" | "method_requirement") | null;
             /** Step Ref */
             step_ref?: number | null;
         };

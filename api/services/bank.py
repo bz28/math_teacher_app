@@ -180,7 +180,8 @@ async def load_problems_for_assignment(
     db: AsyncSession, assignment: Assignment,
 ) -> list[dict[str, Any]]:
     """Resolve an assignment's problem list into a hydrated
-    `[{position, bank_item_id, question, final_answer}]` in 1-based
+    `[{position, bank_item_id, question, final_answer, requires_drawing,
+    method_requirements}]` in 1-based
     order, dropping any IDs that no longer reference a bank item.
 
     Shared by the Vision extraction call (to feed Vision the problems
@@ -215,6 +216,7 @@ async def load_problems_for_assignment(
             "question": item.question,
             "final_answer": item.final_answer,
             "requires_drawing": bool(item.requires_drawing),
+            "method_requirements": list(item.method_requirements or []),
         })
     return out
 

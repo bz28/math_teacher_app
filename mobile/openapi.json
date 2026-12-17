@@ -2184,6 +2184,23 @@
       "Deduction": {
         "description": "One line in a problem's itemized grade receipt \u2014 the AI's\njustification for a single point change. Threaded through the teacher\nsave so the receipt survives an edit that *doesn't* touch the score\n(e.g. confirming the AI grade, or editing only the feedback).",
         "properties": {
+          "method_tag": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_solving",
+                  "required_method",
+                  "exact_form",
+                  "show_prove"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Tag"
+          },
           "points_off": {
             "title": "Points Off",
             "type": "number"
@@ -2210,7 +2227,8 @@
                 "enum": [
                   "class_rule",
                   "ai_judgment",
-                  "graph_checklist"
+                  "graph_checklist",
+                  "method_requirement"
                 ],
                 "type": "string"
               },

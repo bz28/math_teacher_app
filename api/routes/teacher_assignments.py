@@ -958,9 +958,12 @@ class Deduction(BaseModel):
     step_ref: int | None = None
     # The class rule this deduction applied (`Course.rubric`), if any.
     rule_id: str | None = Field(default=None, max_length=40)
-    # Who sized it: the rule's own points, the AI's judgment, or a graph
-    # checklist item the drawing doesn't show (`graph_grading`).
-    source: Literal["class_rule", "ai_judgment", "graph_checklist"] | None = None
+    # Who sized it: the rule's own points, the AI's judgment, a graph
+    # checklist item the drawing doesn't show (`graph_grading`), or the
+    # class's price for a broken method tag (`grading_methods`).
+    source: Literal["class_rule", "ai_judgment", "graph_checklist", "method_requirement"] | None = None
+    # Which method tag a "method_requirement" line prices.
+    method_tag: Literal["no_solving", "required_method", "exact_form", "show_prove"] | None = None
 
 
 class BreakdownEntry(BaseModel):
@@ -1291,6 +1294,7 @@ def _normalize_breakdown(entries: list[BreakdownEntry]) -> list[dict[str, Any]]:
                         "step_ref": d.step_ref,
                         "rule_id": d.rule_id,
                         "source": d.source,
+                        **({"method_tag": d.method_tag} if d.method_tag else {}),
                     }
                     for d in e.deductions
                 ]
