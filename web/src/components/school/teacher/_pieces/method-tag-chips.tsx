@@ -68,8 +68,12 @@ export function MethodTagChips({
   const rowRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (saving || !refocus) return;
-    (addRef.current ?? rowRef.current)?.focus();
     setRefocus(false);
+    // Only when focus has nowhere to be: the teacher may have clicked or
+    // typed somewhere else while the save was in flight.
+    const at = document.activeElement;
+    if (at && at !== document.body && !rowRef.current?.contains(at)) return;
+    (addRef.current ?? rowRef.current)?.focus();
   }, [saving, refocus]);
 
   const save = async (fn: () => Promise<void>) => {
@@ -103,8 +107,10 @@ export function MethodTagChips({
   const setDrawing = async (next: boolean) => {
     if (!onSetDrawing) return;
     const ok = await save(() => onSetDrawing(next));
-    if (ok) setMenuOpen(false);
-    setRefocus(true);
+    if (ok) {
+      setMenuOpen(false);
+      setRefocus(true);
+    }
   };
 
   const offered = addableTypes(tags);

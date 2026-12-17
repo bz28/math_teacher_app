@@ -67,7 +67,8 @@ const ARROWS = ["ArrowUp", "ArrowDown"];
  *   - anything outside the Workshop (the sidebar's "Report a problem",
  *     which gets focus back when its dialog closes);
  *   - a steps-list button, a click-to-edit field, or a control that
- *     handles its own keys (`data-own-keys`: the method-tag chips);
+ *     handles its own keys (`data-own-keys`: the method-tag chips, which
+ *     take every key but Escape);
  *   - a header button (the report flag, ✕), where Enter used to approve,
  *     including the next Enter after the report dialog hands focus back.
  * - ↑↓ inside the steps list, which mustn't collapse it.
@@ -82,8 +83,9 @@ export function isWorkshopShortcut<T>(e: WorkshopKeyEvent<T>): boolean {
   if (t.tagName === "INPUT" || t.tagName === "TEXTAREA") return false;
   const inSteps = e.steps?.contains(t) ?? false;
   // A control that handles its own keys (the method-tag chips) takes
-  // every key, not only Enter/Space: "a" on a chip never approves.
-  if (t.closest("[data-own-keys]") !== null) return false;
+  // every key but Escape: "a" on a chip never approves, and Escape still
+  // closes the Workshop.
+  if (e.key !== "Escape" && t.closest("[data-own-keys]") !== null) return false;
   if (ACTIVATE.includes(e.key)) {
     const outside = t !== e.body && !(e.root?.contains(t) ?? false);
     if (outside || inSteps) return false;

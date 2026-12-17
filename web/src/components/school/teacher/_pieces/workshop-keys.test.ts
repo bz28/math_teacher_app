@@ -154,6 +154,8 @@ test("the method-tag chips keep Enter/Space: Enter on a chip's × removes it, ne
   // Every key, not only Enter/Space: "a" or "x" on a chip never approves or rejects.
   assert.equal(run("a", chipRemove), false);
   assert.equal(run("x", chipRemove), false);
+  // …but Escape on a chip still closes the Workshop.
+  assert.equal(run("Escape", chipRemove), true);
 });
 
 test("steps list and click-to-edit fields keep Enter/Space; steps keep arrows", () => {

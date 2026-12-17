@@ -56,6 +56,9 @@ export function MethodCostsSection({
   const confirmed = useRef(costs);
   const wanted = useRef(costs);
   const queue = useRef<Promise<void>>(Promise.resolve());
+  // Fields whose last save failed: another field's success doesn't make
+  // the section read "Saved" while one still shows an unsaved number.
+  const failed = useRef(new Set<CostField>());
 
   const commit = (f: CostField) => {
     const draft = drafts[f];
@@ -79,11 +82,13 @@ export function MethodCostsSection({
         confirmed.current = res.method_costs;
         onSaved(res.method_costs);
         setDrafts((d) => ({ ...d, [f]: null }));
-        setSaveState("saved");
+        failed.current.delete(f);
+        if (failed.current.size === 0) setSaveState("saved");
       } catch (e: unknown) {
         // Only this field goes back: another field's edit still queued
         // keeps its value, and its own save reports its own result.
         wanted.current = { ...wanted.current, [f]: confirmed.current[f] };
+        failed.current.add(f);
         setSaveState("error");
         setSaveError(e instanceof Error ? e.message : "Couldn't save");
       }
