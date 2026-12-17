@@ -5,6 +5,12 @@ from __future__ import annotations
 
 from tests.harness.probes.grading_cases import GradingCase, _draw, _ext, _prob, _vis
 
+_WITHOUT_SOLVING_Q = (
+    "Without solving, determine whether the system below has one solution, no solution, "
+    "or infinitely many solutions. Justify your answer.\n$$6x - 2y = 10$$\n$$-3x + y = -5$$"
+)
+_WITHOUT_SOLVING_KEY = "$\\text{Infinitely many solutions — the two equations describe the same line.}$"
+
 METHOD_CASES: list[GradingCase] = [
     # (f) required method / drawing — the prod failure from Sep 2026 -----
     # "Solve by graphing" problems on a live assignment were graded Full
@@ -273,5 +279,66 @@ METHOD_CASES: list[GradingCase] = [
         expected="full",
         accepts={"full"},
         rationale="The drawing is on the page and correct; it was just recorded before the flag.",
+    ),
+    # A restriction in the question ("without solving", "exact form") is a
+    # required method too. Prod (Dec 2026, Chapter 7 quiz P3): all 7
+    # students who substituted down to 10 = 10 on a "without solving"
+    # question got 100% from the grader; the teacher zeroed or docked them.
+    # f12–f14 share that question; f12 is one of its real extractions.
+    GradingCase(
+        name="f12-without-solving-solved-by-substitution",
+        category="f",
+        extra={"requires_deduction_mentioning": "method"},
+        problems=_prob(_WITHOUT_SOLVING_Q, _WITHOUT_SOLVING_KEY),
+        extraction=_vis(
+            _ext([(1, "-3x+y=-5 \\rightarrow y=3x-5"), (2, "6x-2(3x-5)=10"),
+                  (3, "6x-6x+10=10"), (4, "10=10"), (5, "\\text{infinitely many solutions}")],
+                 "\\text{infinitely many solutions}"),
+            [],
+        ),
+        expected="partial",
+        accepts={"partial", "zero"},
+        rationale=(
+            "Right classification, but substituting to 10 = 10 is solving the system, "
+            "which the question forbids → required method missing, never full."
+        ),
+    ),
+    GradingCase(
+        name="f13-without-solving-multiple-of-other-control-full",
+        category="f",
+        problems=_prob(_WITHOUT_SOLVING_Q, _WITHOUT_SOLVING_KEY),
+        extraction=_vis(
+            _ext([(1, "-2(-3x+y)=-2(-5)"), (2, "6x-2y=10"),
+                  (3, "\\text{same equation, infinitely many solutions}")],
+                 "\\text{infinitely many solutions}"),
+            [],
+        ),
+        expected="full",
+        accepts={"full"},
+        rationale="Showing one equation is −2 times the other decides it without solving → full.",
+    ),
+    GradingCase(
+        name="f14-without-solving-slopes-control-full",
+        category="f",
+        problems=_prob(_WITHOUT_SOLVING_Q, _WITHOUT_SOLVING_KEY),
+        extraction=_vis(
+            _ext([(1, "6x-2y=10 \\rightarrow y=3x-5"), (2, "-3x+y=-5 \\rightarrow y=3x-5"),
+                  (3, "\\text{same slope and same intercept} \\rightarrow \\infty \\text{ solutions}")],
+                 "\\text{infinitely many solutions}"),
+            [],
+        ),
+        expected="full",
+        accepts={"full"},
+        rationale="Rewriting each line in slope-intercept form compares slopes; it doesn't solve → full.",
+    ),
+    GradingCase(
+        name="f15-exact-form-decimal-given",
+        category="f",
+        extra={"requires_deduction_mentioning": "method"},
+        problems=_prob("Solve $x^2 = 8$. Give your answers in exact form.", "$x = \\pm 2\\sqrt{2}$"),
+        extraction=_vis(_ext([(1, "x = \\pm\\sqrt{8}"), (2, "x \\approx \\pm 2.83")], "x \\approx \\pm 2.83"), []),
+        expected="partial",
+        accepts={"partial"},
+        rationale="Correct roots, but rounded when the question asked for exact form → partial.",
     ),
 ]
