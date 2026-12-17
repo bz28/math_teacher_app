@@ -15,8 +15,11 @@ import { formatDue } from "@/lib/utils";
 import { NEXT_STEP_COPY } from "@/components/school/student/next-step";
 import {
   PRACTICE_CHIP_CLASS,
+  practiceLoadFor,
   practiceStatusCopy,
+  settlePracticeLoad,
   waitingCount,
+  type PracticeLoads,
 } from "@/components/school/student/practice-status";
 
 type TabKey = "homework" | "practice";
@@ -241,27 +244,27 @@ function HomeworkList({ courseId }: { courseId: string }) {
 }
 
 function usePracticeSets(courseId: string) {
-  const [found, setFound] = useState<{ courseId: string; sets: StudentPracticeSummary[] } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // One slot per class, so switching classes never shows the last one's
+  // sets, and a late reply for it can't blank this one (practice-status).
+  const [loads, setLoads] = useState<PracticeLoads<StudentPracticeSummary>>({});
 
   const load = useCallback(() => {
     if (!courseId) return;
     schoolStudent
       .listPractice(courseId)
-      .then((p) => {
-        setFound({ courseId, sets: p });
-        setError(null);
-      })
-      .catch(() => setError("We couldn't load practice right now."));
+      .then((p) => setLoads((prev) => settlePracticeLoad(prev, courseId, { sets: p })))
+      .catch(() =>
+        setLoads((prev) =>
+          settlePracticeLoad(prev, courseId, { error: "We couldn't load practice right now." }),
+        ),
+      );
   }, [courseId]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  // Keyed by course so switching classes never shows the last one's sets.
-  const sets = found?.courseId === courseId ? found.sets : null;
-  return { sets, error, load };
+  return { ...practiceLoadFor(loads, courseId), load };
 }
 
 function PracticeList({

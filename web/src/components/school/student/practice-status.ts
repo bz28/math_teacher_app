@@ -41,3 +41,31 @@ export const PRACTICE_CHIP_CLASS: Record<"new" | "learned" | "done", string> = {
   learned: "bg-warning-bg text-warning-dark",
   done: "bg-success-light text-success",
 };
+
+/** A class's practice list as loaded: its sets, or why it failed. Each
+ *  class keeps its own slot, because replies can land out of order when
+ *  the student switches classes quickly: a late reply for the class
+ *  just left fills that class's slot and can't replace (or blank) the
+ *  one on screen. */
+export type PracticeLoads<S> = Record<string, { sets: S[] } | { error: string }>;
+
+export function settlePracticeLoad<S>(
+  prev: PracticeLoads<S>,
+  courseId: string,
+  outcome: { sets: S[] } | { error: string },
+): PracticeLoads<S> {
+  return { ...prev, [courseId]: outcome };
+}
+
+/** What a class's Practice tab shows: its sets, its error, or neither
+ *  while it loads (the skeleton). */
+export function practiceLoadFor<S>(
+  loads: PracticeLoads<S>,
+  courseId: string,
+): { sets: S[] | null; error: string | null } {
+  const slot = loads[courseId];
+  if (!slot) return { sets: null, error: null };
+  return "sets" in slot
+    ? { sets: slot.sets, error: null }
+    : { sets: null, error: slot.error };
+}
