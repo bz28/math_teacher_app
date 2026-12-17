@@ -297,10 +297,10 @@ METHOD_CASES: list[GradingCase] = [
             [],
         ),
         expected="partial",
-        accepts={"partial", "zero"},
+        accepts={"partial"},
         rationale=(
             "Right classification, but substituting to 10 = 10 is solving the system, "
-            "which the question forbids → required method missing, never full."
+            "which the question forbids → required method missing: partial (the rubric's ~50% anchor)."
         ),
     ),
     GradingCase(
@@ -336,7 +336,7 @@ METHOD_CASES: list[GradingCase] = [
         category="f",
         extra={"requires_deduction_mentioning": "method"},
         problems=_prob("Solve $x^2 = 8$. Give your answers in exact form.", "$x = \\pm 2\\sqrt{2}$"),
-        extraction=_vis(_ext([(1, "x = \\pm\\sqrt{8}"), (2, "x \\approx \\pm 2.83")], "x \\approx \\pm 2.83"), []),
+        extraction=_vis(_ext([(1, "x^2 = 8"), (2, "x \\approx \\pm 2.83")], "x \\approx \\pm 2.83"), []),
         expected="partial",
         accepts={"partial"},
         rationale="Correct roots, but rounded when the question asked for exact form → partial.",

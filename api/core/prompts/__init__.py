@@ -42,7 +42,7 @@ PROMPT_VERSIONS: dict[str, int] = {
     "figure_redraw_intro": 1,
     "figure_when_to_draw": 1,
     "grading_class_rules_intro": 1,
-    "grading_default_full_credit": 1,
+    "grading_default_full_credit": 2,
     "grading_default_partial_credit": 1,
     "grading_system": 2,
     "graph_feedback_system": 1,
