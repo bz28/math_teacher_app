@@ -288,7 +288,7 @@ METHOD_CASES: list[GradingCase] = [
     GradingCase(
         name="f12-without-solving-solved-by-substitution",
         category="f",
-        extra={"requires_deduction_mentioning": "method"},
+        extra={"requires_deduction_mentioning": "method", "percent_band": [30, 75]},
         problems=_prob(_WITHOUT_SOLVING_Q, _WITHOUT_SOLVING_KEY),
         extraction=_vis(
             _ext([(1, "-3x+y=-5 \\rightarrow y=3x-5"), (2, "6x-2(3x-5)=10"),
@@ -334,7 +334,7 @@ METHOD_CASES: list[GradingCase] = [
     GradingCase(
         name="f15-exact-form-decimal-given",
         category="f",
-        extra={"requires_deduction_mentioning": "method"},
+        extra={"requires_deduction_mentioning": "method", "percent_band": [30, 75]},
         problems=_prob("Solve $x^2 = 8$. Give your answers in exact form.", "$x = \\pm 2\\sqrt{2}$"),
         extraction=_vis(_ext([(1, "x^2 = 8"), (2, "x \\approx \\pm 2.83")], "x \\approx \\pm 2.83"), []),
         expected="partial",
