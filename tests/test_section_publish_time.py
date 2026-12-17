@@ -158,6 +158,23 @@ async def test_backfill_moves_draft_time_stamps_to_the_first_publish(world: dict
         once_live_now_draft = await case("draft", t0, [
             ("assignment.publish", pub), ("assignment.unpublish", pub + timedelta(days=1)),
         ])
+        # The section picker only edits drafts, so a teacher unpublishes and
+        # adds a section seconds later: its attach-time stamp sits just
+        # after that unpublish, inside the publish slack.
+        unpub = pub + timedelta(days=1)
+        added_after_unpublish_republished = await case("published", unpub + timedelta(seconds=5), [
+            ("assignment.publish", pub), ("assignment.unpublish", unpub),
+            ("assignment.publish", unpub + timedelta(minutes=10)),
+        ])
+        added_after_unpublish_still_draft = await case("draft", unpub + timedelta(seconds=5), [
+            ("assignment.publish", pub), ("assignment.unpublish", unpub),
+        ])
+        # Published, unpublished 10 s later, a section added 10 s after
+        # that: the first publish is inside the slack but didn't stamp it.
+        quick_unpublish_then_added = await case("published", pub + timedelta(seconds=20), [
+            ("assignment.publish", pub), ("assignment.unpublish", pub + timedelta(seconds=10)),
+            ("assignment.publish", pub + timedelta(hours=1)),
+        ])
 
         for sql in mig.UPGRADE_SQL:
             await s.execute(text(sql))
@@ -174,6 +191,9 @@ async def test_backfill_moves_draft_time_stamps_to_the_first_publish(world: dict
         assert await stamp(no_log_published) == t0
         assert await stamp(no_log_draft) is None
         assert await stamp(once_live_now_draft) == pub
+        assert await stamp(added_after_unpublish_republished) == unpub + timedelta(minutes=10)
+        assert await stamp(added_after_unpublish_still_draft) is None
+        assert await stamp(quick_unpublish_then_added) == pub + timedelta(hours=1)
         await s.rollback()
 
 
