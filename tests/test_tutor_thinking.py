@@ -247,6 +247,24 @@ def test_web_waits_longer_than_the_server_can_take() -> None:
     for route in ("step-chat", "problem-chat"):
         block = api_ts[api_ts.index(f"/bank-item/${{bankItemId}}/{route}"):][:200]
         assert "timeout: TUTOR_TIMEOUT" in block, f"{route} doesn't use TUTOR_TIMEOUT"
+    # The Learn session's chat (/session/{id}/respond) runs the same
+    # step_chat / completed_chat (api/core/session.py), so it waits as long.
+    block = api_ts[api_ts.index("`/session/${sessionId}/respond`"):][:200]
+    assert "timeout: TUTOR_TIMEOUT" in block, "session respond doesn't use TUTOR_TIMEOUT"
+
+
+def test_mobile_waits_longer_than_the_server_can_take() -> None:
+    """Mobile Learn chats through /session/{id}/respond, which runs the
+    same tutor call: its client wait must outlast the server's worst
+    case too, or a long reply ends in a client timeout while the server
+    still saves the reply the student never saw."""
+    api_ts = (Path(__file__).resolve().parents[1] / "mobile/src/services/api.ts").read_text()
+    m = re.search(r"const TUTOR_TIMEOUT_MS = ([\d_]+);", api_ts)
+    assert m, "TUTOR_TIMEOUT_MS missing from mobile/src/services/api.ts"
+    mobile_ms = int(m.group(1).replace("_", ""))
+    assert tutor.TUTOR_WORST_CASE_S * 1000 + 15_000 <= mobile_ms < 300_000
+    block = api_ts[api_ts.index("`/session/${id}/respond`"):][:200]
+    assert "TUTOR_TIMEOUT_MS" in block, "respondToStep doesn't use TUTOR_TIMEOUT_MS"
 
 
 async def _serve(client: AsyncClient, world: dict[str, Any]) -> str:
