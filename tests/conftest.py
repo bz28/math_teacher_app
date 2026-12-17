@@ -328,6 +328,13 @@ def _mock_integrity_ai() -> Any:
             new_callable=AsyncMock,
             return_value=None,
         ),
+        # The method-tags classifier call (same place). None means "no
+        # answer" — the keyword net's tags stand.
+        patch(
+            "api.core.method_requirements._llm_method_requirements",
+            new_callable=AsyncMock,
+            return_value=None,
+        ),
         # The graph-checklist writer (scheduled when a graph question is
         # approved). An empty checklist means nothing is written.
         patch(

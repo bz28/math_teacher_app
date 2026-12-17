@@ -1,190 +1,4 @@
 {
-  "001c0d53caf34b4b830e8e0759734f4e": {
-    "meta": {
-      "mode": "generate_questions",
-      "model": "claude-sonnet-4-6",
-      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nParallel lines cut by a transversal, angle pairs, polygon angle sums, and areas of composite",
-      "recorded_at": 1794734332.50974
-    },
-    "response": {
-      "questions": [
-        {
-          "context": "An architect is designing a library.",
-          "difficulty": "medium",
-          "figure_facts": {
-            "find": [
-              {
-                "item": "area",
-                "kind": "other"
-              }
-            ],
-            "givens": [
-              {
-                "items": [
-                  "AB"
-                ],
-                "kind": "equal_length",
-                "value": 14
-              },
-              {
-                "items": [
-                  "BC"
-                ],
-                "kind": "equal_length",
-                "value": 6
-              },
-              {
-                "items": [
-                  "CD"
-                ],
-                "kind": "equal_length",
-                "value": 5
-              },
-              {
-                "items": [
-                  "DE"
-                ],
-                "kind": "equal_length",
-                "value": 9
-              },
-              {
-                "items": [
-                  "EF"
-                ],
-                "kind": "equal_length",
-                "value": 9
-              },
-              {
-                "items": [
-                  "FA"
-                ],
-                "kind": "equal_length",
-                "value": 15
-              },
-              {
-                "items": [
-                  "FAB"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "ABC"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "BCD"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "CDE"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "DEF"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "EFA"
-                ],
-                "kind": "right_angle"
-              }
-            ],
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D",
-              "E",
-              "F"
-            ],
-            "polygons": [
-              "ABCDEF"
-            ],
-            "segments": [
-              "AB",
-              "BC",
-              "CD",
-              "DE",
-              "EF",
-              "FA"
-            ]
-          },
-          "figure_spec": {
-            "points": {
-              "A": [
-                0,
-                0
-              ],
-              "B": [
-                14,
-                0
-              ],
-              "C": [
-                14,
-                6
-              ],
-              "D": [
-                9,
-                6
-              ],
-              "E": [
-                9,
-                15
-              ],
-              "F": [
-                0,
-                15
-              ]
-            },
-            "right_angles": [
-              "FAB",
-              "ABC",
-              "BCD",
-              "CDE",
-              "DEF",
-              "EFA"
-            ],
-            "segments": [
-              "AB",
-              "BC",
-              "CD",
-              "DE",
-              "EF",
-              "FA"
-            ],
-            "shape": "construction",
-            "side_labels": {
-              "AB": "14 ft",
-              "BC": "6 ft",
-              "CD": "5 ft",
-              "DE": "9 ft",
-              "EF": "9 ft",
-              "FA": "15 ft"
-            },
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "Composite floor-plan area"
-        },
-        {
-          "difficulty": "easy",
-          "requires_drawing": true,
-          "text": "A 20-foot ladder leans against a vertical wall. The base of the ladder rests on level ground and is placed $8$ feet from the base of the wall. The wall meets the ground at a right angle.\n\n(a) Draw and label a right triangle that models this situation. Identify the hypotenuse and the two legs.\n\n(b) How high up the wall does the ladder reach? Leave your answer in simplest radical form and then round to the nearest tenth of a foot.",
-          "title": "Ladder against a wall \u2014 missing height"
-        }
-      ]
-    }
-  },
   "0385f1c7b82dcc524e525c0a1ad712dc": {
     "meta": {
       "mode": "generate_questions_facts_a",
@@ -1705,6 +1519,583 @@
       ]
     }
   },
+  "309d8ed3ac443152a13065d064bde6c8": {
+    "meta": {
+      "mode": "generate_questions",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nMix of congruent-triangle proofs and find-the-measure problems (SSS/SAS/ASA/AAS/HL) and circ",
+      "recorded_at": 1794734012.725155,
+      "rekeyed_from": "b3e4fb5331101db80e2c091b541e6f9f"
+    },
+    "response": {
+      "questions": [
+        {
+          "difficulty": "easy",
+          "figure_facts": {
+            "givens": [
+              {
+                "items": [
+                  "AB",
+                  "CB"
+                ],
+                "kind": "congruent_segments"
+              },
+              {
+                "items": [
+                  "BD"
+                ],
+                "kind": "midpoint",
+                "point": "B"
+              }
+            ],
+            "hint": "List what you know, then what you need.",
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "prove": [
+              {
+                "items": [
+                  "ABD",
+                  "CBD"
+                ],
+                "kind": "congruent_triangles"
+              }
+            ],
+            "segments": [
+              "AB",
+              "CB",
+              "AD",
+              "CD",
+              "BD"
+            ],
+            "triangles": [
+              "ABD",
+              "CBD"
+            ]
+          },
+          "figure_spec": {
+            "points": {
+              "A": [
+                0.0,
+                0.0
+              ],
+              "B": [
+                3.0,
+                2.5
+              ],
+              "C": [
+                3.0,
+                -2.5
+              ],
+              "D": [
+                6.0,
+                0.0
+              ]
+            },
+            "right_angles": [],
+            "segments": [
+              "AB",
+              "CB",
+              "AD",
+              "CD",
+              "BD"
+            ],
+            "shape": "construction",
+            "tick_groups": [
+              [
+                "AB",
+                "CB"
+              ]
+            ],
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "SAS triangle congruence proof"
+        },
+        {
+          "difficulty": "medium",
+          "figure_facts": {
+            "givens": [
+              {
+                "items": [
+                  "AB",
+                  "DE"
+                ],
+                "kind": "parallel"
+              },
+              {
+                "items": [
+                  "BC",
+                  "DC"
+                ],
+                "kind": "congruent_segments"
+              }
+            ],
+            "hint": "Work backward from what you need to prove.",
+            "lines": [
+              "AD"
+            ],
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ],
+            "prove": [
+              {
+                "items": [
+                  "ABC",
+                  "EDC"
+                ],
+                "kind": "congruent_triangles"
+              }
+            ],
+            "segments": [
+              "AB",
+              "BC",
+              "CD",
+              "DE",
+              "BE"
+            ],
+            "triangles": [
+              "ABC",
+              "EDC"
+            ]
+          },
+          "figure_spec": {
+            "parallel_groups": [
+              [
+                "AB",
+                "DE"
+              ]
+            ],
+            "points": {
+              "A": [
+                0.0,
+                0.0
+              ],
+              "B": [
+                2.0,
+                0.0
+              ],
+              "C": [
+                3.5,
+                -2.0
+              ],
+              "D": [
+                5.0,
+                -4.0
+              ],
+              "E": [
+                7.0,
+                -4.0
+              ]
+            },
+            "segments": [
+              "AB",
+              "BC",
+              "CD",
+              "DE",
+              "BE",
+              "AE"
+            ],
+            "shape": "construction",
+            "tick_groups": [
+              [
+                "BC",
+                "DC"
+              ]
+            ],
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "AAS triangle congruence proof with parallel lines"
+        },
+        {
+          "difficulty": "easy",
+          "figure_facts": {
+            "circles": [
+              "O"
+            ],
+            "find": [
+              {
+                "item": "ACB",
+                "kind": "angle"
+              }
+            ],
+            "givens": [
+              {
+                "circle": "O",
+                "items": [
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "kind": "on_circle"
+              },
+              {
+                "circle": "O",
+                "items": [
+                  "AOB"
+                ],
+                "kind": "central_angle",
+                "value": 140
+              }
+            ],
+            "points": [
+              "O",
+              "A",
+              "B",
+              "C"
+            ],
+            "segments": [
+              "OA",
+              "OB"
+            ]
+          },
+          "figure_spec": {
+            "angle_labels": {
+              "AOB": "140\u00b0"
+            },
+            "circles": [
+              {
+                "center": "O",
+                "through": "A"
+              }
+            ],
+            "points": {
+              "A": [
+                1.172,
+                5.879
+              ],
+              "B": [
+                6.828,
+                5.879
+              ],
+              "C": [
+                4.0,
+                0.5
+              ],
+              "O": [
+                4.0,
+                4.0
+              ]
+            },
+            "segments": [
+              "OA",
+              "OB",
+              "AC",
+              "BC"
+            ],
+            "shape": "construction",
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Find angle using inscribed angle theorem"
+        },
+        {
+          "difficulty": "medium",
+          "figure_facts": {
+            "givens": [
+              {
+                "items": [
+                  "ABC"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "DCB"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "AC",
+                  "BD"
+                ],
+                "kind": "congruent_segments"
+              }
+            ],
+            "hint": "Look for a theorem that links the givens to what you need.",
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "prove": [
+              {
+                "items": [
+                  "ABC",
+                  "DCB"
+                ],
+                "kind": "congruent_triangles"
+              }
+            ],
+            "segments": [
+              "AB",
+              "CD",
+              "AC",
+              "BD",
+              "BC"
+            ],
+            "triangles": [
+              "ABC",
+              "DCB"
+            ]
+          },
+          "figure_spec": {
+            "points": {
+              "A": [
+                0.0,
+                3.0
+              ],
+              "B": [
+                0.0,
+                0.0
+              ],
+              "C": [
+                5.0,
+                0.0
+              ],
+              "D": [
+                5.0,
+                3.0
+              ]
+            },
+            "right_angles": [
+              "ABC",
+              "DCB"
+            ],
+            "segments": [
+              "AB",
+              "CD",
+              "AC",
+              "BD",
+              "BC"
+            ],
+            "shape": "construction",
+            "tick_groups": [
+              [
+                "AC",
+                "BD"
+              ]
+            ],
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "HL congruence proof \u2014 right triangles"
+        },
+        {
+          "difficulty": "medium",
+          "figure_facts": {
+            "circles": [
+              "O"
+            ],
+            "find": [
+              {
+                "item": "POQ",
+                "kind": "angle"
+              }
+            ],
+            "givens": [
+              {
+                "circle": "O",
+                "items": [
+                  "P",
+                  "Q",
+                  "R"
+                ],
+                "kind": "on_circle"
+              },
+              {
+                "circle": "O",
+                "items": [
+                  "PRQ"
+                ],
+                "kind": "inscribed_angle",
+                "value": 37
+              }
+            ],
+            "points": [
+              "O",
+              "P",
+              "Q",
+              "R"
+            ],
+            "segments": [
+              "OP",
+              "OQ"
+            ]
+          },
+          "figure_spec": {
+            "angle_labels": {
+              "PRQ": "37\u00b0"
+            },
+            "circles": [
+              {
+                "center": "O",
+                "through": "P"
+              }
+            ],
+            "points": {
+              "O": [
+                4.0,
+                4.0
+              ],
+              "P": [
+                1.5,
+                6.0
+              ],
+              "Q": [
+                6.5,
+                6.0
+              ],
+              "R": [
+                4.0,
+                0.9
+              ]
+            },
+            "segments": [
+              "OP",
+              "OQ",
+              "PR",
+              "RQ"
+            ],
+            "shape": "construction",
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Central and inscribed angle \u2014 find arc measure"
+        },
+        {
+          "context": "A crew is repairing a fence.",
+          "difficulty": "easy",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "A crew is repairing a fence. Two triangular gate braces, $\\triangle PQR$ and $\\triangle STU$, are made from steel rods. The rods measure $PQ = ST = 4\\ \\text{ft}$, $QR = TU = 6\\ \\text{ft}$, and $PR = SU = 7\\ \\text{ft}$. Explain which triangle congruence postulate or theorem guarantees that the two braces are congruent, and state the congruence.",
+          "title": "SSS congruence \u2014 word problem with fence panels"
+        },
+        {
+          "difficulty": "hard",
+          "figure_facts": {
+            "circles": [
+              "O"
+            ],
+            "find": [
+              {
+                "item": "AOT",
+                "kind": "angle"
+              }
+            ],
+            "givens": [
+              {
+                "circle": "O",
+                "items": [
+                  "A",
+                  "T"
+                ],
+                "kind": "on_circle"
+              },
+              {
+                "circle": "O",
+                "items": [
+                  "BT"
+                ],
+                "kind": "tangent",
+                "point": "T"
+              },
+              {
+                "items": [
+                  "ATB"
+                ],
+                "kind": "angle_measure",
+                "value": 54
+              }
+            ],
+            "points": [
+              "O",
+              "A",
+              "B",
+              "T"
+            ],
+            "segments": [
+              "OA",
+              "OT",
+              "AT",
+              "BT"
+            ]
+          },
+          "figure_spec": {
+            "angle_labels": {
+              "ATB": "54\u00b0"
+            },
+            "circles": [
+              {
+                "center": "O",
+                "through": "A"
+              }
+            ],
+            "points": {
+              "A": [
+                1.268,
+                5.618
+              ],
+              "B": [
+                9.5,
+                3.5
+              ],
+              "O": [
+                4.0,
+                4.0
+              ],
+              "T": [
+                6.5,
+                1.804
+              ]
+            },
+            "right_angles": [
+              "OTB"
+            ],
+            "segments": [
+              "OA",
+              "OT",
+              "AT",
+              "BT"
+            ],
+            "shape": "construction",
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Tangent\u2013radius relationship and angle measure"
+        },
+        {
+          "difficulty": "hard",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "In quadrilateral $ABCD$, the diagonals $\\overline{AC}$ and $\\overline{BD}$ intersect at point $E$. $\\overline{AB} \\parallel \\overline{DC}$ and $AB = DC$. Without using properties of parallelograms, write a two-column proof that $\\triangle ABE \\cong \\triangle CDE$ using the ASA postulate. Identify the two pairs of angles and the included side you use.",
+          "title": "ASA proof \u2014 intersecting diagonals"
+        }
+      ]
+    }
+  },
   "3222c9aa9fe808e8ead162b38206dceb": {
     "meta": {
       "mode": "decompose",
@@ -2809,6 +3200,195 @@
       "requested": [],
       "segments": [],
       "triangles": []
+    }
+  },
+  "4393e999dd874435b13d7ef9aea04ebc": {
+    "meta": {
+      "mode": "generate_questions",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nParallel lines cut by a transversal, angle pairs, polygon angle sums, and areas of composite",
+      "recorded_at": 1794734332.50974,
+      "rekeyed_from": "001c0d53caf34b4b830e8e0759734f4e"
+    },
+    "response": {
+      "questions": [
+        {
+          "context": "An architect is designing a library.",
+          "difficulty": "medium",
+          "figure_facts": {
+            "find": [
+              {
+                "item": "area",
+                "kind": "other"
+              }
+            ],
+            "givens": [
+              {
+                "items": [
+                  "AB"
+                ],
+                "kind": "equal_length",
+                "value": 14
+              },
+              {
+                "items": [
+                  "BC"
+                ],
+                "kind": "equal_length",
+                "value": 6
+              },
+              {
+                "items": [
+                  "CD"
+                ],
+                "kind": "equal_length",
+                "value": 5
+              },
+              {
+                "items": [
+                  "DE"
+                ],
+                "kind": "equal_length",
+                "value": 9
+              },
+              {
+                "items": [
+                  "EF"
+                ],
+                "kind": "equal_length",
+                "value": 9
+              },
+              {
+                "items": [
+                  "FA"
+                ],
+                "kind": "equal_length",
+                "value": 15
+              },
+              {
+                "items": [
+                  "FAB"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "ABC"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "BCD"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "CDE"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "DEF"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "EFA"
+                ],
+                "kind": "right_angle"
+              }
+            ],
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ],
+            "polygons": [
+              "ABCDEF"
+            ],
+            "segments": [
+              "AB",
+              "BC",
+              "CD",
+              "DE",
+              "EF",
+              "FA"
+            ]
+          },
+          "figure_spec": {
+            "points": {
+              "A": [
+                0,
+                0
+              ],
+              "B": [
+                14,
+                0
+              ],
+              "C": [
+                14,
+                6
+              ],
+              "D": [
+                9,
+                6
+              ],
+              "E": [
+                9,
+                15
+              ],
+              "F": [
+                0,
+                15
+              ]
+            },
+            "right_angles": [
+              "FAB",
+              "ABC",
+              "BCD",
+              "CDE",
+              "DEF",
+              "EFA"
+            ],
+            "segments": [
+              "AB",
+              "BC",
+              "CD",
+              "DE",
+              "EF",
+              "FA"
+            ],
+            "shape": "construction",
+            "side_labels": {
+              "AB": "14 ft",
+              "BC": "6 ft",
+              "CD": "5 ft",
+              "DE": "9 ft",
+              "EF": "9 ft",
+              "FA": "15 ft"
+            },
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Composite floor-plan area"
+        },
+        {
+          "difficulty": "easy",
+          "method_requirements": [],
+          "requires_drawing": true,
+          "text": "A 20-foot ladder leans against a vertical wall. The base of the ladder rests on level ground and is placed $8$ feet from the base of the wall. The wall meets the ground at a right angle.\n\n(a) Draw and label a right triangle that models this situation. Identify the hypotenuse and the two legs.\n\n(b) How high up the wall does the ladder reach? Leave your answer in simplest radical form and then round to the nearest tenth of a foot.",
+          "title": "Ladder against a wall \u2014 missing height"
+        }
+      ]
     }
   },
   "43b5e3b92d864f996fa09f87393013b8": {
@@ -5923,6 +6503,101 @@
       ]
     }
   },
+  "983a75f5fad89e8e9a9832ba61b28ffe": {
+    "meta": {
+      "mode": "generate_questions",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nExactly four problems, one of each: (1) the student constructs the perpendicular bisector of",
+      "recorded_at": 1794733953.746925,
+      "rekeyed_from": "c7da5cc0852bf44f399c62ddd0dc1023"
+    },
+    "response": {
+      "questions": [
+        {
+          "difficulty": "medium",
+          "figure_facts": {
+            "constructs": [
+              {
+                "items": [
+                  "MN",
+                  "AB"
+                ],
+                "kind": "bisects_segment",
+                "point": "M"
+              },
+              {
+                "items": [
+                  "MN",
+                  "AB"
+                ],
+                "kind": "perpendicular",
+                "point": "M"
+              }
+            ],
+            "find": [],
+            "givens": [
+              {
+                "items": [
+                  "AB"
+                ],
+                "kind": "equal_length",
+                "value": 6
+              }
+            ],
+            "points": [
+              "A",
+              "B"
+            ],
+            "segments": [
+              "AB"
+            ]
+          },
+          "figure_spec": {
+            "points": {
+              "A": [
+                1,
+                3
+              ],
+              "B": [
+                7,
+                3
+              ]
+            },
+            "segments": [
+              "AB"
+            ],
+            "shape": "construction",
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": true,
+          "text": "",
+          "title": "Construct perpendicular bisector of segment"
+        },
+        {
+          "difficulty": "medium",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "A bookstore is having a sale. A textbook originally costs $\\$45.00$. The store marks it down by $20\\%$, and then applies an additional $5\\%$ discount off the already-reduced price. What is the final price of the textbook after both discounts?",
+          "title": "Percent word problem \u2014 sale price"
+        },
+        {
+          "difficulty": "easy",
+          "method_requirements": [],
+          "requires_drawing": true,
+          "text": "Consider the linear equation $y = 2x + 1$. (a) Find the $x$-intercept and the $y$-intercept. (b) On a coordinate grid, plot both intercepts and graph the line $y = 2x + 1$.",
+          "title": "Graph y = 2x + 1 and find intercepts"
+        },
+        {
+          "difficulty": "easy",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "A cylinder has a radius of $3$ cm and a height of $5$ cm. Using the formula $V = \\pi r^2 h$, find the exact volume of the cylinder in terms of $\\pi$, and then calculate a decimal approximation rounded to the nearest hundredth. Use $\\pi \\approx 3.14159$.",
+          "title": "Volume of a cylinder"
+        }
+      ]
+    }
+  },
   "9c7d9ae188ccdb38be5f598b148b0706": {
     "meta": {
       "mode": "generate_questions",
@@ -5971,6 +6646,138 @@
         "shape": "construction",
         "type": "geometry"
       }
+    }
+  },
+  "9f6720eba3279a9b9db9414c58322c40": {
+    "meta": {
+      "mode": "generate_questions",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nMix of congruent-triangle proofs and find-the-measure problems (SSS/SAS/ASA/AAS/HL) and circ",
+      "recorded_at": 1794734114.803825,
+      "rekeyed_from": "a3af3144afd38cfd02383d6f80aec23f"
+    },
+    "response": {
+      "questions": [
+        {
+          "context": "A designer is making a logo.",
+          "difficulty": "medium",
+          "figure_facts": {
+            "circles": [
+              "O"
+            ],
+            "find": [
+              {
+                "item": "CBD",
+                "kind": "angle"
+              }
+            ],
+            "givens": [
+              {
+                "circle": "O",
+                "items": [
+                  "A",
+                  "B",
+                  "C",
+                  "D"
+                ],
+                "kind": "on_circle"
+              },
+              {
+                "circle": "O",
+                "items": [
+                  "AB"
+                ],
+                "kind": "chord"
+              },
+              {
+                "circle": "O",
+                "items": [
+                  "CD"
+                ],
+                "kind": "chord"
+              },
+              {
+                "items": [
+                  "AB",
+                  "CD"
+                ],
+                "kind": "congruent_segments"
+              },
+              {
+                "circle": "O",
+                "items": [
+                  "ADB"
+                ],
+                "kind": "inscribed_angle",
+                "value": 38
+              }
+            ],
+            "points": [
+              "O",
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "segments": [
+              "AB",
+              "CD"
+            ]
+          },
+          "figure_spec": {
+            "angle_labels": {
+              "ADB": "38\u00b0"
+            },
+            "circles": [
+              {
+                "center": "O",
+                "radius": 3.5
+              }
+            ],
+            "points": {
+              "A": [
+                1.838,
+                7.294
+              ],
+              "B": [
+                8.162,
+                7.294
+              ],
+              "C": [
+                8.0,
+                2.588
+              ],
+              "D": [
+                2.0,
+                2.402
+              ],
+              "O": [
+                5,
+                5
+              ]
+            },
+            "segments": [
+              "AB",
+              "CD",
+              "DB",
+              "CB"
+            ],
+            "shape": "construction",
+            "tick_groups": [
+              [
+                "AB",
+                "CD"
+              ]
+            ],
+            "type": "geometry"
+          },
+          "hint": "",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Chord and inscribed angle \u2014 find arc measure"
+        }
+      ]
     }
   },
   "a00f7fe3ee460fe1ebb18d3f5af96b0e": {
@@ -6203,132 +7010,837 @@
       "triangles": []
     }
   },
-  "a3af3144afd38cfd02383d6f80aec23f": {
+  "a1f23f20c8efd2a66ade3741875f5b2e": {
     "meta": {
       "mode": "generate_questions",
       "model": "claude-sonnet-4-6",
-      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nMix of congruent-triangle proofs and find-the-measure problems (SSS/SAS/ASA/AAS/HL) and circ",
-      "recorded_at": 1794734114.803825
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nParallel lines cut by a transversal, angle pairs, polygon angle sums, and areas of composite",
+      "recorded_at": 1794734255.733333,
+      "rekeyed_from": "ef00dc100f2dc68aaaa2ea6a2b582c7b"
     },
     "response": {
       "questions": [
         {
-          "context": "A designer is making a logo.",
-          "difficulty": "medium",
+          "difficulty": "easy",
           "figure_facts": {
-            "circles": [
-              "O"
-            ],
             "find": [
               {
-                "item": "CBD",
+                "item": "CHF",
                 "kind": "angle"
               }
             ],
             "givens": [
               {
-                "circle": "O",
-                "items": [
-                  "A",
-                  "B",
-                  "C",
-                  "D"
-                ],
-                "kind": "on_circle"
-              },
-              {
-                "circle": "O",
-                "items": [
-                  "AB"
-                ],
-                "kind": "chord"
-              },
-              {
-                "circle": "O",
-                "items": [
-                  "CD"
-                ],
-                "kind": "chord"
-              },
-              {
                 "items": [
                   "AB",
                   "CD"
                 ],
-                "kind": "congruent_segments"
+                "kind": "parallel"
               },
               {
-                "circle": "O",
                 "items": [
-                  "ADB"
+                  "EF",
+                  "AB",
+                  "CD"
                 ],
-                "kind": "inscribed_angle",
-                "value": 38
+                "kind": "transversal"
+              },
+              {
+                "items": [
+                  "AB",
+                  "EF"
+                ],
+                "kind": "intersect",
+                "point": "G"
+              },
+              {
+                "items": [
+                  "CD",
+                  "EF"
+                ],
+                "kind": "intersect",
+                "point": "H"
+              },
+              {
+                "items": [
+                  "AGF"
+                ],
+                "kind": "angle_measure",
+                "value": 112
               }
             ],
+            "lines": [
+              "AB",
+              "CD"
+            ],
             "points": [
-              "O",
               "A",
               "B",
               "C",
-              "D"
+              "D",
+              "E",
+              "F"
             ],
             "segments": [
-              "AB",
-              "CD"
+              "EF"
             ]
           },
           "figure_spec": {
             "angle_labels": {
-              "ADB": "38\u00b0"
+              "FGA": "112\u00b0"
             },
-            "circles": [
+            "lines": [
               {
-                "center": "O",
-                "radius": 3.5
+                "through": [
+                  "A",
+                  "B"
+                ]
+              },
+              {
+                "through": [
+                  "C",
+                  "D"
+                ]
+              },
+              {
+                "through": [
+                  "E",
+                  "F"
+                ]
               }
             ],
-            "points": {
-              "A": [
-                1.838,
-                7.294
-              ],
-              "B": [
-                8.162,
-                7.294
-              ],
-              "C": [
-                8.0,
-                2.588
-              ],
-              "D": [
-                2.0,
-                2.402
-              ],
-              "O": [
-                5,
-                5
-              ]
-            },
-            "segments": [
-              "AB",
-              "CD",
-              "DB",
-              "CB"
-            ],
-            "shape": "construction",
-            "tick_groups": [
+            "parallel_groups": [
               [
                 "AB",
                 "CD"
               ]
             ],
+            "points": {
+              "A": [
+                0,
+                6
+              ],
+              "B": [
+                10,
+                6
+              ],
+              "C": [
+                0,
+                2
+              ],
+              "D": [
+                10,
+                2
+              ],
+              "E": [
+                2,
+                9
+              ],
+              "F": [
+                8,
+                -1
+              ],
+              "G": [
+                3.6,
+                6
+              ],
+              "H": [
+                5.6,
+                2
+              ]
+            },
+            "segments": [],
+            "shape": "construction",
             "type": "geometry"
           },
-          "hint": "",
+          "method_requirements": [],
           "requires_drawing": false,
           "text": "",
-          "title": "Chord and inscribed angle \u2014 find arc measure"
+          "title": "Corresponding angles \u2014 parallel lines and transversal"
+        },
+        {
+          "difficulty": "easy",
+          "figure_facts": {
+            "find": [
+              {
+                "item": "x",
+                "kind": "other"
+              }
+            ],
+            "givens": [
+              {
+                "items": [
+                  "AB",
+                  "CD"
+                ],
+                "kind": "parallel"
+              },
+              {
+                "items": [
+                  "EF",
+                  "AB",
+                  "CD"
+                ],
+                "kind": "transversal"
+              },
+              {
+                "items": [
+                  "AB",
+                  "EF"
+                ],
+                "kind": "intersect",
+                "point": "G"
+              },
+              {
+                "items": [
+                  "CD",
+                  "EF"
+                ],
+                "kind": "intersect",
+                "point": "H"
+              },
+              {
+                "expr": "3x + 15",
+                "items": [
+                  "BGH"
+                ],
+                "kind": "angle_measure"
+              },
+              {
+                "expr": "5x - 9",
+                "items": [
+                  "GHC"
+                ],
+                "kind": "angle_measure"
+              }
+            ],
+            "lines": [
+              "AB",
+              "CD"
+            ],
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ],
+            "segments": [
+              "EF"
+            ]
+          },
+          "figure_spec": {
+            "angle_labels": {
+              "BGH": "3x + 15",
+              "GHC": "5x \u2212 9"
+            },
+            "lines": [
+              {
+                "through": [
+                  "A",
+                  "B"
+                ]
+              },
+              {
+                "through": [
+                  "C",
+                  "D"
+                ]
+              },
+              {
+                "through": [
+                  "E",
+                  "F"
+                ]
+              }
+            ],
+            "parallel_groups": [
+              [
+                "AB",
+                "CD"
+              ]
+            ],
+            "points": {
+              "A": [
+                0,
+                6
+              ],
+              "B": [
+                10,
+                6
+              ],
+              "C": [
+                0,
+                2
+              ],
+              "D": [
+                10,
+                2
+              ],
+              "E": [
+                2,
+                9
+              ],
+              "F": [
+                8,
+                -1
+              ],
+              "G": [
+                3.6,
+                6
+              ],
+              "H": [
+                5.6,
+                2
+              ]
+            },
+            "segments": [],
+            "shape": "construction",
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Alternate interior angles \u2014 solve for x"
+        },
+        {
+          "difficulty": "medium",
+          "figure_facts": {
+            "find": [
+              {
+                "item": "BGH",
+                "kind": "angle"
+              }
+            ],
+            "givens": [
+              {
+                "items": [
+                  "AB",
+                  "CD"
+                ],
+                "kind": "parallel"
+              },
+              {
+                "items": [
+                  "EF",
+                  "AB",
+                  "CD"
+                ],
+                "kind": "transversal"
+              },
+              {
+                "items": [
+                  "AB",
+                  "EF"
+                ],
+                "kind": "intersect",
+                "point": "G"
+              },
+              {
+                "items": [
+                  "CD",
+                  "EF"
+                ],
+                "kind": "intersect",
+                "point": "H"
+              },
+              {
+                "expr": "7x - 4",
+                "items": [
+                  "BGH"
+                ],
+                "kind": "angle_measure"
+              },
+              {
+                "expr": "4x + 23",
+                "items": [
+                  "GHD"
+                ],
+                "kind": "angle_measure"
+              },
+              {
+                "items": [
+                  "BGH",
+                  "GHD"
+                ],
+                "kind": "same_side_interior"
+              }
+            ],
+            "lines": [
+              "AB",
+              "CD"
+            ],
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ],
+            "segments": [
+              "EF"
+            ]
+          },
+          "figure_spec": {
+            "angle_labels": {
+              "BGH": "7x \u2212 4",
+              "GHD": "4x + 23"
+            },
+            "lines": [
+              {
+                "through": [
+                  "A",
+                  "B"
+                ]
+              },
+              {
+                "through": [
+                  "C",
+                  "D"
+                ]
+              },
+              {
+                "through": [
+                  "E",
+                  "F"
+                ]
+              }
+            ],
+            "parallel_groups": [
+              [
+                "AB",
+                "CD"
+              ]
+            ],
+            "points": {
+              "A": [
+                0,
+                6
+              ],
+              "B": [
+                10,
+                6
+              ],
+              "C": [
+                0,
+                2
+              ],
+              "D": [
+                10,
+                2
+              ],
+              "E": [
+                2,
+                9
+              ],
+              "F": [
+                8,
+                -1
+              ],
+              "G": [
+                3.6,
+                6
+              ],
+              "H": [
+                5.6,
+                2
+              ]
+            },
+            "segments": [],
+            "shape": "construction",
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Co-interior (same-side interior) angles \u2014 find angle"
+        },
+        {
+          "difficulty": "medium",
+          "figure_facts": {
+            "givens": [
+              {
+                "items": [
+                  "AB",
+                  "CD"
+                ],
+                "kind": "parallel"
+              },
+              {
+                "items": [
+                  "EF",
+                  "AB",
+                  "CD"
+                ],
+                "kind": "transversal"
+              },
+              {
+                "items": [
+                  "AB",
+                  "EF"
+                ],
+                "kind": "intersect",
+                "point": "G"
+              },
+              {
+                "items": [
+                  "CD",
+                  "EF"
+                ],
+                "kind": "intersect",
+                "point": "H"
+              }
+            ],
+            "lines": [
+              "AB",
+              "CD"
+            ],
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ],
+            "prove": [
+              {
+                "items": [
+                  "EGA",
+                  "FHD"
+                ],
+                "kind": "congruent_angles"
+              }
+            ],
+            "segments": [
+              "EF"
+            ]
+          },
+          "figure_spec": {
+            "lines": [
+              {
+                "through": [
+                  "A",
+                  "B"
+                ]
+              },
+              {
+                "through": [
+                  "C",
+                  "D"
+                ]
+              },
+              {
+                "through": [
+                  "E",
+                  "F"
+                ]
+              }
+            ],
+            "parallel_groups": [
+              [
+                "AB",
+                "CD"
+              ]
+            ],
+            "points": {
+              "A": [
+                0,
+                6
+              ],
+              "B": [
+                10,
+                6
+              ],
+              "C": [
+                0,
+                2
+              ],
+              "D": [
+                10,
+                2
+              ],
+              "E": [
+                2,
+                9
+              ],
+              "F": [
+                8,
+                -1
+              ],
+              "G": [
+                3.6,
+                6
+              ],
+              "H": [
+                5.6,
+                2
+              ]
+            },
+            "segments": [],
+            "shape": "construction",
+            "type": "geometry"
+          },
+          "hint": "Work backward from what you need to prove.",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Prove alternate exterior angles congruent"
+        },
+        {
+          "difficulty": "easy",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "A regular nonagon has all interior angles equal. \n\n(a) Find the sum of the interior angles of a nonagon. \n\n(b) Find the measure of each interior angle. \n\n(c) A different nonagon has eight of its nine interior angles each measuring $138\u00b0$. Find the measure of the ninth interior angle.",
+          "title": "Interior angle sum of a polygon \u2014 nonagon"
+        },
+        {
+          "difficulty": "medium",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "A convex hexagon has five of its six exterior angles measuring $52\u00b0$, $67\u00b0$, $71\u00b0$, $43\u00b0$, and $58\u00b0$.\n\n(a) What is the sum of all exterior angles of any convex polygon?\n\n(b) Find the measure of the sixth exterior angle.\n\n(c) Find the measure of the interior angle at that vertex.",
+          "title": "Exterior angle sum and finding a missing exterior angle"
+        },
+        {
+          "context": "An architect is designing a library.",
+          "difficulty": "medium",
+          "figure_facts": {
+            "find": [
+              {
+                "item": "Area",
+                "kind": "other"
+              }
+            ],
+            "givens": [
+              {
+                "items": [
+                  "FAB"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "ABC"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "BCD"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "DEF"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "EFA"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "AB"
+                ],
+                "kind": "equal_length",
+                "value": 14
+              },
+              {
+                "items": [
+                  "BC"
+                ],
+                "kind": "equal_length",
+                "value": 6
+              },
+              {
+                "items": [
+                  "CD"
+                ],
+                "kind": "equal_length",
+                "value": 8
+              },
+              {
+                "items": [
+                  "EF"
+                ],
+                "kind": "equal_length",
+                "value": 6
+              },
+              {
+                "items": [
+                  "FA"
+                ],
+                "kind": "equal_length",
+                "value": 22
+              }
+            ],
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ],
+            "polygons": [
+              "ABCDEF"
+            ],
+            "segments": [
+              "AB",
+              "BC",
+              "CD",
+              "DE",
+              "EF",
+              "FA"
+            ]
+          },
+          "figure_spec": {
+            "points": {
+              "A": [
+                0,
+                0
+              ],
+              "B": [
+                14,
+                0
+              ],
+              "C": [
+                14,
+                6
+              ],
+              "D": [
+                6,
+                6
+              ],
+              "E": [
+                6,
+                22
+              ],
+              "F": [
+                0,
+                22
+              ]
+            },
+            "right_angles": [
+              "FAB",
+              "ABC",
+              "BCD",
+              "DEF",
+              "EFA"
+            ],
+            "segments": [
+              "AB",
+              "BC",
+              "CD",
+              "DE",
+              "EF",
+              "FA"
+            ],
+            "shape": "construction",
+            "side_labels": {
+              "AB": "14",
+              "BC": "6",
+              "CD": "8",
+              "EF": "6",
+              "FA": "22"
+            },
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Area of a composite floor-plan figure"
+        },
+        {
+          "context": "A builder is framing a house.",
+          "difficulty": "hard",
+          "figure_facts": {
+            "find": [
+              {
+                "item": "AB",
+                "kind": "segment"
+              },
+              {
+                "item": "Area",
+                "kind": "other"
+              }
+            ],
+            "givens": [
+              {
+                "items": [
+                  "BAC"
+                ],
+                "kind": "right_angle"
+              },
+              {
+                "items": [
+                  "BC"
+                ],
+                "kind": "equal_length",
+                "value": 15
+              },
+              {
+                "items": [
+                  "AC"
+                ],
+                "kind": "equal_length",
+                "value": 9
+              }
+            ],
+            "points": [
+              "A",
+              "B",
+              "C"
+            ],
+            "segments": [
+              "AB",
+              "BC",
+              "AC"
+            ],
+            "triangles": [
+              "ABC"
+            ]
+          },
+          "figure_spec": {
+            "points": {
+              "A": [
+                0,
+                0
+              ],
+              "B": [
+                0,
+                12
+              ],
+              "C": [
+                9,
+                0
+              ]
+            },
+            "right_angles": [
+              "BAC"
+            ],
+            "segments": [
+              "AB",
+              "BC",
+              "AC"
+            ],
+            "shape": "construction",
+            "side_labels": {
+              "AC": "9",
+              "BC": "15"
+            },
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Ladder against a wall \u2014 right triangle and area"
         }
       ]
     }
@@ -6669,370 +8181,6 @@
       ]
     }
   },
-  "b0582b99d5201874cf590cfbce635559": {
-    "meta": {
-      "mode": "generate_questions",
-      "model": "claude-sonnet-4-6",
-      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nExactly four problems, one of each: (1) isosceles triangle ABC with AB = AC; draw the median",
-      "recorded_at": 1794733856.345085
-    },
-    "response": {
-      "questions": [
-        {
-          "difficulty": "medium",
-          "figure_facts": {
-            "find": [],
-            "givens": [
-              {
-                "items": [
-                  "ABC"
-                ],
-                "kind": "isosceles",
-                "point": "A"
-              },
-              {
-                "items": [
-                  "AB",
-                  "AC"
-                ],
-                "kind": "congruent_segments"
-              },
-              {
-                "items": [
-                  "BC"
-                ],
-                "kind": "midpoint",
-                "point": "D"
-              },
-              {
-                "items": [
-                  "BC"
-                ],
-                "kind": "on_segment",
-                "point": "D"
-              }
-            ],
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D"
-            ],
-            "prove": [
-              {
-                "items": [
-                  "ABC",
-                  "ACB"
-                ],
-                "kind": "congruent_angles"
-              }
-            ],
-            "segments": [
-              "AB",
-              "AC",
-              "BC",
-              "AD"
-            ],
-            "triangles": [
-              "ABC",
-              "ABD",
-              "ACD"
-            ]
-          },
-          "figure_spec": {
-            "arc_groups": [
-              [
-                "ABC",
-                "ACB"
-              ]
-            ],
-            "points": {
-              "A": [
-                4,
-                6
-              ],
-              "B": [
-                0,
-                0
-              ],
-              "C": [
-                8,
-                0
-              ],
-              "D": [
-                4,
-                0
-              ]
-            },
-            "segments": [
-              "AB",
-              "AC",
-              "BC",
-              "AD"
-            ],
-            "shape": "construction",
-            "tick_groups": [
-              [
-                "AB",
-                "AC"
-              ],
-              [
-                "BD",
-                "DC"
-              ]
-            ],
-            "type": "geometry"
-          },
-          "hint": "Work backward from what you need to prove.",
-          "requires_drawing": false,
-          "text": "",
-          "title": "Isosceles triangle \u2014 median proves base angles congruent"
-        },
-        {
-          "difficulty": "medium",
-          "figure_facts": {
-            "find": [],
-            "givens": [
-              {
-                "items": [
-                  "ABCD"
-                ],
-                "kind": "parallelogram"
-              }
-            ],
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D"
-            ],
-            "polygons": [
-              "ABCD"
-            ],
-            "prove": [
-              {
-                "items": [
-                  "ABC",
-                  "CDA"
-                ],
-                "kind": "congruent_triangles"
-              }
-            ],
-            "segments": [
-              "AB",
-              "BC",
-              "CD",
-              "DA",
-              "AC"
-            ],
-            "triangles": [
-              "ABC",
-              "CDA"
-            ]
-          },
-          "figure_spec": {
-            "parallel_groups": [
-              [
-                "AB",
-                "DC"
-              ],
-              [
-                "AD",
-                "BC"
-              ]
-            ],
-            "points": {
-              "A": [
-                0,
-                0
-              ],
-              "B": [
-                5,
-                0
-              ],
-              "C": [
-                7,
-                3
-              ],
-              "D": [
-                2,
-                3
-              ]
-            },
-            "segments": [
-              "AB",
-              "BC",
-              "CD",
-              "DA",
-              "AC"
-            ],
-            "shape": "construction",
-            "tick_groups": [
-              [
-                "AB",
-                "DC"
-              ],
-              [
-                "AD",
-                "BC"
-              ]
-            ],
-            "type": "geometry"
-          },
-          "hint": "Work backward from what you need to prove.",
-          "requires_drawing": false,
-          "text": "",
-          "title": "Parallelogram diagonal \u2014 prove triangles congruent"
-        },
-        {
-          "difficulty": "hard",
-          "figure_facts": {
-            "constructs": [
-              {
-                "items": [
-                  "AD",
-                  "BAC"
-                ],
-                "kind": "bisects_angle"
-              },
-              {
-                "items": [
-                  "BC"
-                ],
-                "kind": "on_segment",
-                "point": "D"
-              }
-            ],
-            "find": [],
-            "givens": [
-              {
-                "items": [
-                  "ABC"
-                ],
-                "kind": "isosceles",
-                "point": "A"
-              },
-              {
-                "items": [
-                  "AB",
-                  "AC"
-                ],
-                "kind": "congruent_segments"
-              }
-            ],
-            "hint": "Work backward from what you need to prove.",
-            "points": [
-              "A",
-              "B",
-              "C"
-            ],
-            "prove": [
-              {
-                "items": [
-                  "ABD",
-                  "ACD"
-                ],
-                "kind": "congruent_triangles"
-              }
-            ],
-            "segments": [
-              "AB",
-              "AC",
-              "BC"
-            ],
-            "triangles": [
-              "ABC"
-            ]
-          },
-          "figure_spec": {
-            "points": {
-              "A": [
-                4,
-                6
-              ],
-              "B": [
-                0,
-                0
-              ],
-              "C": [
-                8,
-                0
-              ]
-            },
-            "segments": [
-              "AB",
-              "AC",
-              "BC"
-            ],
-            "shape": "construction",
-            "tick_groups": [
-              [
-                "AB",
-                "AC"
-              ]
-            ],
-            "type": "geometry"
-          },
-          "hint": "Work backward from what you need to prove.",
-          "requires_drawing": false,
-          "text": "",
-          "title": "Construct angle bisector \u2014 prove triangles congruent"
-        },
-        {
-          "difficulty": "easy",
-          "figure_facts": {
-            "constructs": [
-              {
-                "items": [
-                  "MN",
-                  "AB"
-                ],
-                "kind": "bisects_segment",
-                "point": "M"
-              },
-              {
-                "items": [
-                  "MN",
-                  "AB"
-                ],
-                "kind": "perpendicular",
-                "point": "M"
-              }
-            ],
-            "find": [],
-            "givens": [],
-            "points": [
-              "A",
-              "B"
-            ],
-            "segments": [
-              "AB"
-            ]
-          },
-          "figure_spec": {
-            "points": {
-              "A": [
-                1,
-                0
-              ],
-              "B": [
-                7,
-                0
-              ]
-            },
-            "segments": [
-              "AB"
-            ],
-            "shape": "construction",
-            "type": "geometry"
-          },
-          "requires_drawing": true,
-          "text": "Using only a compass and straightedge, construct the perpendicular bisector of $\\overline{AB}$ below. Leave all construction marks visible.",
-          "title": "Construct perpendicular bisector of a segment"
-        }
-      ]
-    }
-  },
   "b14ba68659785d846e03e0fccb377f83": {
     "meta": {
       "mode": "generate_questions_facts_b",
@@ -7212,574 +8360,6 @@
         {
           "description": "| **Statement** | **Reason** |\n|---|---|\n| $AB \\parallel DC$ | Given |\n| $\\angle ABE \\cong \\angle CDE$ | Alternate Interior Angles Theorem ($\\overline{BD}$ is a transversal) |\n| $\\angle BAE \\cong \\angle DCE$ | Alternate Interior Angles Theorem ($\\overline{AC}$ is a transversal) |\n| $AB = DC$ | Given |\n| $\\overline{AB} \\cong \\overline{DC}$ | Definition of congruent segments |\n| $\\triangle ABE \\cong \\triangle CDE$ | **ASA Postulate** |",
           "title": "Write the Two-Column Proof"
-        }
-      ]
-    }
-  },
-  "b3e4fb5331101db80e2c091b541e6f9f": {
-    "meta": {
-      "mode": "generate_questions",
-      "model": "claude-sonnet-4-6",
-      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nMix of congruent-triangle proofs and find-the-measure problems (SSS/SAS/ASA/AAS/HL) and circ",
-      "recorded_at": 1794734012.725155
-    },
-    "response": {
-      "questions": [
-        {
-          "difficulty": "easy",
-          "figure_facts": {
-            "givens": [
-              {
-                "items": [
-                  "AB",
-                  "CB"
-                ],
-                "kind": "congruent_segments"
-              },
-              {
-                "items": [
-                  "BD"
-                ],
-                "kind": "midpoint",
-                "point": "B"
-              }
-            ],
-            "hint": "List what you know, then what you need.",
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D"
-            ],
-            "prove": [
-              {
-                "items": [
-                  "ABD",
-                  "CBD"
-                ],
-                "kind": "congruent_triangles"
-              }
-            ],
-            "segments": [
-              "AB",
-              "CB",
-              "AD",
-              "CD",
-              "BD"
-            ],
-            "triangles": [
-              "ABD",
-              "CBD"
-            ]
-          },
-          "figure_spec": {
-            "points": {
-              "A": [
-                0.0,
-                0.0
-              ],
-              "B": [
-                3.0,
-                2.5
-              ],
-              "C": [
-                3.0,
-                -2.5
-              ],
-              "D": [
-                6.0,
-                0.0
-              ]
-            },
-            "right_angles": [],
-            "segments": [
-              "AB",
-              "CB",
-              "AD",
-              "CD",
-              "BD"
-            ],
-            "shape": "construction",
-            "tick_groups": [
-              [
-                "AB",
-                "CB"
-              ]
-            ],
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "SAS triangle congruence proof"
-        },
-        {
-          "difficulty": "medium",
-          "figure_facts": {
-            "givens": [
-              {
-                "items": [
-                  "AB",
-                  "DE"
-                ],
-                "kind": "parallel"
-              },
-              {
-                "items": [
-                  "BC",
-                  "DC"
-                ],
-                "kind": "congruent_segments"
-              }
-            ],
-            "hint": "Work backward from what you need to prove.",
-            "lines": [
-              "AD"
-            ],
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D",
-              "E"
-            ],
-            "prove": [
-              {
-                "items": [
-                  "ABC",
-                  "EDC"
-                ],
-                "kind": "congruent_triangles"
-              }
-            ],
-            "segments": [
-              "AB",
-              "BC",
-              "CD",
-              "DE",
-              "BE"
-            ],
-            "triangles": [
-              "ABC",
-              "EDC"
-            ]
-          },
-          "figure_spec": {
-            "parallel_groups": [
-              [
-                "AB",
-                "DE"
-              ]
-            ],
-            "points": {
-              "A": [
-                0.0,
-                0.0
-              ],
-              "B": [
-                2.0,
-                0.0
-              ],
-              "C": [
-                3.5,
-                -2.0
-              ],
-              "D": [
-                5.0,
-                -4.0
-              ],
-              "E": [
-                7.0,
-                -4.0
-              ]
-            },
-            "segments": [
-              "AB",
-              "BC",
-              "CD",
-              "DE",
-              "BE",
-              "AE"
-            ],
-            "shape": "construction",
-            "tick_groups": [
-              [
-                "BC",
-                "DC"
-              ]
-            ],
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "AAS triangle congruence proof with parallel lines"
-        },
-        {
-          "difficulty": "easy",
-          "figure_facts": {
-            "circles": [
-              "O"
-            ],
-            "find": [
-              {
-                "item": "ACB",
-                "kind": "angle"
-              }
-            ],
-            "givens": [
-              {
-                "circle": "O",
-                "items": [
-                  "A",
-                  "B",
-                  "C"
-                ],
-                "kind": "on_circle"
-              },
-              {
-                "circle": "O",
-                "items": [
-                  "AOB"
-                ],
-                "kind": "central_angle",
-                "value": 140
-              }
-            ],
-            "points": [
-              "O",
-              "A",
-              "B",
-              "C"
-            ],
-            "segments": [
-              "OA",
-              "OB"
-            ]
-          },
-          "figure_spec": {
-            "angle_labels": {
-              "AOB": "140\u00b0"
-            },
-            "circles": [
-              {
-                "center": "O",
-                "through": "A"
-              }
-            ],
-            "points": {
-              "A": [
-                1.172,
-                5.879
-              ],
-              "B": [
-                6.828,
-                5.879
-              ],
-              "C": [
-                4.0,
-                0.5
-              ],
-              "O": [
-                4.0,
-                4.0
-              ]
-            },
-            "segments": [
-              "OA",
-              "OB",
-              "AC",
-              "BC"
-            ],
-            "shape": "construction",
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "Find angle using inscribed angle theorem"
-        },
-        {
-          "difficulty": "medium",
-          "figure_facts": {
-            "givens": [
-              {
-                "items": [
-                  "ABC"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "DCB"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "AC",
-                  "BD"
-                ],
-                "kind": "congruent_segments"
-              }
-            ],
-            "hint": "Look for a theorem that links the givens to what you need.",
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D"
-            ],
-            "prove": [
-              {
-                "items": [
-                  "ABC",
-                  "DCB"
-                ],
-                "kind": "congruent_triangles"
-              }
-            ],
-            "segments": [
-              "AB",
-              "CD",
-              "AC",
-              "BD",
-              "BC"
-            ],
-            "triangles": [
-              "ABC",
-              "DCB"
-            ]
-          },
-          "figure_spec": {
-            "points": {
-              "A": [
-                0.0,
-                3.0
-              ],
-              "B": [
-                0.0,
-                0.0
-              ],
-              "C": [
-                5.0,
-                0.0
-              ],
-              "D": [
-                5.0,
-                3.0
-              ]
-            },
-            "right_angles": [
-              "ABC",
-              "DCB"
-            ],
-            "segments": [
-              "AB",
-              "CD",
-              "AC",
-              "BD",
-              "BC"
-            ],
-            "shape": "construction",
-            "tick_groups": [
-              [
-                "AC",
-                "BD"
-              ]
-            ],
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "HL congruence proof \u2014 right triangles"
-        },
-        {
-          "difficulty": "medium",
-          "figure_facts": {
-            "circles": [
-              "O"
-            ],
-            "find": [
-              {
-                "item": "POQ",
-                "kind": "angle"
-              }
-            ],
-            "givens": [
-              {
-                "circle": "O",
-                "items": [
-                  "P",
-                  "Q",
-                  "R"
-                ],
-                "kind": "on_circle"
-              },
-              {
-                "circle": "O",
-                "items": [
-                  "PRQ"
-                ],
-                "kind": "inscribed_angle",
-                "value": 37
-              }
-            ],
-            "points": [
-              "O",
-              "P",
-              "Q",
-              "R"
-            ],
-            "segments": [
-              "OP",
-              "OQ"
-            ]
-          },
-          "figure_spec": {
-            "angle_labels": {
-              "PRQ": "37\u00b0"
-            },
-            "circles": [
-              {
-                "center": "O",
-                "through": "P"
-              }
-            ],
-            "points": {
-              "O": [
-                4.0,
-                4.0
-              ],
-              "P": [
-                1.5,
-                6.0
-              ],
-              "Q": [
-                6.5,
-                6.0
-              ],
-              "R": [
-                4.0,
-                0.9
-              ]
-            },
-            "segments": [
-              "OP",
-              "OQ",
-              "PR",
-              "RQ"
-            ],
-            "shape": "construction",
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "Central and inscribed angle \u2014 find arc measure"
-        },
-        {
-          "context": "A crew is repairing a fence.",
-          "difficulty": "easy",
-          "requires_drawing": false,
-          "text": "A crew is repairing a fence. Two triangular gate braces, $\\triangle PQR$ and $\\triangle STU$, are made from steel rods. The rods measure $PQ = ST = 4\\ \\text{ft}$, $QR = TU = 6\\ \\text{ft}$, and $PR = SU = 7\\ \\text{ft}$. Explain which triangle congruence postulate or theorem guarantees that the two braces are congruent, and state the congruence.",
-          "title": "SSS congruence \u2014 word problem with fence panels"
-        },
-        {
-          "difficulty": "hard",
-          "figure_facts": {
-            "circles": [
-              "O"
-            ],
-            "find": [
-              {
-                "item": "AOT",
-                "kind": "angle"
-              }
-            ],
-            "givens": [
-              {
-                "circle": "O",
-                "items": [
-                  "A",
-                  "T"
-                ],
-                "kind": "on_circle"
-              },
-              {
-                "circle": "O",
-                "items": [
-                  "BT"
-                ],
-                "kind": "tangent",
-                "point": "T"
-              },
-              {
-                "items": [
-                  "ATB"
-                ],
-                "kind": "angle_measure",
-                "value": 54
-              }
-            ],
-            "points": [
-              "O",
-              "A",
-              "B",
-              "T"
-            ],
-            "segments": [
-              "OA",
-              "OT",
-              "AT",
-              "BT"
-            ]
-          },
-          "figure_spec": {
-            "angle_labels": {
-              "ATB": "54\u00b0"
-            },
-            "circles": [
-              {
-                "center": "O",
-                "through": "A"
-              }
-            ],
-            "points": {
-              "A": [
-                1.268,
-                5.618
-              ],
-              "B": [
-                9.5,
-                3.5
-              ],
-              "O": [
-                4.0,
-                4.0
-              ],
-              "T": [
-                6.5,
-                1.804
-              ]
-            },
-            "right_angles": [
-              "OTB"
-            ],
-            "segments": [
-              "OA",
-              "OT",
-              "AT",
-              "BT"
-            ],
-            "shape": "construction",
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "Tangent\u2013radius relationship and angle measure"
-        },
-        {
-          "difficulty": "hard",
-          "requires_drawing": false,
-          "text": "In quadrilateral $ABCD$, the diagonals $\\overline{AC}$ and $\\overline{BD}$ intersect at point $E$. $\\overline{AB} \\parallel \\overline{DC}$ and $AB = DC$. Without using properties of parallelograms, write a two-column proof that $\\triangle ABE \\cong \\triangle CDE$ using the ASA postulate. Identify the two pairs of angles and the included side you use.",
-          "title": "ASA proof \u2014 intersecting diagonals"
         }
       ]
     }
@@ -8364,96 +8944,6 @@
         {
           "description": "We now have two angles and the **included side** between them matching in both triangles:\n\n| $\\triangle ABC$ | $\\triangle CDA$ | Reason |\n|---|---|---|\n| $\\angle BAC$ | $\\angle DCA$ | Alt. Interior $\\angle$s, $AB \\parallel DC$ |\n| $\\overline{AC}$ | $\\overline{CA}$ | Reflexive Property |\n| $\\angle BCA$ | $\\angle DAC$ | Alt. Interior $\\angle$s, $AD \\parallel BC$ |\n\nThe side $\\overline{AC}$ is **between** the two angle pairs in each triangle \u2014 that's exactly the **ASA (Angle-Side-Angle)** pattern.\n$$\\therefore \\triangle ABC \\cong \\triangle CDA \\quad \\blacksquare$$",
           "title": "Apply ASA Congruence"
-        }
-      ]
-    }
-  },
-  "c7da5cc0852bf44f399c62ddd0dc1023": {
-    "meta": {
-      "mode": "generate_questions",
-      "model": "claude-sonnet-4-6",
-      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nExactly four problems, one of each: (1) the student constructs the perpendicular bisector of",
-      "recorded_at": 1794733953.746925
-    },
-    "response": {
-      "questions": [
-        {
-          "difficulty": "medium",
-          "figure_facts": {
-            "constructs": [
-              {
-                "items": [
-                  "MN",
-                  "AB"
-                ],
-                "kind": "bisects_segment",
-                "point": "M"
-              },
-              {
-                "items": [
-                  "MN",
-                  "AB"
-                ],
-                "kind": "perpendicular",
-                "point": "M"
-              }
-            ],
-            "find": [],
-            "givens": [
-              {
-                "items": [
-                  "AB"
-                ],
-                "kind": "equal_length",
-                "value": 6
-              }
-            ],
-            "points": [
-              "A",
-              "B"
-            ],
-            "segments": [
-              "AB"
-            ]
-          },
-          "figure_spec": {
-            "points": {
-              "A": [
-                1,
-                3
-              ],
-              "B": [
-                7,
-                3
-              ]
-            },
-            "segments": [
-              "AB"
-            ],
-            "shape": "construction",
-            "type": "geometry"
-          },
-          "requires_drawing": true,
-          "text": "",
-          "title": "Construct perpendicular bisector of segment"
-        },
-        {
-          "difficulty": "medium",
-          "requires_drawing": false,
-          "text": "A bookstore is having a sale. A textbook originally costs $\\$45.00$. The store marks it down by $20\\%$, and then applies an additional $5\\%$ discount off the already-reduced price. What is the final price of the textbook after both discounts?",
-          "title": "Percent word problem \u2014 sale price"
-        },
-        {
-          "difficulty": "easy",
-          "requires_drawing": true,
-          "text": "Consider the linear equation $y = 2x + 1$. (a) Find the $x$-intercept and the $y$-intercept. (b) On a coordinate grid, plot both intercepts and graph the line $y = 2x + 1$.",
-          "title": "Graph y = 2x + 1 and find intercepts"
-        },
-        {
-          "difficulty": "easy",
-          "requires_drawing": false,
-          "text": "A cylinder has a radius of $3$ cm and a height of $5$ cm. Using the formula $V = \\pi r^2 h$, find the exact volume of the cylinder in terms of $\\pi$, and then calculate a decimal approximation rounded to the nearest hundredth. Use $\\pi \\approx 3.14159$.",
-          "title": "Volume of a cylinder"
         }
       ]
     }
@@ -10038,832 +10528,6 @@
       ]
     }
   },
-  "ef00dc100f2dc68aaaa2ea6a2b582c7b": {
-    "meta": {
-      "mode": "generate_questions",
-      "model": "claude-sonnet-4-6",
-      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nParallel lines cut by a transversal, angle pairs, polygon angle sums, and areas of composite",
-      "recorded_at": 1794734255.733333
-    },
-    "response": {
-      "questions": [
-        {
-          "difficulty": "easy",
-          "figure_facts": {
-            "find": [
-              {
-                "item": "CHF",
-                "kind": "angle"
-              }
-            ],
-            "givens": [
-              {
-                "items": [
-                  "AB",
-                  "CD"
-                ],
-                "kind": "parallel"
-              },
-              {
-                "items": [
-                  "EF",
-                  "AB",
-                  "CD"
-                ],
-                "kind": "transversal"
-              },
-              {
-                "items": [
-                  "AB",
-                  "EF"
-                ],
-                "kind": "intersect",
-                "point": "G"
-              },
-              {
-                "items": [
-                  "CD",
-                  "EF"
-                ],
-                "kind": "intersect",
-                "point": "H"
-              },
-              {
-                "items": [
-                  "AGF"
-                ],
-                "kind": "angle_measure",
-                "value": 112
-              }
-            ],
-            "lines": [
-              "AB",
-              "CD"
-            ],
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D",
-              "E",
-              "F"
-            ],
-            "segments": [
-              "EF"
-            ]
-          },
-          "figure_spec": {
-            "angle_labels": {
-              "FGA": "112\u00b0"
-            },
-            "lines": [
-              {
-                "through": [
-                  "A",
-                  "B"
-                ]
-              },
-              {
-                "through": [
-                  "C",
-                  "D"
-                ]
-              },
-              {
-                "through": [
-                  "E",
-                  "F"
-                ]
-              }
-            ],
-            "parallel_groups": [
-              [
-                "AB",
-                "CD"
-              ]
-            ],
-            "points": {
-              "A": [
-                0,
-                6
-              ],
-              "B": [
-                10,
-                6
-              ],
-              "C": [
-                0,
-                2
-              ],
-              "D": [
-                10,
-                2
-              ],
-              "E": [
-                2,
-                9
-              ],
-              "F": [
-                8,
-                -1
-              ],
-              "G": [
-                3.6,
-                6
-              ],
-              "H": [
-                5.6,
-                2
-              ]
-            },
-            "segments": [],
-            "shape": "construction",
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "Corresponding angles \u2014 parallel lines and transversal"
-        },
-        {
-          "difficulty": "easy",
-          "figure_facts": {
-            "find": [
-              {
-                "item": "x",
-                "kind": "other"
-              }
-            ],
-            "givens": [
-              {
-                "items": [
-                  "AB",
-                  "CD"
-                ],
-                "kind": "parallel"
-              },
-              {
-                "items": [
-                  "EF",
-                  "AB",
-                  "CD"
-                ],
-                "kind": "transversal"
-              },
-              {
-                "items": [
-                  "AB",
-                  "EF"
-                ],
-                "kind": "intersect",
-                "point": "G"
-              },
-              {
-                "items": [
-                  "CD",
-                  "EF"
-                ],
-                "kind": "intersect",
-                "point": "H"
-              },
-              {
-                "expr": "3x + 15",
-                "items": [
-                  "BGH"
-                ],
-                "kind": "angle_measure"
-              },
-              {
-                "expr": "5x - 9",
-                "items": [
-                  "GHC"
-                ],
-                "kind": "angle_measure"
-              }
-            ],
-            "lines": [
-              "AB",
-              "CD"
-            ],
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D",
-              "E",
-              "F"
-            ],
-            "segments": [
-              "EF"
-            ]
-          },
-          "figure_spec": {
-            "angle_labels": {
-              "BGH": "3x + 15",
-              "GHC": "5x \u2212 9"
-            },
-            "lines": [
-              {
-                "through": [
-                  "A",
-                  "B"
-                ]
-              },
-              {
-                "through": [
-                  "C",
-                  "D"
-                ]
-              },
-              {
-                "through": [
-                  "E",
-                  "F"
-                ]
-              }
-            ],
-            "parallel_groups": [
-              [
-                "AB",
-                "CD"
-              ]
-            ],
-            "points": {
-              "A": [
-                0,
-                6
-              ],
-              "B": [
-                10,
-                6
-              ],
-              "C": [
-                0,
-                2
-              ],
-              "D": [
-                10,
-                2
-              ],
-              "E": [
-                2,
-                9
-              ],
-              "F": [
-                8,
-                -1
-              ],
-              "G": [
-                3.6,
-                6
-              ],
-              "H": [
-                5.6,
-                2
-              ]
-            },
-            "segments": [],
-            "shape": "construction",
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "Alternate interior angles \u2014 solve for x"
-        },
-        {
-          "difficulty": "medium",
-          "figure_facts": {
-            "find": [
-              {
-                "item": "BGH",
-                "kind": "angle"
-              }
-            ],
-            "givens": [
-              {
-                "items": [
-                  "AB",
-                  "CD"
-                ],
-                "kind": "parallel"
-              },
-              {
-                "items": [
-                  "EF",
-                  "AB",
-                  "CD"
-                ],
-                "kind": "transversal"
-              },
-              {
-                "items": [
-                  "AB",
-                  "EF"
-                ],
-                "kind": "intersect",
-                "point": "G"
-              },
-              {
-                "items": [
-                  "CD",
-                  "EF"
-                ],
-                "kind": "intersect",
-                "point": "H"
-              },
-              {
-                "expr": "7x - 4",
-                "items": [
-                  "BGH"
-                ],
-                "kind": "angle_measure"
-              },
-              {
-                "expr": "4x + 23",
-                "items": [
-                  "GHD"
-                ],
-                "kind": "angle_measure"
-              },
-              {
-                "items": [
-                  "BGH",
-                  "GHD"
-                ],
-                "kind": "same_side_interior"
-              }
-            ],
-            "lines": [
-              "AB",
-              "CD"
-            ],
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D",
-              "E",
-              "F"
-            ],
-            "segments": [
-              "EF"
-            ]
-          },
-          "figure_spec": {
-            "angle_labels": {
-              "BGH": "7x \u2212 4",
-              "GHD": "4x + 23"
-            },
-            "lines": [
-              {
-                "through": [
-                  "A",
-                  "B"
-                ]
-              },
-              {
-                "through": [
-                  "C",
-                  "D"
-                ]
-              },
-              {
-                "through": [
-                  "E",
-                  "F"
-                ]
-              }
-            ],
-            "parallel_groups": [
-              [
-                "AB",
-                "CD"
-              ]
-            ],
-            "points": {
-              "A": [
-                0,
-                6
-              ],
-              "B": [
-                10,
-                6
-              ],
-              "C": [
-                0,
-                2
-              ],
-              "D": [
-                10,
-                2
-              ],
-              "E": [
-                2,
-                9
-              ],
-              "F": [
-                8,
-                -1
-              ],
-              "G": [
-                3.6,
-                6
-              ],
-              "H": [
-                5.6,
-                2
-              ]
-            },
-            "segments": [],
-            "shape": "construction",
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "Co-interior (same-side interior) angles \u2014 find angle"
-        },
-        {
-          "difficulty": "medium",
-          "figure_facts": {
-            "givens": [
-              {
-                "items": [
-                  "AB",
-                  "CD"
-                ],
-                "kind": "parallel"
-              },
-              {
-                "items": [
-                  "EF",
-                  "AB",
-                  "CD"
-                ],
-                "kind": "transversal"
-              },
-              {
-                "items": [
-                  "AB",
-                  "EF"
-                ],
-                "kind": "intersect",
-                "point": "G"
-              },
-              {
-                "items": [
-                  "CD",
-                  "EF"
-                ],
-                "kind": "intersect",
-                "point": "H"
-              }
-            ],
-            "lines": [
-              "AB",
-              "CD"
-            ],
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D",
-              "E",
-              "F"
-            ],
-            "prove": [
-              {
-                "items": [
-                  "EGA",
-                  "FHD"
-                ],
-                "kind": "congruent_angles"
-              }
-            ],
-            "segments": [
-              "EF"
-            ]
-          },
-          "figure_spec": {
-            "lines": [
-              {
-                "through": [
-                  "A",
-                  "B"
-                ]
-              },
-              {
-                "through": [
-                  "C",
-                  "D"
-                ]
-              },
-              {
-                "through": [
-                  "E",
-                  "F"
-                ]
-              }
-            ],
-            "parallel_groups": [
-              [
-                "AB",
-                "CD"
-              ]
-            ],
-            "points": {
-              "A": [
-                0,
-                6
-              ],
-              "B": [
-                10,
-                6
-              ],
-              "C": [
-                0,
-                2
-              ],
-              "D": [
-                10,
-                2
-              ],
-              "E": [
-                2,
-                9
-              ],
-              "F": [
-                8,
-                -1
-              ],
-              "G": [
-                3.6,
-                6
-              ],
-              "H": [
-                5.6,
-                2
-              ]
-            },
-            "segments": [],
-            "shape": "construction",
-            "type": "geometry"
-          },
-          "hint": "Work backward from what you need to prove.",
-          "requires_drawing": false,
-          "text": "",
-          "title": "Prove alternate exterior angles congruent"
-        },
-        {
-          "difficulty": "easy",
-          "requires_drawing": false,
-          "text": "A regular nonagon has all interior angles equal. \n\n(a) Find the sum of the interior angles of a nonagon. \n\n(b) Find the measure of each interior angle. \n\n(c) A different nonagon has eight of its nine interior angles each measuring $138\u00b0$. Find the measure of the ninth interior angle.",
-          "title": "Interior angle sum of a polygon \u2014 nonagon"
-        },
-        {
-          "difficulty": "medium",
-          "requires_drawing": false,
-          "text": "A convex hexagon has five of its six exterior angles measuring $52\u00b0$, $67\u00b0$, $71\u00b0$, $43\u00b0$, and $58\u00b0$.\n\n(a) What is the sum of all exterior angles of any convex polygon?\n\n(b) Find the measure of the sixth exterior angle.\n\n(c) Find the measure of the interior angle at that vertex.",
-          "title": "Exterior angle sum and finding a missing exterior angle"
-        },
-        {
-          "context": "An architect is designing a library.",
-          "difficulty": "medium",
-          "figure_facts": {
-            "find": [
-              {
-                "item": "Area",
-                "kind": "other"
-              }
-            ],
-            "givens": [
-              {
-                "items": [
-                  "FAB"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "ABC"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "BCD"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "DEF"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "EFA"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "AB"
-                ],
-                "kind": "equal_length",
-                "value": 14
-              },
-              {
-                "items": [
-                  "BC"
-                ],
-                "kind": "equal_length",
-                "value": 6
-              },
-              {
-                "items": [
-                  "CD"
-                ],
-                "kind": "equal_length",
-                "value": 8
-              },
-              {
-                "items": [
-                  "EF"
-                ],
-                "kind": "equal_length",
-                "value": 6
-              },
-              {
-                "items": [
-                  "FA"
-                ],
-                "kind": "equal_length",
-                "value": 22
-              }
-            ],
-            "points": [
-              "A",
-              "B",
-              "C",
-              "D",
-              "E",
-              "F"
-            ],
-            "polygons": [
-              "ABCDEF"
-            ],
-            "segments": [
-              "AB",
-              "BC",
-              "CD",
-              "DE",
-              "EF",
-              "FA"
-            ]
-          },
-          "figure_spec": {
-            "points": {
-              "A": [
-                0,
-                0
-              ],
-              "B": [
-                14,
-                0
-              ],
-              "C": [
-                14,
-                6
-              ],
-              "D": [
-                6,
-                6
-              ],
-              "E": [
-                6,
-                22
-              ],
-              "F": [
-                0,
-                22
-              ]
-            },
-            "right_angles": [
-              "FAB",
-              "ABC",
-              "BCD",
-              "DEF",
-              "EFA"
-            ],
-            "segments": [
-              "AB",
-              "BC",
-              "CD",
-              "DE",
-              "EF",
-              "FA"
-            ],
-            "shape": "construction",
-            "side_labels": {
-              "AB": "14",
-              "BC": "6",
-              "CD": "8",
-              "EF": "6",
-              "FA": "22"
-            },
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "Area of a composite floor-plan figure"
-        },
-        {
-          "context": "A builder is framing a house.",
-          "difficulty": "hard",
-          "figure_facts": {
-            "find": [
-              {
-                "item": "AB",
-                "kind": "segment"
-              },
-              {
-                "item": "Area",
-                "kind": "other"
-              }
-            ],
-            "givens": [
-              {
-                "items": [
-                  "BAC"
-                ],
-                "kind": "right_angle"
-              },
-              {
-                "items": [
-                  "BC"
-                ],
-                "kind": "equal_length",
-                "value": 15
-              },
-              {
-                "items": [
-                  "AC"
-                ],
-                "kind": "equal_length",
-                "value": 9
-              }
-            ],
-            "points": [
-              "A",
-              "B",
-              "C"
-            ],
-            "segments": [
-              "AB",
-              "BC",
-              "AC"
-            ],
-            "triangles": [
-              "ABC"
-            ]
-          },
-          "figure_spec": {
-            "points": {
-              "A": [
-                0,
-                0
-              ],
-              "B": [
-                0,
-                12
-              ],
-              "C": [
-                9,
-                0
-              ]
-            },
-            "right_angles": [
-              "BAC"
-            ],
-            "segments": [
-              "AB",
-              "BC",
-              "AC"
-            ],
-            "shape": "construction",
-            "side_labels": {
-              "AC": "9",
-              "BC": "15"
-            },
-            "type": "geometry"
-          },
-          "requires_drawing": false,
-          "text": "",
-          "title": "Ladder against a wall \u2014 right triangle and area"
-        }
-      ]
-    }
-  },
   "efb4f6221657729d8228201c5d3d417f": {
     "meta": {
       "mode": "decompose",
@@ -11598,6 +11262,375 @@
         "shape": "construction",
         "type": "geometry"
       }
+    }
+  },
+  "fb58a0c7dc6e210d23b354c1660d5b25": {
+    "meta": {
+      "mode": "generate_questions",
+      "model": "claude-sonnet-4-6",
+      "prompt": "You are a worldclass math professor with expertise in breaking down math problem || Teacher's instructions:\nExactly four problems, one of each: (1) isosceles triangle ABC with AB = AC; draw the median",
+      "recorded_at": 1794733856.345085,
+      "rekeyed_from": "b0582b99d5201874cf590cfbce635559"
+    },
+    "response": {
+      "questions": [
+        {
+          "difficulty": "medium",
+          "figure_facts": {
+            "find": [],
+            "givens": [
+              {
+                "items": [
+                  "ABC"
+                ],
+                "kind": "isosceles",
+                "point": "A"
+              },
+              {
+                "items": [
+                  "AB",
+                  "AC"
+                ],
+                "kind": "congruent_segments"
+              },
+              {
+                "items": [
+                  "BC"
+                ],
+                "kind": "midpoint",
+                "point": "D"
+              },
+              {
+                "items": [
+                  "BC"
+                ],
+                "kind": "on_segment",
+                "point": "D"
+              }
+            ],
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "prove": [
+              {
+                "items": [
+                  "ABC",
+                  "ACB"
+                ],
+                "kind": "congruent_angles"
+              }
+            ],
+            "segments": [
+              "AB",
+              "AC",
+              "BC",
+              "AD"
+            ],
+            "triangles": [
+              "ABC",
+              "ABD",
+              "ACD"
+            ]
+          },
+          "figure_spec": {
+            "arc_groups": [
+              [
+                "ABC",
+                "ACB"
+              ]
+            ],
+            "points": {
+              "A": [
+                4,
+                6
+              ],
+              "B": [
+                0,
+                0
+              ],
+              "C": [
+                8,
+                0
+              ],
+              "D": [
+                4,
+                0
+              ]
+            },
+            "segments": [
+              "AB",
+              "AC",
+              "BC",
+              "AD"
+            ],
+            "shape": "construction",
+            "tick_groups": [
+              [
+                "AB",
+                "AC"
+              ],
+              [
+                "BD",
+                "DC"
+              ]
+            ],
+            "type": "geometry"
+          },
+          "hint": "Work backward from what you need to prove.",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Isosceles triangle \u2014 median proves base angles congruent"
+        },
+        {
+          "difficulty": "medium",
+          "figure_facts": {
+            "find": [],
+            "givens": [
+              {
+                "items": [
+                  "ABCD"
+                ],
+                "kind": "parallelogram"
+              }
+            ],
+            "points": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "polygons": [
+              "ABCD"
+            ],
+            "prove": [
+              {
+                "items": [
+                  "ABC",
+                  "CDA"
+                ],
+                "kind": "congruent_triangles"
+              }
+            ],
+            "segments": [
+              "AB",
+              "BC",
+              "CD",
+              "DA",
+              "AC"
+            ],
+            "triangles": [
+              "ABC",
+              "CDA"
+            ]
+          },
+          "figure_spec": {
+            "parallel_groups": [
+              [
+                "AB",
+                "DC"
+              ],
+              [
+                "AD",
+                "BC"
+              ]
+            ],
+            "points": {
+              "A": [
+                0,
+                0
+              ],
+              "B": [
+                5,
+                0
+              ],
+              "C": [
+                7,
+                3
+              ],
+              "D": [
+                2,
+                3
+              ]
+            },
+            "segments": [
+              "AB",
+              "BC",
+              "CD",
+              "DA",
+              "AC"
+            ],
+            "shape": "construction",
+            "tick_groups": [
+              [
+                "AB",
+                "DC"
+              ],
+              [
+                "AD",
+                "BC"
+              ]
+            ],
+            "type": "geometry"
+          },
+          "hint": "Work backward from what you need to prove.",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Parallelogram diagonal \u2014 prove triangles congruent"
+        },
+        {
+          "difficulty": "hard",
+          "figure_facts": {
+            "constructs": [
+              {
+                "items": [
+                  "AD",
+                  "BAC"
+                ],
+                "kind": "bisects_angle"
+              },
+              {
+                "items": [
+                  "BC"
+                ],
+                "kind": "on_segment",
+                "point": "D"
+              }
+            ],
+            "find": [],
+            "givens": [
+              {
+                "items": [
+                  "ABC"
+                ],
+                "kind": "isosceles",
+                "point": "A"
+              },
+              {
+                "items": [
+                  "AB",
+                  "AC"
+                ],
+                "kind": "congruent_segments"
+              }
+            ],
+            "hint": "Work backward from what you need to prove.",
+            "points": [
+              "A",
+              "B",
+              "C"
+            ],
+            "prove": [
+              {
+                "items": [
+                  "ABD",
+                  "ACD"
+                ],
+                "kind": "congruent_triangles"
+              }
+            ],
+            "segments": [
+              "AB",
+              "AC",
+              "BC"
+            ],
+            "triangles": [
+              "ABC"
+            ]
+          },
+          "figure_spec": {
+            "points": {
+              "A": [
+                4,
+                6
+              ],
+              "B": [
+                0,
+                0
+              ],
+              "C": [
+                8,
+                0
+              ]
+            },
+            "segments": [
+              "AB",
+              "AC",
+              "BC"
+            ],
+            "shape": "construction",
+            "tick_groups": [
+              [
+                "AB",
+                "AC"
+              ]
+            ],
+            "type": "geometry"
+          },
+          "hint": "Work backward from what you need to prove.",
+          "method_requirements": [],
+          "requires_drawing": false,
+          "text": "",
+          "title": "Construct angle bisector \u2014 prove triangles congruent"
+        },
+        {
+          "difficulty": "easy",
+          "figure_facts": {
+            "constructs": [
+              {
+                "items": [
+                  "MN",
+                  "AB"
+                ],
+                "kind": "bisects_segment",
+                "point": "M"
+              },
+              {
+                "items": [
+                  "MN",
+                  "AB"
+                ],
+                "kind": "perpendicular",
+                "point": "M"
+              }
+            ],
+            "find": [],
+            "givens": [],
+            "points": [
+              "A",
+              "B"
+            ],
+            "segments": [
+              "AB"
+            ]
+          },
+          "figure_spec": {
+            "points": {
+              "A": [
+                1,
+                0
+              ],
+              "B": [
+                7,
+                0
+              ]
+            },
+            "segments": [
+              "AB"
+            ],
+            "shape": "construction",
+            "type": "geometry"
+          },
+          "method_requirements": [],
+          "requires_drawing": true,
+          "text": "Using only a compass and straightedge, construct the perpendicular bisector of $\\overline{AB}$ below. Leave all construction marks visible.",
+          "title": "Construct perpendicular bisector of a segment"
+        }
+      ]
     }
   },
   "fcfac094f348c024c9c5b7d82d7a2fb5": {

@@ -82,6 +82,7 @@ class LLMMode:
     BANK_EXTRACT = "bank_extract"
     AI_GRADING = "ai_grading"
     CLASSIFY_REQUIRES_DRAWING = "classify_requires_drawing"
+    CLASSIFY_METHOD_REQUIREMENTS = "classify_method_requirements"
     GRAPH_CHECKLIST = "graph_checklist"
     DRAWING_CHECK = "drawing_check"
     GRAPH_FEEDBACK = "graph_feedback"

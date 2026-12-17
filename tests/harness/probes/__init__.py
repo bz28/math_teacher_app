@@ -17,6 +17,7 @@ from tests.harness.probes.grading import GradingProbe
 from tests.harness.probes.graph_check import GraphCheckProbe
 from tests.harness.probes.integrity import IntegrityProbe
 from tests.harness.probes.latex import LatexProbe
+from tests.harness.probes.method_tags import MethodTagsProbe
 
 PROBES: dict[str, Callable[[int], Probe]] = {
     "geometry": lambda count: GeometryProbe(count=count),
@@ -44,6 +45,9 @@ PROBES: dict[str, Callable[[int], Probe]] = {
     "drawing-eval": lambda count: DrawingEvalProbe(),
     # The requires-drawing classification call vs the regex vs the labels.
     "drawing-flag": lambda count: DrawingFlagProbe(),
+    # The method-tags classification call vs the keyword net vs the labels.
+    # Its cassette is hand-written until a paid record (see the module).
+    "method-tags": lambda count: MethodTagsProbe(),
     # Graph checklist check: synthetic graphs with known features judged
     # against a fixed checklist; guards "never yes for what isn't drawn".
     # Replays from _cassettes/graph_check/.

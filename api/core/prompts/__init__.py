@@ -54,6 +54,7 @@ PROMPT_VERSIONS: dict[str, int] = {
     "integrity_opener_templates": 1,
     "integrity_posture_fragments": 1,
     "integrity_verify_crop": 1,
+    "method_requirements_classify": 1,
     "practice_difficulty_instructions": 1,
     "practice_distractors": 1,
     "practice_generate": 1,

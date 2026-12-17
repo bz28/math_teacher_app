@@ -19,7 +19,6 @@ from api.core.checklist_points import MAX_CHECKLIST_ITEM_CHARS, MAX_CHECKLIST_IT
 from api.core.constants import SOLUTION_FAILED_SENTINEL_PREFIX
 from api.core.document_vision import MAX_TOTAL_SOURCE_B64_BYTES
 from api.core.drawing_check import ChecklistItem
-from api.core.drawing_requirement import classify_requires_drawing
 from api.core.entitlements import Entitlement, check_entitlement
 from api.core.graph_checklist import (
     checklist_version,
@@ -36,6 +35,7 @@ from api.core.graph_checklist import (
 )
 from api.core.homework_points import MAX_TOTAL_POINTS
 from api.core.image_utils import validate_and_decode_upload
+from api.core.method_requirements import MethodTagIn, teacher_tags
 from api.core.question_bank_chat import CHAT_SOFT_CAP, AlreadyAnsweredError, chat_with_bank_item
 from api.core.question_bank_generation import (
     _is_construction,
@@ -45,6 +45,7 @@ from api.core.question_bank_generation import (
     snapshot_history,
 )
 from api.core.question_bank_jobs import job_notice, schedule_generation_job
+from api.core.question_derived import rederive_from_question, tag_summary
 from api.database import get_db
 from api.middleware.auth import CurrentUser, get_current_user_full, require_teacher
 from api.middleware.rate_limit import limiter
@@ -54,6 +55,7 @@ from api.models.question_bank import QuestionBankGenerationJob, QuestionBankItem
 from api.models.question_edit import (
     EDIT_MANUAL,
     EDIT_WORKSHOP,
+    FIELD_METHOD_REQUIREMENTS,
     FIELD_REQUIRES_DRAWING,
     REGEN_FRESH,
     REGEN_GUIDED,
@@ -198,6 +200,10 @@ class UpdateBankItemRequest(BaseModel):
     # requires, not what students see. It only affects grading that runs
     # after it (new submissions, regrades) — published grades never move.
     requires_drawing: bool | None = None
+    # Teacher edit of the question's method tags (the chips under the
+    # question): the whole list. Allowed on locked items for the same
+    # reason; changing them never regrades by itself.
+    method_requirements: list[MethodTagIn] | None = Field(default=None, max_length=8)
     # MCQ wrong-answer choices. None = leave unchanged; must be a
     # 3-element list when set so the renderer always has exactly 4
     # choices (correct + 3 wrong). Used by the workshop modal's
@@ -321,6 +327,8 @@ def _serialize_item(
         "locked": bool(item.locked),
         "requires_drawing": bool(item.requires_drawing),
         "requires_drawing_teacher_set": bool(item.requires_drawing_teacher_set),
+        "method_requirements": item.method_requirements or [],
+        "method_requirements_teacher_set": bool(item.method_requirements_teacher_set),
         # Resolved for the class's rules and the problem's points
         # (graph_checklist.checklist_view); null until written.
         "graph_checklist": graph_checklist,
@@ -623,28 +631,6 @@ async def get_generation_job(
 # ── per-item actions ──
 
 
-async def _rederive_requires_drawing(
-    db: AsyncSession, item: QuestionBankItem, *, user_id: str,
-) -> None:
-    """Re-derive `requires_drawing` for the item's new question text, inside
-    the save so the response carries the final flag. Never over a teacher's
-    setting: the AI call takes ~0.6 s (up to its 3 s time box), and a toggle
-    from another page can commit meanwhile — so after the call the row is
-    re-read under a row lock (held only to this request's commit) and the
-    flag written only if the teacher still hasn't set it."""
-    if item.requires_drawing_teacher_set:
-        return
-    flag = await classify_requires_drawing(item.question, user_id=user_id)
-    # Both columns: when the teacher's toggle wins, the response must carry
-    # their value, not the one loaded at the start of this request.
-    await db.refresh(
-        item, attribute_names=["requires_drawing", "requires_drawing_teacher_set"],
-        with_for_update=True,
-    )
-    if not item.requires_drawing_teacher_set:
-        item.requires_drawing = flag
-
-
 def _drop_stale_constructions(item: QuestionBankItem) -> None:
     """New wording voids the reading a construction figure (and each step's
     construction figure) was checked against: `figure_facts` describes the
@@ -709,6 +695,11 @@ async def update_bank_item(
     drawing_changed = (
         body.requires_drawing is not None and body.requires_drawing != item.requires_drawing
     )
+    new_tags = (
+        None if body.method_requirements is None
+        else teacher_tags(body.method_requirements, item.method_requirements)
+    )
+    tags_changed = new_tags is not None and new_tags != (item.method_requirements or [])
 
     # Captured before the mutations below so the activity row can name the
     # fields that ACTUALLY changed. A PATCH that re-sends identical values
@@ -732,10 +723,14 @@ async def update_bank_item(
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Question cannot be empty")
         text_changed = q != item.question
         item.question = q
-        # New wording re-derives the drawing requirement — unless the
-        # teacher has set it, or is setting it in this same request.
-        if text_changed and body.requires_drawing is None:
-            await _rederive_requires_drawing(db, item, user_id=str(current_user.user_id))
+        # New wording re-derives the drawing requirement and the method
+        # tags — unless the teacher has set them, or is in this request.
+        if text_changed:
+            await rederive_from_question(
+                db, item, user_id=str(current_user.user_id),
+                # Resending the stored tags unchanged is no edit of them.
+                drawing=body.requires_drawing is None, tags=not tags_changed,
+            )
     if body.solution_steps is not None:
         item.solution_steps = new_steps
     if body.final_answer is not None:
@@ -758,6 +753,15 @@ async def update_bank_item(
         await record_question_edit(
             db, item, EDIT_MANUAL, current_user,
             changes=[(FIELD_REQUIRES_DRAWING, prev_flag, "yes" if item.requires_drawing else "no")],
+        )
+    if tags_changed:
+        prev_tags = tag_summary(item.method_requirements)
+        item.method_requirements = list(new_tags or [])
+        # From now on new wording and undo leave the teacher's tags alone.
+        item.method_requirements_teacher_set = True
+        await record_question_edit(
+            db, item, EDIT_MANUAL, current_user,
+            changes=[(FIELD_METHOD_REQUIREMENTS, prev_tags, tag_summary(new_tags))],
         )
 
     if text_changed:
@@ -786,6 +790,8 @@ async def update_bank_item(
     ]
     if drawing_changed:
         changed_content.append("requires_drawing")
+    if tags_changed:
+        changed_content.append("method_requirements")
     if changed_content:
         await record_activity(
             db, current_user, "bank_item.edit", "bank_item", item.id,
@@ -844,6 +850,9 @@ async def revert_bank_item(
     # teacher set it, in which case undoing a question edit leaves it.
     if item.previous_requires_drawing is not None and not item.requires_drawing_teacher_set:
         item.requires_drawing = item.previous_requires_drawing
+    # So do the method tags.
+    if item.previous_method_requirements is not None and not item.method_requirements_teacher_set:
+        item.method_requirements = item.previous_method_requirements
     restored_status = item.status if item.status != prior_status else None
     item.previous_question = None
     item.previous_solution_steps = None
@@ -853,6 +862,7 @@ async def revert_bank_item(
     item.previous_figure_svg = None
     item.previous_figure_facts = None
     item.previous_requires_drawing = None
+    item.previous_method_requirements = None
     # Undo restores the snapshot's status alongside its prose, so it can
     # move an item back to rejected (or approved) with no other trace. That
     # status is what the bank shows, so an unlogged revert makes the bank
@@ -1223,10 +1233,10 @@ async def accept_chat_proposal(
         new_question = str(proposal["question"]).strip()
         text_changed = new_question != item.question
         item.question = new_question
-        # New AI-written text re-derives the drawing requirement, as
-        # regenerate does — unless the teacher has set it themselves.
+        # New AI-written text re-derives the drawing requirement and the
+        # method tags, as regenerate does — unless the teacher set them.
         if text_changed:
-            await _rederive_requires_drawing(db, item, user_id=str(current_user.user_id))
+            await rederive_from_question(db, item, user_id=str(current_user.user_id))
     accepted_steps: list[dict[str, Any]] | None = None
     if proposal.get("solution_steps") is not None:
         # Belt-and-suspenders: defense against malformed steps lingering

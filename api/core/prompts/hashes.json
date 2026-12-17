@@ -33,6 +33,7 @@
   "integrity_opener_templates.v1.json": "4019424a4e6e9992626151300fffd9dfdac3aee1c262a662f2bd5d883090b204",
   "integrity_posture_fragments.v1.json": "536d323bf047bf68d784876245db96b205312336b932500e7e59e95e37f35507",
   "integrity_verify_crop.v1.txt": "0789e87045c550617771d605b6701506d5637287d5ead180a11d0f39cf706e30",
+  "method_requirements_classify.v1.txt": "a209ecc904d86d261d52b37ddd2036584c087f210be85775c85cfb0d4a4462d9",
   "practice_difficulty_instructions.v1.json": "96a4b539855756f1bf9ebe1bfc64d95fb819a5b1d1df362240e9502c29c184af",
   "practice_distractors.v1.txt": "6086fa1a6ff1144b2c5f14646f8f63ee983a056d15d3d4df33b5257b8319178c",
   "practice_generate.v1.txt": "1f851efe5ba78544286eae50f53861a0286f4f27fb37a237d4353fd8f9592bc4",

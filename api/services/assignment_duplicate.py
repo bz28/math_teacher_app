@@ -91,6 +91,7 @@ _QUESTION_FIELDS = (
     "title", "question", "solution_steps", "final_answer", "distractors",
     "difficulty", "format", "figure_spec", "figure_svg", "figure_facts",
     "requires_drawing", "requires_drawing_teacher_set", "graph_checklist",
+    "method_requirements", "method_requirements_teacher_set",
     "source", "generation_prompt",
 )
 

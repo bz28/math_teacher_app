@@ -5875,6 +5875,22 @@ export interface components {
             wrong_form_deduct: number;
         };
         /**
+         * MethodTagIn
+         * @description A tag as the teacher sends it from the chips under the question.
+         */
+        MethodTagIn: {
+            /**
+             * Phrase
+             * @default
+             */
+            phrase: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "no_solving" | "required_method" | "exact_form" | "show_prove";
+        };
+        /**
          * MfaChallengeResponse
          * @description Returned from /auth/login when the account has MFA enabled.
          *
@@ -7444,6 +7460,8 @@ export interface components {
             distractors?: string[] | null;
             /** Final Answer */
             final_answer?: string | null;
+            /** Method Requirements */
+            method_requirements?: components["schemas"]["MethodTagIn"][] | null;
             /** Question */
             question?: string | null;
             /** Requires Drawing */

@@ -97,6 +97,9 @@ FIELD_FINAL_ANSWER = "final_answer"
 # the drawing-requirement classifier (api/core/drawing_requirement.py),
 # not an LLM call; before/after are "yes"/"no".
 FIELD_REQUIRES_DRAWING = "requires_drawing"
+# The teacher edited the question's method tags. Indicts the tagger
+# (api/core/method_requirements.py); before/after are `type: phrase; …`.
+FIELD_METHOD_REQUIREMENTS = "method_requirements"
 
 
 

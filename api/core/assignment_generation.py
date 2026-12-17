@@ -248,6 +248,9 @@ async def generate_questions(
             # with the regex classifier (combine_requires_drawing).
             if isinstance(q.get("requires_drawing"), bool):
                 entry["requires_drawing"] = q["requires_drawing"]
+            # Its method tags, the same way (combine_method_requirements).
+            if isinstance(q.get("method_requirements"), list):
+                entry["method_requirements"] = q["method_requirements"]
             normalized.append(entry)
 
         return normalized[:count]

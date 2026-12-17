@@ -30,6 +30,7 @@ _FAMILY_OF: dict[str, str] = {
         # are logged against one.
         "grading": (
             LLMMode.AI_GRADING, LLMMode.CLASSIFY_REQUIRES_DRAWING,
+            LLMMode.CLASSIFY_METHOD_REQUIREMENTS,
             LLMMode.GRAPH_CHECKLIST, LLMMode.DRAWING_CHECK, LLMMode.GRAPH_FEEDBACK,
         ),
         "integrity": (
