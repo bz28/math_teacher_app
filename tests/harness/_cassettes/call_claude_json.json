@@ -1,4 +1,33 @@
 {
+  "025c9837e57d4191f9a2e4c1052f08cf": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 225 \\cdot \\frac{\\pi}{180}\n  Step 2: = \\fr",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1",
+        "grading_class_rules_intro@v1"
+      ],
+      "recorded_at": 1797540103.7300181
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.95,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student multiplied by \u03c0/180 and simplified correctly to 5\u03c0/4, in terms of \u03c0 as required, so the Full credit criterion is met. Rule [runits1] does not apply because a radian angle written in terms of \u03c0 needs no unit.",
+          "score_status": "full",
+          "student_answer": "$\\frac{5\\pi}{4}$",
+          "student_feedback": "Nice work: you used the \u03c0/180 conversion factor correctly and simplified 225\u03c0/180 to 5\u03c0/4."
+        }
+      ]
+    }
+  },
   "0294e13f892205da4b50fbf4f0623105": {
     "meta": {
       "mode": "generate_distractors",
@@ -14,24 +43,175 @@
       ]
     }
   },
-  "05c1de2da8f2a9769db146118a4eabf9": {
+  "03e7b34772340c0aeb3e34fdeae28342": {
     "meta": {
       "mode": "ai_grading",
       "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 2x - 1 \\\\ y = -x + 5\nStudent's drawin",
-      "recorded_at": 1794418766.139136
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\sin 80^\\circ = \\frac{h}{16}\n  Step 2: h ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1",
+        "grading_class_rules_intro@v1"
+      ],
+      "recorded_at": 1797540095.35644
     },
     "response": {
       "grades": [
         {
-          "confidence": 0.88,
+          "confidence": 0.97,
           "deductions": [],
           "percent": 100,
           "problem_position": 1,
-          "reasoning": "The student wrote the system and graphed both lines with correct y-intercepts (\u22121 and 5) and slopes, then circled and labeled the intersection (2, 3), which matches the key. The required drawing is present and complete, so the Full credit criterion is met; the drawing was read from the full page only, not checked on a zoomed look.",
+          "reasoning": "The student set up $\\sin 80^\\circ = h/16$ correctly and computed $h = 15.76$ ft, matching the key, with units included, so [runits1] is satisfied. This meets the Full credit criterion.",
+          "score_status": "full",
+          "student_answer": "$h = 15.76$ ft",
+          "student_feedback": "Nice work \u2014 you correctly used sine with the ladder as the hypotenuse and got 15.76 ft, with units included."
+        }
+      ]
+    }
+  },
+  "040d202a9bec8aeaee8b32228f7a756a": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 2x - 1 \\\\ y = -x + 5\n  Step 2: 2x - 1",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540162.240038
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.6,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student set the equations equal and correctly found x = 2, y = 3, matching the key (2, 3), so the Full credit answer criterion is met. The required graph was reported but UNCONFIRMED on a zoomed look, so per the rules the drawing requirement is treated as met; the teacher should check the photo to verify the graph.",
           "score_status": "full",
           "student_answer": "$(2, 3)$",
-          "student_feedback": "Nice work \u2014 you graphed both lines accurately and clearly marked their intersection at (2, 3). Plugging the point back into both equations is a quick way to confirm a graphed answer."
+          "student_feedback": "Nice work \u2014 you found the correct intersection point (2, 3), and your algebra checks it nicely. Make sure your graph clearly shows both lines and marks where they cross."
+        }
+      ]
+    }
+  },
+  "0661ef96d2eac8174b968d77dc791cdb": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 1)\\ \\overline{BE} \\text{ bisects } \\overl",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540129.2093818
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.75,
+          "deductions": [
+            {
+              "points_off": 35,
+              "reason": "Logic error: SAS misapplied, since the angle is not included between AB and AM (SSA); HL needed",
+              "rule_id": null,
+              "step_ref": 4
+            },
+            {
+              "points_off": 10,
+              "reason": "Misnamed angle \u2220ECM (the right angle is \u2220CEM)",
+              "rule_id": null,
+              "step_ref": 3
+            },
+            {
+              "points_off": 5,
+              "reason": "Missing step: perpendicular lines form right angles / right triangles",
+              "rule_id": null,
+              "step_ref": 3
+            }
+          ],
+          "percent": 50,
+          "problem_position": 1,
+          "reasoning": "The student correctly uses AM \u2245 CM (bisector) and AB \u2245 EC (given), but Step 3 misnames the right angle (it is \u2220CEM at E, not \u2220ECM). SAS is also invalid because the right angle at B is not included between AB and AM, so this is SSA; HL is the valid theorem. Under Partial credit, the setup has the right pieces but multiple logic errors, so it earns about 50%.",
+          "score_status": "partial",
+          "student_answer": "$\\triangle ABM \\cong \\triangle ECM$ by SAS",
+          "student_feedback": "You found the right pieces: AM \u2245 CM from the bisector, AB \u2245 EC, and right angles from the perpendiculars. But the right angles are \u2220ABM and \u2220CEM, and they aren't between your two congruent sides, so SAS doesn't apply. Since these are right triangles with congruent hypotenuses (AM, CM) and congruent legs, use the HL Theorem instead."
+        }
+      ]
+    }
+  },
+  "0812e2659091048371ca848e3a0807e0": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\begin{pmatrix} 2 & 5 \\\\ 3 & -1 \\end{pmat",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540050.376865
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.93,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student used the required inverse-matrix method: a correct matrix setup, det = \u221217, and a correct A\u207b\u00b9 = (1/17)[[1,5],[3,\u22122]]. The final answer matches the key, and the skipped multiplication A\u207b\u00b9b is a routine step, so the Full credit criterion is met.",
+          "score_status": "full",
+          "student_answer": "$x = \\dfrac{31}{17},\\ y = \\dfrac{42}{17}$",
+          "student_feedback": "Nice work: you set up the matrix equation, found the determinant and inverse correctly, and got the right solution. Next time, show the product A\u207b\u00b9b so every step is visible."
+        }
+      ]
+    }
+  },
+  "0d0555333dfc5c788904590444513022": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 3x + 4 \\\\ y = 3x - 2\n  Step 2: \\text{",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540148.7355242
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.8,
+          "deductions": [
+            {
+              "points_off": 50,
+              "reason": "Partial credit: correct answer but required drawing (graph of both lines) missing",
+              "rule_id": null,
+              "step_ref": null
+            },
+            {
+              "points_off": 5,
+              "reason": "Did not state the system is inconsistent; 'parallel' asserted without comparing slopes/intercepts",
+              "rule_id": null,
+              "step_ref": 2
+            }
+          ],
+          "percent": 45,
+          "problem_position": 1,
+          "reasoning": "The student correctly identified the lines as parallel with no solution, but the required graph is missing and the system was not labeled inconsistent; the justification is a bare assertion of 'parallel lines' with no slope/intercept comparison. Per 'Partial credit': correct answer but required drawing missing (~50%), with a small further deduction for not stating consistency.",
+          "score_status": "partial",
+          "student_answer": "no solution (parallel lines)",
+          "student_feedback": "You're right that these lines are parallel, so there's no solution \u2014 but this problem asked you to graph both lines, and you also needed to say the system is inconsistent. Next time, plot both lines (same slope 3, different y-intercepts 4 and \u22122) and label the system as inconsistent."
         }
       ]
     }
@@ -322,6 +502,62 @@
       ]
     }
   },
+  "1400870c1f0e67d37ea1c8f62cd93aa4": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 2x - 1 \\\\ y = -x + 5\nStudent's drawin",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540172.339936
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.88,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student copied the system and graphed both lines correctly (y-intercepts \u22121 and 5, correct directions) on labeled axes, circling and labeling the intersection (2, 3), which matches the key. This meets the Full credit criterion, including the required drawing; the graph serves as the followable work.",
+          "score_status": "full",
+          "student_answer": "$(2, 3)$",
+          "student_feedback": "Nice work \u2014 you graphed both lines with the correct intercepts and slopes and clearly marked their intersection at (2, 3)."
+        }
+      ]
+    }
+  },
+  "16733b465851b3e37a9533325950e064": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 2x - 1 \\\\ y = -x + 5\nStudent's drawin",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540151.127367
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.88,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student graphed both lines (y-intercepts \u22121 and 5, correct directions) on labeled axes and circled and labeled the intersection (2, 3), which matches the key. This meets the Full credit criterion, including the required drawing. The drawing was read from the full page only, not checked on a zoomed look.",
+          "score_status": "full",
+          "student_answer": "$(2, 3)$",
+          "student_feedback": "Nice work \u2014 you graphed both lines with the correct intercepts and slopes and clearly marked their intersection at (2, 3)."
+        }
+      ]
+    }
+  },
   "16db3b7ddbd9d2c6929f5989e47aa143": {
     "meta": {
       "mode": "integrity_answer_equivalence",
@@ -338,50 +574,6 @@
       ]
     }
   },
-  "1f9f0318539185a08b6bd8f12416507a": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\sin 80^\\circ = \\frac{h}{16}\n  Step 2: h ",
-      "recorded_at": 1794418781.268345
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.97,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student set up $\\sin 80^\\circ = h/16$ correctly (height is opposite the ground angle, ladder is the hypotenuse) and computed $16\\sin 80^\\circ \\approx 15.76$, matching the key. This meets the Full credit criterion: correct answer with a followable set-up.",
-          "score_status": "full",
-          "student_answer": "$h = 15.76$ ft",
-          "student_feedback": "Nice work \u2014 you correctly used sine with the ladder as the hypotenuse and got the right height of about 15.76 ft."
-        }
-      ]
-    }
-  },
-  "20964745b3b9f996012d8ceec452d327": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: mgh = \\tfrac{1}{2}mv^2\n  Step 2: v = \\sqr",
-      "recorded_at": 1794418679.241614
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.97,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student applied energy conservation ($mgh = \\tfrac{1}{2}mv^2$), solved for $v=\\sqrt{2gh}$, and substituted correctly to get 10 m/s, matching the key. The work is clear and followable, so the Full credit criterion is met.",
-          "score_status": "full",
-          "student_answer": "$10\\,\\text{m/s}$",
-          "student_feedback": "Nice work \u2014 you used conservation of energy to get $v=\\sqrt{2gh}$ and substituted correctly to find 10 m/s."
-        }
-      ]
-    }
-  },
   "22a52801798c9f659656e58af10ee88f": {
     "meta": {
       "mode": "judge",
@@ -394,35 +586,6 @@
       "rationale": "no issues",
       "steps_valid": 5,
       "well_posed": 5
-    }
-  },
-  "22f298d51c0c79aa8c34791710f60b1f": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 2 \\times 3 = 6\n  Step 2: 6 + 11 = 17\n  St",
-      "recorded_at": 1794418731.293941
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.92,
-          "deductions": [
-            {
-              "points_off": 100,
-              "reason": "No valid work / final answer wrong \u2014 operations don't isolate x (multiplied 2\u00d73 instead of subtracting 3 and dividing by 2)",
-              "rule_id": null,
-              "step_ref": 1
-            }
-          ],
-          "percent": 0,
-          "problem_position": 1,
-          "reasoning": "The student multiplied 2\u00d73 and added 11, which does not isolate x; the correct steps are to subtract 3 and divide by 2 to get x = 4. The work shows no sign of the right concept of inverse operations, so under the Partial credit criterion's 'incoherent attempts are zero' clause this earns zero.",
-          "score_status": "zero",
-          "student_answer": "$x = 17$",
-          "student_feedback": "To solve for x, undo the operations on x in reverse order: first subtract 3 from both sides (2x = 8), then divide both sides by 2. Check your answer by plugging it back in \u2014 2(17) + 3 isn't 11."
-        }
-      ]
     }
   },
   "25d16af77ce5af5dababdcd7c50c9881": {
@@ -529,6 +692,103 @@
       ]
     }
   },
+  "25fd565a972326c6dcaf54327c422fec": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: d = vt\n  Step 2: d = 20 \\times 5\n  Step 3",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540034.2670379
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.97,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student set up d = vt, substituted 20 \u00d7 5, and got 100 m, which matches the key. The work is clear and followable, so the Full credit criterion is met.",
+          "score_status": "full",
+          "student_answer": "$100\\,\\text{m}$",
+          "student_feedback": "Nice work \u2014 you used d = vt, plugged in the speed and time correctly, and got the right distance with units."
+        }
+      ]
+    }
+  },
+  "2720c293c0b2785b4dc48a2f762d0e14": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: A = \\begin{pmatrix} 2 & 5 \\\\ 3 & -1 \\end{",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540046.713442
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.97,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student used the required inverse-matrix method. They found det A = \u221217 and the inverse (1/17)[[1,5],[3,\u22122]], which correctly absorbs the negative determinant. The product A\u207b\u00b9B = (1/17)(31, 42) matches the key, so the Full credit criterion is met.",
+          "score_status": "full",
+          "student_answer": "$x = \\frac{31}{17},\\ y = \\frac{42}{17}$",
+          "student_feedback": "Nice work: you set up AX = B, found the determinant and the inverse correctly (including handling the negative sign), and multiplied through to get the right solution."
+        }
+      ]
+    }
+  },
+  "28ba9cb23ed039b507796b86a2dcb6c7": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 4x = 20\n  Step 2: x = 20 - 4\n  Step 3: x ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540059.7358239
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.65,
+          "deductions": [
+            {
+              "points_off": 30,
+              "reason": "Wrong inverse operation (subtracted 4 instead of dividing) \u2014 work does not support the answer",
+              "rule_id": null,
+              "step_ref": 2
+            },
+            {
+              "points_off": 20,
+              "reason": "Unjustified leap from x = 16 to x = 5 \u2014 Full credit requires no non-obvious leaps",
+              "rule_id": null,
+              "step_ref": 4
+            }
+          ],
+          "percent": 50,
+          "problem_position": 1,
+          "reasoning": "The final answer matches the key, but Step 2 subtracts 4 instead of dividing by 4, giving $x = 16$. Step 4 then jumps to $x = 5$ with no division shown, so the 'Full credit' standard of a followable path with no non-obvious leaps is not met. I gave partial credit because the answer is right but the shown reasoning is invalid; the teacher may want to check the photo for a crossed-out correction.",
+          "score_status": "partial",
+          "student_answer": "$x = 5$",
+          "student_feedback": "Your final answer x = 5 is correct, but your work subtracts 4 from 20 instead of dividing. Since 4x means 4 times x, undo it by dividing both sides by 4: x = 20 \u00f7 4 = 5. Show that step so your work matches your answer."
+        }
+      ]
+    }
+  },
   "28f322683f73af876c3ea84bb9271512": {
     "meta": {
       "mode": "generate_distractors",
@@ -544,24 +804,122 @@
       ]
     }
   },
-  "39fbc9479ce657f730285e095adc5f65": {
+  "2a324f361804152f9be70f47de02dc46": {
     "meta": {
       "mode": "ai_grading",
       "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 2x - 1 \\\\ y = -x + 5\nStudent's drawin",
-      "recorded_at": 1794418741.69138
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 6x-2y=10 \\rightarrow y=3x-5\n  Step 2: -3x",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540180.827002
     },
     "response": {
       "grades": [
         {
-          "confidence": 0.88,
+          "confidence": 0.95,
           "deductions": [],
           "percent": 100,
           "problem_position": 1,
-          "reasoning": "The problem requires solving by graphing; the student plotted both lines (y-intercepts at -1 and 5 with correct slopes) on labeled axes and circled and labeled the intersection (2, 3), matching the key. This meets the Full credit criterion, since the graph itself is the followable work for a graphing problem.",
+          "reasoning": "The student rewrote both equations in slope-intercept form (y = 3x \u2212 5 each) and compared slopes and intercepts. That is the structural argument the \"without solving\" restriction allows, since no substitution or elimination was carried out. The answer is correct and the justification is clear, so the Full credit criterion is met.",
           "score_status": "full",
-          "student_answer": "$(2, 3)$",
-          "student_feedback": "Nice work \u2014 you graphed both lines from their intercepts and slopes and clearly marked the intersection at (2, 3)."
+          "student_answer": "Infinitely many solutions",
+          "student_feedback": "Nice work \u2014 rewriting both equations as y = 3x \u2212 5 and noting they have the same slope and intercept shows they are the same line, so there are infinitely many solutions."
+        }
+      ]
+    }
+  },
+  "2cb03a9fe3b1662025319ad4cb1a8f09": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\sin 80^\\circ = \\frac{h}{16}\n  Step 2: h ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1",
+        "grading_class_rules_intro@v1"
+      ],
+      "recorded_at": 1797540100.12814
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.96,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student set up sin 80\u00b0 = h/16 correctly and solved for h = 15.76, which matches the key, so the Full credit criterion is met. The answer has no unit, but the units class rule [runits1] does not apply because this homework's Notes say units are not required.",
+          "score_status": "full",
+          "student_answer": "$h = 15.76$",
+          "student_feedback": "Nice work \u2014 you chose sine correctly, since the height is opposite the 80\u00b0 angle and the ladder is the hypotenuse, and you solved accurately."
+        }
+      ]
+    }
+  },
+  "2d97e984725d6a7f75c8d3170a56fcdb": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x^2 - 5x + 6 = 0\nStudent's final answer: ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540065.5026932
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.6,
+          "deductions": [
+            {
+              "points_off": 25,
+              "reason": "Full credit not met: no solving work shown beyond restating the equation (factoring step missing)",
+              "rule_id": null,
+              "step_ref": null
+            }
+          ],
+          "percent": 75,
+          "problem_position": 1,
+          "reasoning": "The final answer matches the key, but the only work is a restatement of the given equation, so no factoring or other method is shown. This falls short of the Full credit requirement that a bare answer with no set-up doesn't qualify; I gave partial because the factoring step is routine enough to be done mentally.",
+          "score_status": "partial",
+          "student_answer": "$x = 2$ or $x = 3$",
+          "student_feedback": "Your solutions x = 2 and x = 3 are correct. Next time, show how you got them, for example by writing the factored form (x \u2212 2)(x \u2212 3) = 0 and setting each factor to zero."
+        }
+      ]
+    }
+  },
+  "2f8ed8e622da520663007b2d149dad49": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: A = \\begin{pmatrix} 2 & 5 \\\\ 3 & -1 \\end{",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540053.198957
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.97,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student set up AX = B, computed det A = \u221217 and the adjugate correctly, then multiplied A\u207b\u00b9B to get (31/17, 42/17), matching the key. The required inverse-matrix method is followed with clear work, so this meets the Full credit criterion.",
+          "score_status": "full",
+          "student_answer": "$x = \\frac{31}{17},\\ y = \\frac{42}{17}$",
+          "student_feedback": "Nice work \u2014 you found the determinant and the inverse correctly, then multiplied by B to get the right solution."
         }
       ]
     }
@@ -578,41 +936,6 @@
         "$QR = 6$",
         "$QR = 24$",
         "$QR = \\sqrt{306}$"
-      ]
-    }
-  },
-  "3b530fecde8db5d5120a634ed688a860": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\frac{1}{2} + \\frac{1}{3} = \\frac{1+1}{2+",
-      "recorded_at": 1794418709.161847
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.7,
-          "deductions": [
-            {
-              "points_off": 40,
-              "reason": "Invalid method: added numerators and denominators directly (1+1)/(2+3) \u2014 Partial credit: wrong method",
-              "rule_id": null,
-              "step_ref": 1
-            },
-            {
-              "points_off": 30,
-              "reason": "Unjustified leap from 2/5 to 5/6 with no supporting work \u2014 Full credit: no non-obvious leaps",
-              "rule_id": null,
-              "step_ref": 3
-            }
-          ],
-          "percent": 30,
-          "problem_position": 1,
-          "reasoning": "The final answer matches the key, but the work does not support it. Steps 1\u20132 add numerators and denominators directly to get 2/5, which is invalid. Step 3 then jumps to 5/6 with no common-denominator work, so it fails the Full credit requirement that the path be followable without non-obvious leaps. This fits the Partial credit 'plausible attempt with a wrong method' anchor (~30%).",
-          "score_status": "partial",
-          "student_answer": "$\\frac{5}{6}$",
-          "student_feedback": "Your final answer of 5/6 is right, but your steps add the tops and bottoms straight across, which gives 2/5, not 5/6. Rewrite both fractions with a common denominator of 6 (3/6 + 2/6) so your work actually leads to your answer."
-        }
       ]
     }
   },
@@ -678,6 +1001,34 @@
       ]
     }
   },
+  "417bdd62f654321aa478389a2958038d": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x^2 - 6x + 8 = 0\n  Step 2: x^2 - 6x = -8\n",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540037.090925
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.97,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student completed the square correctly ($(x-3)^2 = 1$, so $x - 3 = \\pm 1$) and reached $x = 2$ or $x = 4$, matching the key. No method is required, and every step is shown, so the Full credit criterion is met.",
+          "score_status": "full",
+          "student_answer": "$x = 2$ or $x = 4$",
+          "student_feedback": "Nice work \u2014 you completed the square cleanly and remembered both the + and \u2212 roots, giving x = 2 and x = 4."
+        }
+      ]
+    }
+  },
   "44028bd4bec07537473c079ce853714d": {
     "meta": {
       "mode": "generate_distractors",
@@ -690,6 +1041,41 @@
         "$\\approx 35.0$",
         "$50$",
         "$\\approx 38.7$"
+      ]
+    }
+  },
+  "463759edb86c9d2fdd2b2a062766b819": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x^2 - 5x + 6 = 0\n  Step 2: (x - 2)(x - 3)",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540078.090786
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.85,
+          "deductions": [
+            {
+              "points_off": 5,
+              "reason": "Partial credit: small execution error \u2014 sign flip reading roots from factors",
+              "rule_id": null,
+              "step_ref": 3
+            }
+          ],
+          "percent": 95,
+          "problem_position": 1,
+          "reasoning": "The factoring $(x-2)(x-3)=0$ in Step 2 is correct, but in Step 3 the student flipped the signs reading the roots, giving $-2, -3$ instead of $2, 3$. Under Partial credit, this is the right approach with a small execution error (sign flip).",
+          "score_status": "partial",
+          "student_answer": "$x = -2$ or $x = -3$",
+          "student_feedback": "Your factoring $(x-2)(x-3)=0$ is exactly right, but the roots have the wrong sign. Set each factor equal to zero: $x-2=0$ gives $x=2$, and $x-3=0$ gives $x=3$."
+        }
       ]
     }
   },
@@ -990,28 +1376,6 @@
       ]
     }
   },
-  "4e3bd4c5f5b0b68663f0b2e6afa5a2c1": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x^2 - 6x + 8 = 0\n  Step 2: x^2 - 6x = -8\n",
-      "recorded_at": 1794418673.019385
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.97,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student completed the square correctly: $(x-3)^2 = 1$ gives $x - 3 = \\pm 1$, so $x = 4$ or $x = 2$, which matches the key. No method was specified, and each step is shown and followable, so this meets the Full credit criterion.",
-          "score_status": "full",
-          "student_answer": "$x = 2$ or $x = 4$",
-          "student_feedback": "Nice work \u2014 you completed the square cleanly and remembered both the positive and negative roots to get $x = 2$ and $x = 4$."
-        }
-      ]
-    }
-  },
   "4f19d33aabb0051eed2e30260fbb363d": {
     "meta": {
       "mode": "generate_distractors",
@@ -1024,72 +1388,6 @@
         "$\\text{(a) } P = 150 \\text{ units} \\qquad \\text{(b) } A = 1875\\sqrt{3} \\text{ units}^2$",
         "$\\text{(a) } P = 300 \\text{ units} \\qquad \\text{(b) } A = 7500\\sqrt{3} \\text{ units}^2$",
         "$\\text{(a) } P = 300 \\text{ units} \\qquad \\text{(b) } A = 2500\\sqrt{3} \\text{ units}^2$"
-      ]
-    }
-  },
-  "51dbdfd69ffce17177e71f945d4fe395": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 1)\\ \\overline{BE} \\text{ bisects } \\overl",
-      "recorded_at": 1794418803.472248
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.88,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student used AAS instead of the key's HL, which is a valid alternative: right angles at B and E, vertical angles at M, and the non-included side $AM \\cong MC$ from the bisector. Each step is correctly justified, so this meets the Full credit criterion. The vertex naming follows the problem's own prove statement.",
-          "score_status": "full",
-          "student_answer": "$\\triangle ABM \\cong \\triangle ECM$ (AAS)",
-          "student_feedback": "Nice proof \u2014 you correctly paired the right angles, the vertical angles, and the bisected segment to use AAS. Each reason is well justified."
-        }
-      ]
-    }
-  },
-  "52233a37cf6947a903d9b41a0d995269": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\sin 80^\\circ = \\frac{h}{16}\n  Step 2: h ",
-      "recorded_at": 1794418784.3474402
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.95,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student set up $\\sin 80^\\circ = h/16$ correctly and computed $h = 15.76$, matching the key, with clear work, so the Full credit criterion is met. The answer has no unit, but this homework's Notes say units are not required, so class rule [runits1] does not apply.",
-          "score_status": "full",
-          "student_answer": "$h = 15.76$",
-          "student_feedback": "Nice work \u2014 you correctly used sine with the ladder as the hypotenuse and found the height of about 15.76 ft."
-        }
-      ]
-    }
-  },
-  "5321ea306bad835f319cdd00365411f1": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\sin 80^\\circ = \\frac{h}{16}\n  Step 2: h ",
-      "recorded_at": 1794418778.5601301
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.97,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student correctly set up $\\sin 80^\\circ = h/16$, solved to get $h = 16\\sin 80^\\circ = 15.76$ ft, matching the key with units included (runits1 satisfied). This meets the Full credit criterion.",
-          "score_status": "full",
-          "student_answer": "$h = 15.76$ ft",
-          "student_feedback": "Nice work \u2014 you correctly used sine with the hypotenuse as the ladder length and got the right height with units."
-        }
       ]
     }
   },
@@ -1285,6 +1583,41 @@
       ]
     }
   },
+  "65856062146f8945769057a9f860d3d5": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 2 \\times 3 = 6\n  Step 2: 6 + 11 = 17\n  St",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540088.985813
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.9,
+          "deductions": [
+            {
+              "points_off": 100,
+              "reason": "No valid method / final answer wrong \u2014 operations don't isolate x",
+              "rule_id": null,
+              "step_ref": 1
+            }
+          ],
+          "percent": 0,
+          "problem_position": 1,
+          "reasoning": "The student multiplied 2\u00d73 and added 11, which is not a valid way to isolate x; the correct steps are subtracting 3 and dividing by 2. The final answer x = 17 is wrong and the work shows no sign of the right concept (inverse operations), so under the Partial credit criterion's 'incoherent attempt' clause this earns zero.",
+          "score_status": "zero",
+          "student_answer": "$x = 17$",
+          "student_feedback": "Your steps combine the numbers in a way that doesn't isolate x. Try undoing the operations instead: subtract 3 from both sides to get 2x = 8, then divide both sides by 2. You can check your answer by plugging it back into 2x + 3 = 11."
+        }
+      ]
+    }
+  },
   "676c6ae219e0c14905869537b0f06835": {
     "meta": {
       "mode": "decompose",
@@ -1410,6 +1743,34 @@
       "well_posed": 5
     }
   },
+  "69782733cad27e8bdfbd151175662e1f": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 10 - 2x\n  Step 2: 5x - 3(10 - 2x) = 3",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540156.5372748
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.97,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student solved for y, substituted into the second equation, simplified correctly to 11x = 33, and back-substituted to get y = 4, matching the key (3, 4). Any algebraic method is allowed, and the work is followable, so this meets the Full credit criterion.",
+          "score_status": "full",
+          "student_answer": "$(3, 4)$",
+          "student_feedback": "Nice work \u2014 you used substitution cleanly, got x = 3, and back-substituted correctly to find y = 4."
+        }
+      ]
+    }
+  },
   "69a26d80ddf1b60c2f92f3f87c6276c6": {
     "meta": {
       "mode": "decompose",
@@ -1532,79 +1893,6 @@
       ]
     }
   },
-  "6a725a5dcd17727b51f9ed763e2fda8c": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\sin 80^\\circ = \\frac{h}{16}\n  Step 2: h ",
-      "recorded_at": 1794418769.801043
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.9,
-          "deductions": [
-            {
-              "points_off": 5,
-              "reason": "Final answer missing units (ft) \u2014 class rule on units",
-              "rule_id": "runits1",
-              "step_ref": 3
-            }
-          ],
-          "percent": 95,
-          "problem_position": 1,
-          "reasoning": "The student set up sin 80\u00b0 = h/16 correctly and computed h = 15.76, which matches the key, so the work meets the Full credit standard on method. However, the final answer is a length given without units (ft), so class rule [runits1] removes 1 of the problem's 20 points (5%).",
-          "score_status": "partial",
-          "student_answer": "$h = 15.76$",
-          "student_feedback": "Your sine set-up and calculation are spot on. Remember to include units on your final answer: the height is 15.76 ft."
-        }
-      ]
-    }
-  },
-  "6a7798bfd30c987b9dd3d2da3eabf572": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\frac{4\\pi}{3} \\text{ is in QIII, referen",
-      "recorded_at": 1794418791.200487
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.97,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student correctly identifies QIII with reference angle \u03c0/3 and applies the negative cosine sign to get \u22121/2, matching the key with followable work (Full credit). The units rule [runits1] doesn't apply because a trig value is a pure number.",
-          "score_status": "full",
-          "student_answer": "$-\\frac{1}{2}$",
-          "student_feedback": "Nice work \u2014 you found the reference angle \u03c0/3 and used the fact that cosine is negative in Quadrant III to get \u22121/2."
-        }
-      ]
-    }
-  },
-  "6fa526afd1fe6091330528b2763016ed": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 2x - 1 = -x + 5\n  Step 2: 3x = 6\n  Step 3",
-      "recorded_at": 1794418762.495776
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.95,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student set the equations equal, solved $3x=6$ to get $x=2$, and found $y=3$, giving $(2,3)$, which matches the key. The drawing flag is off, so solving algebraically meets the Full credit criterion with followable work.",
-          "score_status": "full",
-          "student_answer": "$(2, 3)$",
-          "student_feedback": "Nice work \u2014 you set the two expressions for y equal, solved for x, and found the correct intersection point (2, 3)."
-        }
-      ]
-    }
-  },
   "70502a5f1f2ddc45f90aba1f6e00f57d": {
     "meta": {
       "mode": "judge",
@@ -1619,28 +1907,6 @@
       "well_posed": 5
     }
   },
-  "72a1b951fa60be22e1f1259a9091bb95": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: A = \\begin{pmatrix} 2 & 5 \\\\ 3 & -1 \\end{",
-      "recorded_at": 1794418690.047991
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.97,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student set up AX = B, computed det A = \u221217 and the adjugate correctly, then multiplied A\u207b\u00b9B to get x = 31/17, y = 42/17, matching the key. This meets the Full credit criterion: correct answer, the required inverse-matrix method was used, and the work is clearly followable.",
-          "score_status": "full",
-          "student_answer": "$x = \\frac{31}{17},\\ y = \\frac{42}{17}$",
-          "student_feedback": "Nice work \u2014 you found the determinant and inverse correctly and multiplied through cleanly to get x = 31/17 and y = 42/17."
-        }
-      ]
-    }
-  },
   "749bd89367fc622a15f4ec28a7d5a712": {
     "meta": {
       "mode": "generate_distractors",
@@ -1653,35 +1919,6 @@
         "$S = (6-3) \times 180\u00b0 = 3 \times 180\u00b0 = 540\u00b0$ and each interior angle $= \frac{540\u00b0}{6} = 90\u00b0$",
         "$S = (6+2) \times 180\u00b0 = 8 \times 180\u00b0 = 1440\u00b0$ and each interior angle $= \frac{1440\u00b0}{6} = 240\u00b0$",
         "$S = 6 \times 180\u00b0 = 1080\u00b0$ and each interior angle $= \frac{1080\u00b0}{6} = 180\u00b0$"
-      ]
-    }
-  },
-  "75fe950b238de4faee3ebb5dd95a743b": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\tan A = \\frac{5}{12}\n  Step 2: A = 22.62",
-      "recorded_at": 1794418796.099584
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.88,
-          "deductions": [
-            {
-              "points_off": 5,
-              "reason": "Final angle answers missing degree units \u2014 class rule (1 of 20 points)",
-              "rule_id": "runits1",
-              "step_ref": null
-            }
-          ],
-          "percent": 95,
-          "problem_position": 1,
-          "reasoning": "Setting $\\tan A = 5/12$ and using $B = 90 - A$ correctly gives 22.62 and 67.38, which matches the key with followable work. However, both angles are written without the degree symbol, which breaks class rule [runits1] (1 of 20 points, so 5%).",
-          "score_status": "partial",
-          "student_answer": "$A = 22.62$, $B = 67.38$",
-          "student_feedback": "Your trig setup and both angles are correct, and using 90\u00b0 minus the first angle was efficient. Remember to label angle answers with units: 22.62\u00b0 and 67.38\u00b0."
-        }
       ]
     }
   },
@@ -1700,35 +1937,6 @@
       ]
     }
   },
-  "7989e80eb7418a4be5a94dbf332cfd52": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: m\\angle C = 180 - (52 + 79) = 49\n  Step 2",
-      "recorded_at": 1794418824.8818061
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.7,
-          "deductions": [
-            {
-              "points_off": 40,
-              "reason": "Partial credit: correct answer but required method (Third Angles Theorem) missing; Triangle Sum used for \u2220F instead",
-              "rule_id": null,
-              "step_ref": 3
-            }
-          ],
-          "percent": 60,
-          "problem_position": 1,
-          "reasoning": "Both angle measures are correct (49\u00b0), but the problem explicitly requires the Third Angles Theorem. The student used the Triangle Sum Theorem in both triangles and never concluded \u2220C \u2245 \u2220F from \u2220A \u2245 \u2220D and \u2220B \u2245 \u2220E. The congruences are used only implicitly, by plugging 52 and 79 into triangle DEF, so this falls under the Partial credit 'correct answer but required method missing' anchor, nudged slightly up.",
-          "score_status": "partial",
-          "student_answer": "$m\\angle C = 49^\\circ,\\ m\\angle F = 49^\\circ$",
-          "student_feedback": "Your angle sum is right, and both angles are 49\u00b0. The problem asked you to use the Third Angles Theorem, though: once you find m\u2220C, argue that \u2220F \u2245 \u2220C because the other two pairs of angles are congruent, instead of recomputing F."
-        }
-      ]
-    }
-  },
   "7a2a07b243512b7d0011cc7327018988": {
     "meta": {
       "mode": "generate_distractors",
@@ -1741,6 +1949,69 @@
         "$90\u00b0$",
         "$108\u00b0$",
         "$135\u00b0$"
+      ]
+    }
+  },
+  "7b4a905500d6d470879d8972c2a465eb": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 2x - 1 \\\\ y = -x + 5\n  Step 2: 2x - 1",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540144.160788
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.75,
+          "deductions": [
+            {
+              "points_off": 25,
+              "reason": "Partial credit: required drawing present but incomplete \u2014 only one line plotted, intersection not marked",
+              "rule_id": null,
+              "step_ref": null
+            }
+          ],
+          "percent": 75,
+          "problem_position": 1,
+          "reasoning": "The final answer $(2, 3)$ is correct, but it was found algebraically (setting $2x - 1 = -x + 5$). The required graph is present but incomplete: only one line ($y = 2x - 1$) is plotted, and no intersection point is marked. Under the Partial credit anchor for a correct answer with the drawing present but incomplete, this earns about 75%.",
+          "score_status": "partial",
+          "student_answer": "$(2, 3)$",
+          "student_feedback": "Your answer $(2, 3)$ is correct, but this problem asks you to solve by graphing. Plot both lines, including $y = -x + 5$, and mark the point where they cross to show the solution on your graph."
+        }
+      ]
+    }
+  },
+  "7d1b4337c7987ce476d55a020876be04": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: -2(-3x+y)=-2(-5)\n  Step 2: 6x-2y=10\n  Ste",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540178.080389
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.95,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student multiplied the second equation by \u22122 to get exactly the first equation, which is the structural argument allowed under \"without solving\" (scaling one equation to show it is the other). The answer is correct and the justification is complete, so this meets Full credit.",
+          "score_status": "full",
+          "student_answer": "Infinitely many solutions",
+          "student_feedback": "Nice work \u2014 multiplying the second equation by \u22122 shows it's the same line as the first, which justifies infinitely many solutions without solving."
+        }
       ]
     }
   },
@@ -1881,34 +2152,18 @@
       ]
     }
   },
-  "8398b89ac660d798d581f74694f34731": {
+  "87c0c789f1e2467dede9ce17d2afeed0": {
     "meta": {
       "mode": "ai_grading",
       "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 2x - 1 \\\\ y = -x + 5\n  Step 2: 2x - 1",
-      "recorded_at": 1794418753.668722
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.6,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student set the equations equal, solved x = 2 and y = 3, matching the key (2, 3), so Full credit is met with followable work. The required graph was reported but couldn't be verified on a zoomed look (UNCONFIRMED), so per the rules no deduction is taken; the teacher should check the photo to confirm the graph.",
-          "score_status": "full",
-          "student_answer": "$(2, 3)$",
-          "student_feedback": "Nice work \u2014 you found the correct intersection point (2, 3). Make sure your graph clearly shows both lines and marks where they cross, since this problem asks you to solve by graphing."
-        }
-      ]
-    }
-  },
-  "83eb8143b8af897bdb0f14de35579645": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\begin{pmatrix} 2 & 5 \\\\ 3 & -1 \\end{pmat",
-      "recorded_at": 1794418686.857383
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x=-1: y=2(-1)-1=-3\n  Step 2: x=0: y=-1\n  ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540167.251037
     },
     "response": {
       "grades": [
@@ -1917,10 +2172,10 @@
           "deductions": [],
           "percent": 100,
           "problem_position": 1,
-          "reasoning": "The student used the required inverse-matrix method: the matrix setup, $\\det A = -17$, and $A^{-1} = \\frac{1}{17}\\begin{pmatrix}1&5\\\\3&-2\\end{pmatrix}$ are all correct, and the final answer matches the key. The omitted multiplication $A^{-1}b$ is routine, so the Full credit criterion is met.",
+          "reasoning": "All four y-values match the key, with the first substitution shown and the rest routine. The required drawing, a table of values, is present and complete, so the Full credit criterion is met.",
           "score_status": "full",
-          "student_answer": "$x = \\dfrac{31}{17},\\ y = \\dfrac{42}{17}$",
-          "student_feedback": "Nice work: you set up the matrix equation, found the determinant and inverse correctly, and got the right solution. Next time, show the product $A^{-1}b$ as one more line so every step is visible."
+          "student_answer": "$(-1,-3),(0,-1),(1,1),(2,3)$",
+          "student_feedback": "Nice work: you substituted each x-value correctly and organized the results in a clear table. All four points are right."
         }
       ]
     }
@@ -2193,6 +2448,42 @@
       ]
     }
   },
+  "8b9cad1ae70a7413b0e56ba0ee7d2552": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\sin 80^\\circ = \\frac{h}{16}\n  Step 2: h ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1",
+        "grading_class_rules_intro@v1"
+      ],
+      "recorded_at": 1797540092.227543
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.92,
+          "deductions": [
+            {
+              "points_off": 5,
+              "reason": "Final answer missing units (ft) \u2014 class rule on units",
+              "rule_id": "runits1",
+              "step_ref": 3
+            }
+          ],
+          "percent": 95,
+          "problem_position": 1,
+          "reasoning": "The student set up sin 80\u00b0 = h/16 correctly and got h = 15.76, which matches the key, so the reasoning is followable. However, the final answer is a length given without units, which breaks class rule [runits1] and costs 1 of 20 points (5%).",
+          "score_status": "partial",
+          "student_answer": "$h = 15.76$",
+          "student_feedback": "Great setup \u2014 using sine with the hypotenuse of 16 ft gets you exactly the right height. Remember to label your final answer with units: h \u2248 15.76 ft."
+        }
+      ]
+    }
+  },
   "8db1e4a251810546ef7757e4049ad430": {
     "meta": {
       "mode": "judge",
@@ -2207,28 +2498,6 @@
       "well_posed": 4
     }
   },
-  "8f3daa9a1f8600adf25399e8acb41cc4": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: d = vt\n  Step 2: d = 20 \\times 5\n  Step 3",
-      "recorded_at": 1794418669.973233
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.97,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student wrote d = vt, substituted 20 \u00d7 5, and got 100 m, which matches the key. The work is followable with the correct units, so it meets the Full credit criterion.",
-          "score_status": "full",
-          "student_answer": "$100\\,\\text{m}$",
-          "student_feedback": "Nice work \u2014 you used d = vt, substituted the values correctly, and included units in your answer of 100 m."
-        }
-      ]
-    }
-  },
   "90e0245084fca10eb88f2444f78d5d8e": {
     "meta": {
       "mode": "generate_distractors",
@@ -2241,6 +2510,62 @@
         "$h = 8 \\text{ ft}$",
         "$h = 13 \\text{ ft}$",
         "$h = \\sqrt{194} \\text{ ft}$"
+      ]
+    }
+  },
+  "9145ca53c92306785486f44a6d394540": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 2x - 1 = -x + 5\n  Step 2: 3x = 6\n  Step 3",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540169.550178
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.95,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student set the equations equal, solved 3x = 6 to get x = 2, then y = 3, matching the key (2, 3). The drawing flag is off, so the algebraic method is acceptable and the Full credit criterion is met.",
+          "score_status": "full",
+          "student_answer": "$(2, 3)$",
+          "student_feedback": "Nice work \u2014 setting the two expressions for y equal gave you x = 2 and y = 3, which is exactly where the lines cross."
+        }
+      ]
+    }
+  },
+  "91f45d1bbf430bbee38a572f04430ae4": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: M \\text{ is the midpoint of } AC, BD \\qua",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540164.944473
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.95,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The two-column proof is complete and valid. The midpoint definition gives AM = MC and BM = MD, vertical angles give \u2220AMB \u2245 \u2220CMD, and that angle is included between the two pairs of sides, so SAS applies. This meets the Full credit criterion; using equality rather than congruence notation for the segments is a trivial notational choice.",
+          "score_status": "full",
+          "student_answer": "$\\triangle AMB \\cong \\triangle CMD$ (SAS)",
+          "student_feedback": "Nice work \u2014 you used the midpoint definition for both pairs of sides and vertical angles for the included angle, which sets up SAS exactly right."
+        }
       ]
     }
   },
@@ -2360,6 +2685,41 @@
       ]
     }
   },
+  "97ee29165f19a4da6722ce7e30a7d186": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: m\\angle C = 180 - (52 + 79) = 49\n  Step 2",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540137.979817
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.7,
+          "deductions": [
+            {
+              "points_off": 50,
+              "reason": "Partial credit: correct answer but the required Third Angles Theorem was not used; \u2220F was found by the Triangle Sum Theorem instead",
+              "rule_id": null,
+              "step_ref": 2
+            }
+          ],
+          "percent": 50,
+          "problem_position": 1,
+          "reasoning": "Both angles are correctly found as 49\u00b0. However, the problem explicitly says to use the Third Angles Theorem, and the student applied the Triangle Sum Theorem separately to each triangle without invoking it (for example, by stating \u2220C \u2245 \u2220F). This is 'Partial credit: correct answer but the required method is missing.'",
+          "score_status": "partial",
+          "student_answer": "$m\\angle C = 49^\\circ,\\ m\\angle F = 49^\\circ$",
+          "student_feedback": "Your angle values are correct, and using 180\u00b0 \u2212 (52\u00b0 + 79\u00b0) for \u2220C works well. This problem asked you to use the Third Angles Theorem: once you have m\u2220C, state that \u2220C \u2245 \u2220F because the other two pairs of angles are congruent, instead of recomputing \u2220F with the Triangle Sum Theorem."
+        }
+      ]
+    }
+  },
   "9a66531cb58bd6a080c5027d86a10656": {
     "meta": {
       "mode": "generate_distractors",
@@ -2375,31 +2735,37 @@
       ]
     }
   },
-  "9cf3fe32dd43c16587367220b63661bd": {
+  "9aa6a0ce7324fd88397853c9bb15e0fd": {
     "meta": {
       "mode": "ai_grading",
       "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 2x - 1 \\\\ y = -x + 5\n  Step 2: 2x - 1",
-      "recorded_at": 1794418735.382586
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: -3x+y=-5 \\rightarrow y=3x-5\n  Step 2: 6x-",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540175.693604
     },
     "response": {
       "grades": [
         {
-          "confidence": 0.8,
+          "confidence": 0.85,
           "deductions": [
             {
-              "points_off": 25,
-              "reason": "Partial credit: required drawing present but incomplete \u2014 only one of two lines plotted, intersection not marked",
+              "points_off": 50,
+              "reason": "Partial credit: required method missing \u2014 solved by substitution to 10 = 10 instead of a structural argument (\"without solving\")",
               "rule_id": null,
-              "step_ref": null
+              "step_ref": 2
             }
           ],
-          "percent": 75,
+          "percent": 50,
           "problem_position": 1,
-          "reasoning": "The final answer $(2,3)$ is correct, but it was found algebraically (setting the equations equal). The required graph is present but incomplete: only $y = 2x - 1$ is plotted, $y = -x + 5$ is missing, and no intersection is marked. Under the Partial credit anchor for a required drawing that is present but incomplete, this earns about 75%.",
+          "reasoning": "The final answer is correct, but the problem says \"without solving,\" and the student substituted y = 3x \u2212 5 into the first equation to reach 10 = 10. Under the system rules that is a broken restriction, so this falls under the Partial credit anchor \"correct answer but the required method is missing\" (~50%).",
           "score_status": "partial",
-          "student_answer": "$(2, 3)$",
-          "student_feedback": "Your answer $(2, 3)$ is correct, but this problem asks you to solve by graphing. Plot both lines, including $y = -x + 5$, and mark the point where they cross as your solution."
+          "student_answer": "infinitely many solutions",
+          "student_feedback": "Your conclusion of infinitely many solutions is right, but this question asked you to decide without solving. Instead, notice that multiplying the second equation by \u22122 gives exactly the first equation, or compare the slopes and intercepts, to show the two equations describe the same line."
         }
       ]
     }
@@ -2499,35 +2865,6 @@
       "well_posed": 5
     }
   },
-  "a5b8165140196cb18e76692320bca559": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 3x + 5 = 20\n  Step 2: 3x = 15\n  Step 3: x",
-      "recorded_at": 1794418715.002389
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.88,
-          "deductions": [
-            {
-              "points_off": 5,
-              "reason": "Arithmetic slip dividing 15/3 (got 4 instead of 5) \u2014 Partial credit: small execution error",
-              "rule_id": null,
-              "step_ref": 3
-            }
-          ],
-          "percent": 95,
-          "problem_position": 1,
-          "reasoning": "The student correctly subtracted 5 to get 3x = 15, but divided incorrectly in Step 3 (15/3 = 5, not 4). This is the right approach with a single arithmetic slip, so it falls under Partial credit: small execution error.",
-          "score_status": "partial",
-          "student_answer": "$x = 4$",
-          "student_feedback": "Your setup is right, and you correctly isolated 3x = 15. Double-check your last division: 15 \u00f7 3 = 5, so x = 5."
-        }
-      ]
-    }
-  },
   "a69d4aeac1d46e55356c19fe2cfd7b71": {
     "meta": {
       "mode": "judge",
@@ -2542,24 +2879,30 @@
       "well_posed": 5
     }
   },
-  "aa0d8990c7eed959d7435ab8caeb4e01": {
+  "a933c37ba0470545ffc8af4dbbe9d072": {
     "meta": {
       "mode": "ai_grading",
       "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x=-1: y=2(-1)-1=-3\n  Step 2: x=0: y=-1\n  ",
-      "recorded_at": 1794418759.7999492
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: mgh = \\tfrac{1}{2}mv^2\n  Step 2: v = \\sqr",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540043.273966
     },
     "response": {
       "grades": [
         {
-          "confidence": 0.93,
+          "confidence": 0.97,
           "deductions": [],
           "percent": 100,
           "problem_position": 1,
-          "reasoning": "All four points match the key, and Step 1 shows the substitution method with the rest following routinely. The required drawing (the table itself) is present and complete, so the Full credit criterion is met.",
+          "reasoning": "The student used energy conservation (mgh = \u00bdmv\u00b2), correctly derived v = \u221a(2gh), substituted g = 10 and h = 5, and got \u221a100 = 10 m/s, matching the key. The work is clear and followable and no method was required, so this meets the Full credit criterion.",
           "score_status": "full",
-          "student_answer": "$(-1,-3), (0,-1), (1,1), (2,3)$",
-          "student_feedback": "Nice work \u2014 you substituted each x-value into y = 2x \u2212 1 correctly and organized the results in a clear table."
+          "student_answer": "$10\\text{ m/s}$",
+          "student_feedback": "Nice work \u2014 you used conservation of energy to get v = \u221a(2gh) and substituted the values correctly to reach 10 m/s."
         }
       ]
     }
@@ -2686,6 +3029,41 @@
         {
           "description": "Substituting $\\cos(120\u00b0) = -\\frac{1}{2}$:\n\n$$AB^2 = 49 + 49 - 98\\left(-\\frac{1}{2}\\right) = 98 + 49 = 147$$\n\n$$AB = \\sqrt{147} = \\sqrt{49 \\times 3} = 7\\sqrt{3} \\text{ cm}$$\n\nNote: $\\cos(120\u00b0)$ is **negative**, so the last term *adds* to the sum \u2014 this makes sense geometrically because $120\u00b0$ is an obtuse angle, forcing $AB$ to be longer than either radius.",
           "title": "Solve for Chord AB"
+        }
+      ]
+    }
+  },
+  "af3b5766ba4cf7f82b63e0d9fcef0676": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  (no work shown for this problem)\nStudent's final ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540140.6685991
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.95,
+          "deductions": [
+            {
+              "points_off": 100,
+              "reason": "No work or final answer submitted (problem skipped)",
+              "rule_id": null,
+              "step_ref": null
+            }
+          ],
+          "percent": 0,
+          "problem_position": 1,
+          "reasoning": "No work and no final answer were extracted for this problem, so the \"Full credit\" criterion is not met and no \"Partial credit\" condition applies; the problem is treated as skipped.",
+          "score_status": "zero",
+          "student_answer": null,
+          "student_feedback": "You didn't show any work for this one. Try factoring the quadratic into two binomials next time \u2014 even a partial set-up earns credit."
         }
       ]
     }
@@ -2884,64 +3262,6 @@
       ]
     }
   },
-  "b3dc28ea510db3aae685c7941884a866": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  (no work shown for this problem)\nStudent's final ",
-      "recorded_at": 1794418828.109569
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.95,
-          "deductions": [
-            {
-              "points_off": 100,
-              "reason": "No work or final answer submitted",
-              "rule_id": null,
-              "step_ref": null
-            }
-          ],
-          "percent": 0,
-          "problem_position": 1,
-          "reasoning": "No work or final answer was extracted for this problem, so the Full credit criterion isn't met and no Partial credit condition applies; graded zero as blank.",
-          "score_status": "zero",
-          "student_answer": null,
-          "student_feedback": "You didn't show any work for this one. Try factoring the quadratic into two binomials next time \u2014 even a partial set-up earns credit."
-        }
-      ]
-    }
-  },
-  "b57501b738c22a20ac14cdc831bc6fa0": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x^2 - 5x + 6 = 0\nStudent's final answer: ",
-      "recorded_at": 1794418703.288585
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.6,
-          "deductions": [
-            {
-              "points_off": 20,
-              "reason": "Full credit not met: no work shown beyond restating the equation (factoring or method step missing)",
-              "rule_id": null,
-              "step_ref": null
-            }
-          ],
-          "percent": 80,
-          "problem_position": 1,
-          "reasoning": "The final answer matches the key, but the only work shown is a restatement of the equation, with no factoring or formula step. This is close to the rubric's \"bare final answer\" exclusion from Full credit, so I gave Partial credit; the teacher may reasonably treat factoring this trinomial as a routine mental step and award full credit.",
-          "score_status": "partial",
-          "student_answer": "$x = 2$ or $x = 3$",
-          "student_feedback": "Your solutions x = 2 and x = 3 are correct. Next time, show how you got them, for example by writing the factored form (x \u2212 2)(x \u2212 3) = 0, so your reasoning is clear."
-        }
-      ]
-    }
-  },
   "b70c424a83189e94d93bf110ec0705a4": {
     "meta": {
       "mode": "judge",
@@ -2954,41 +3274,6 @@
       "rationale": "no issues",
       "steps_valid": 5,
       "well_posed": 5
-    }
-  },
-  "b8146a6f6604be92ca6e51849283ea7c": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 4x = 20\n  Step 2: x = 20 - 4\n  Step 3: x ",
-      "recorded_at": 1794418697.2731059
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.65,
-          "deductions": [
-            {
-              "points_off": 25,
-              "reason": "Partial credit: incorrect operation (subtracted 4 instead of dividing), giving x = 16",
-              "rule_id": null,
-              "step_ref": 2
-            },
-            {
-              "points_off": 15,
-              "reason": "Partial credit: unjustified leap from x = 16 to x = 5 with no division shown",
-              "rule_id": null,
-              "step_ref": 4
-            }
-          ],
-          "percent": 60,
-          "problem_position": 1,
-          "reasoning": "The final answer $x = 5$ matches the key, but Steps 2\u20133 subtract 4 instead of dividing, giving $x = 16$. Step 4 then jumps to 5 with no division shown and the wrong line not crossed out, so the work fails the 'Full credit' standard of a followable path with no non-obvious leaps. I graded it near the rubric's ~60% 'Partial credit' anchor for right answer with errors in the method; the teacher may want to check the photo for a crossed-out correction.",
-          "score_status": "partial",
-          "student_answer": "$x = 5$",
-          "student_feedback": "Your final answer of x = 5 is right, but your work subtracts 4 instead of dividing by 4, which gives 16. To undo multiplication, divide both sides: 4x/4 = 20/4, so x = 5. Show that step and cross out work you don't mean."
-        }
-      ]
     }
   },
   "bc1d3a4598cc864623b13d3c91326ece": {
@@ -3028,6 +3313,41 @@
       ]
     }
   },
+  "bcdc3f6271ddbb8b14e0daef40b79e2d": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x^2 = 8\n  Step 2: x \\approx \\pm 2.83\nStud",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540184.4091551
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.85,
+          "deductions": [
+            {
+              "points_off": 50,
+              "reason": "Required method missing \u2014 rounded decimal given instead of exact form \u00b12\u221a2; simplification step not shown",
+              "rule_id": null,
+              "step_ref": 2
+            }
+          ],
+          "percent": 50,
+          "problem_position": 1,
+          "reasoning": "The student found both roots numerically (\u00b12.83 \u2248 \u00b12\u221a2), but the problem requires exact form and only a rounded decimal is given, so the restriction is broken. There is also essentially no work shown (no square-root step or simplification of \u221a8). Under Partial credit this is a correct answer with the required method missing, around 50%.",
+          "score_status": "partial",
+          "student_answer": "$x \\approx \\pm 2.83$",
+          "student_feedback": "You correctly found that there are two solutions, a positive one and a negative one, but the question asked for exact form. Take the square root to get \u00b1\u221a8, then simplify \u221a8 = \u221a4\u00b7\u221a2 = 2\u221a2, so x = \u00b12\u221a2."
+        }
+      ]
+    }
+  },
   "beb3967c123ac1fe8d037a505eb6fa55": {
     "meta": {
       "mode": "generate_distractors",
@@ -3040,41 +3360,6 @@
         "$\\frac{13\\pi}{3}$ cm",
         "$26\\pi$ cm",
         "$\\frac{26\\pi}{6}$ cm"
-      ]
-    }
-  },
-  "bf86a3a3b6b0e774c406d13970d3aae9": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 1)\\ \\overline{BE} \\text{ bisects } \\overl",
-      "recorded_at": 1794418816.132715
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.75,
-          "deductions": [
-            {
-              "points_off": 50,
-              "reason": "Partial credit: wrong method \u2014 SAS cited with a non-included angle (SSA), so the congruence conclusion doesn't follow",
-              "rule_id": null,
-              "step_ref": 4
-            },
-            {
-              "points_off": 10,
-              "reason": "Logic error: right angle misnamed as $\\angle ECM$ (should be $\\angle CEM$) and no step deriving right angles from perpendicularity",
-              "rule_id": null,
-              "step_ref": 3
-            }
-          ],
-          "percent": 40,
-          "problem_position": 1,
-          "reasoning": "The student correctly gets $AM \\cong CM$ from the bisector and uses the given $AB \\cong EC$. However, SAS is invalid: the right angle at $B$ is not included between $AB$ and $AM$, so this is really SSA. Step 3 also names the wrong angle ($\\angle ECM$ is at $C$; the right angle is $\\angle CEM$) and skips the perpendicular-to-right-angle step. Under Partial credit, this is a plausible attempt with a logically invalid method; all the parts needed for HL are present, so I placed it slightly above the 30% anchor.",
-          "score_status": "partial",
-          "student_answer": "$\\triangle ABM \\cong \\triangle ECM$ by SAS",
-          "student_feedback": "You found the right pieces: $AM \\cong CM$ from the bisector, $AB \\cong EC$, and right angles from the perpendiculars. But the right angle at $B$ isn't between $AB$ and $AM$, so SAS doesn't apply. Since these are right triangles with congruent hypotenuses and a congruent leg, use HL instead, and check that the right angle at $E$ is $\\angle CEM$, not $\\angle ECM$."
-        }
       ]
     }
   },
@@ -3138,35 +3423,6 @@
       ]
     }
   },
-  "bfc59d130d0637820d003e61d60ee7b7": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x^2 - 5x + 6 = 0\n  Step 2: (x - 2)(x - 3)",
-      "recorded_at": 1794418721.3775418
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.85,
-          "deductions": [
-            {
-              "points_off": 5,
-              "reason": "Partial credit: small execution error \u2014 sign flip reading roots from factors",
-              "rule_id": null,
-              "step_ref": 3
-            }
-          ],
-          "percent": 95,
-          "problem_position": 1,
-          "reasoning": "The factoring $(x-2)(x-3)=0$ in Step 2 is correct, but in Step 3 the student flipped the signs when reading off the roots, giving $-2, -3$ instead of $2, 3$. Under the Partial credit criterion, this is the right approach with a small execution error (sign flip).",
-          "score_status": "partial",
-          "student_answer": "$x = -2$ or $x = -3$",
-          "student_feedback": "Your factoring into $(x-2)(x-3)=0$ is exactly right, but the roots come from setting each factor to zero: $x-2=0$ gives $x=2$, not $-2$. Plug your answers back into the original equation to catch sign slips like this."
-        }
-      ]
-    }
-  },
   "c05d9191c3f04ba72379531da6d0b10a": {
     "meta": {
       "mode": "generate_questions",
@@ -3199,28 +3455,6 @@
           "requires_drawing": false,
           "text": "The diagram shows a regular pentagon. One exterior angle is formed by extending one of its sides.\n\n(a) Find the measure of each exterior angle of the regular pentagon.\n\n(b) An irregular pentagon has four exterior angles that each measure $65\u00b0$. What is the measure of the fifth exterior angle? (*Hint: What must all exterior angles of any convex polygon sum to?*)",
           "title": "Exterior angle of a regular pentagon"
-        }
-      ]
-    }
-  },
-  "c31d4f931ef1852a6140ff71c9083742": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: A = \\begin{pmatrix} 2 & 5 \\\\ 3 & -1 \\end{",
-      "recorded_at": 1794418682.878765
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.97,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student used the required inverse-matrix method. They computed det A = \u221217 and correctly wrote A\u207b\u00b9 = (1/17)[[1,5],[3,\u22122]], which is equivalent to (\u22121/17)[[\u22121,\u22125],[\u22123,2]]. Multiplying A\u207b\u00b9B gives (31/17, 42/17), matching the key, so the Full credit criterion is met.",
-          "score_status": "full",
-          "student_answer": "$x = \\frac{31}{17},\\ y = \\frac{42}{17}$",
-          "student_feedback": "Nice work \u2014 you set up AX = B, found the determinant and inverse correctly, and multiplied through to get the right solution."
         }
       ]
     }
@@ -3333,6 +3567,34 @@
       "well_posed": 5
     }
   },
+  "cbafa63c8c1a1876d6538faf181c2c4b": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 2x + 3 = 11\n  Step 2: 2x = 8\n  Step 3: x ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540032.004394
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.98,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student subtracted 3 from both sides to get 2x = 8, then divided by 2 to get x = 4, which matches the key. The work is complete and easy to follow, so the Full credit criterion is met.",
+          "score_status": "full",
+          "student_answer": "$x = 4$",
+          "student_feedback": "Nice work \u2014 you isolated the x-term by subtracting 3, then divided by 2 to get x = 4. Clear and correct."
+        }
+      ]
+    }
+  },
   "cbc8f1dabd098ff1d075497e56dcc9f7": {
     "meta": {
       "mode": "judge",
@@ -3345,6 +3607,35 @@
       "rationale": "no issues",
       "steps_valid": 5,
       "well_posed": 5
+    }
+  },
+  "cd961628c685b3eabe5443b3635a5ac2": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\frac{4\\pi}{3} \\text{ is in QIII, referen",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1",
+        "grading_class_rules_intro@v1"
+      ],
+      "recorded_at": 1797540106.03531
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.95,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student identified that 4\u03c0/3 lies in QIII with reference angle \u03c0/3 and applied the negative cosine sign to get the exact value \u22121/2, matching the key. This meets the Full credit criterion. The units rule [runits1] doesn't apply because a trig value is a pure number.",
+          "score_status": "full",
+          "student_answer": "$-\\frac{1}{2}$",
+          "student_feedback": "Nice work \u2014 you found the reference angle \u03c0/3, recognized cosine is negative in Quadrant III, and got the exact value \u22121/2."
+        }
+      ]
     }
   },
   "cdff64e91fc3d75b186487bd685274a6": {
@@ -3581,6 +3872,69 @@
       ]
     }
   },
+  "cf7945c7716e1244cc160ce36ba860e3": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: f(2) = 5\n  Step 2: \\text{y-intercept} = 1",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540159.471225
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.88,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "Both values match the key (f(2) = 5, y-intercept 1). The problem is a direct graph read, so the stated readings are sufficient set-up for the Full credit criterion. No units apply since the graph has no stated units.",
+          "score_status": "full",
+          "student_answer": "$f(2) = 5$, y-intercept $= 1$",
+          "student_feedback": "Nice work \u2014 you read both f(2) = 5 and the y-intercept of 1 correctly from the graph."
+        }
+      ]
+    }
+  },
+  "cfa3f3818532dd9efad9c5cd24959f69": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: A = \\begin{pmatrix} 2 & 5 \\\\ 3 & -1 \\end{",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540085.1767738
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.85,
+          "deductions": [
+            {
+              "points_off": 5,
+              "reason": "Sign error in bottom-right entry of A\u207b\u00b9 (2 instead of \u22122), giving y = 54/17 instead of 42/17 \u2014 Partial credit: small execution error",
+              "rule_id": null,
+              "step_ref": 3
+            }
+          ],
+          "percent": 95,
+          "problem_position": 1,
+          "reasoning": "The inverse-matrix setup and determinant (\u221217) are correct, but in Step 3 the bottom-right entry of $A^{-1}$ should be $-2$, not $2$. That gives the correct $(1/17)\\begin{pmatrix}1&5\\\\3&-2\\end{pmatrix}$, so y should be 42/17, not 54/17; x = 31/17 is correct. This is Partial credit: right approach with a small execution error (sign flip).",
+          "score_status": "partial",
+          "student_answer": "$x = \\frac{31}{17},\\ y = \\frac{54}{17}$",
+          "student_feedback": "You set up AX = B and found the determinant correctly, and your x is right. When you negated the adjugate, the bottom-right entry should be \u22122, not 2; with that fix, y = (48 \u2212 6)/17 = 42/17."
+        }
+      ]
+    }
+  },
   "d0efcde2c5b59f7a339cac7add1e8d9a": {
     "meta": {
       "mode": "judge",
@@ -3595,53 +3949,30 @@
       "well_posed": 5
     }
   },
-  "d2e8a2f57bdd504791e687ca440ead6d": {
+  "d55d9eef1a8f125de37f4518535d7c0d": {
     "meta": {
       "mode": "ai_grading",
       "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: f(2) = 5\n  Step 2: \\text{y-intercept} = 1",
-      "recorded_at": 1794418750.855913
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: m\\angle C = 180 - (52 + 79) = 49\n  Step 2",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540119.668191
     },
     "response": {
       "grades": [
         {
-          "confidence": 0.85,
+          "confidence": 0.93,
           "deductions": [],
           "percent": 100,
           "problem_position": 1,
-          "reasoning": "Both values match the key: f(2) = 5 and y-intercept 1. This is a direct graph-reading task, so stating the values read off the graph is a followable path and meets the Full credit criterion; no units apply to this unitless graph.",
+          "reasoning": "Both angles are correct (49\u00b0), and the work is fully followable: Triangle Sum gives \u2220C, then the congruences transfer 52\u00b0 and 79\u00b0 to \u2220D and \u2220E, and Triangle Sum gives \u2220F. Citing the Triangle Sum Theorem instead of the key's Third Angles Theorem is a valid justification of the student's own steps, so this meets the Full credit criterion.",
           "score_status": "full",
-          "student_answer": "$f(2) = 5$, y-intercept $= 1$",
-          "student_feedback": "Nice work \u2014 you read both f(2) = 5 and the y-intercept of 1 correctly from the graph. Next time, you could also write the point (0, 1) to show where the intercept is."
-        }
-      ]
-    }
-  },
-  "d77547de28813aa7c3a3aa8deed4434b": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 11 - 3x\n  Step 2: 3x - (11 - 3x) = 5\n",
-      "recorded_at": 1794418744.5442219
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.88,
-          "deductions": [
-            {
-              "points_off": 50,
-              "reason": "Partial credit: correct answer but the required elimination method is missing (solved by substitution)",
-              "rule_id": null,
-              "step_ref": 1
-            }
-          ],
-          "percent": 50,
-          "problem_position": 1,
-          "reasoning": "The final answer (8/3, 3) matches the key, but the student solved by substitution (isolating y and substituting) rather than the required elimination method. Under the Partial credit criterion, a correct answer with the required method missing earns about 50%.",
-          "score_status": "partial",
-          "student_answer": "$(8/3, 3)$",
-          "student_feedback": "Your answer (8/3, 3) is correct, but you used substitution instead of elimination. Try adding the two equations directly \u2014 the y terms cancel right away, giving 6x = 16."
+          "student_answer": "$m\\angle C = 49^\\circ,\\ m\\angle F = 49^\\circ$, Triangle Sum Theorem",
+          "student_feedback": "Nice work \u2014 you used the congruent angles to find \u2220D and \u2220E, then applied the Triangle Sum Theorem in each triangle to get 49\u00b0 for both. You could also note that the Third Angles Theorem gives \u2220F \u2245 \u2220C directly."
         }
       ]
     }
@@ -3706,72 +4037,6 @@
       ]
     }
   },
-  "d8e72ae77452a1997e94a02edf84f42d": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 10 - 2x\n  Step 2: 5x - 3(10 - 2x) = 3",
-      "recorded_at": 1794418746.788882
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.96,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student used substitution correctly: solved for y, substituted to get 5x \u2212 30 + 6x = 3 \u2192 11x = 33, x = 3, then y = 4. The final answer matches the key, and the path is followable with only routine steps skipped, so the Full credit criterion is met (any algebraic method allowed).",
-          "score_status": "full",
-          "student_answer": "$(3, 4)$",
-          "student_feedback": "Nice work \u2014 you isolated y, substituted cleanly, and found the correct solution (3, 4)."
-        }
-      ]
-    }
-  },
-  "da2c6987707c427050e5ae219b43ae63": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 2x + 3 = 11\n  Step 2: 2x = 8\n  Step 3: x ",
-      "recorded_at": 1794418667.59567
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.98,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student subtracted 3 from both sides to get $2x = 8$, then divided by 2 to get $x = 4$, matching the key. Each step follows clearly from set-up to answer, so the work meets the Full credit criterion.",
-          "score_status": "full",
-          "student_answer": "$x = 4$",
-          "student_feedback": "Nice work: you isolated $2x$ by subtracting 3, then divided by 2 to get $x = 4$. Clear and correct."
-        }
-      ]
-    }
-  },
-  "dca932839c0791de6814443d53a846d9": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: M \\text{ is the midpoint of } AC, BD \\qua",
-      "recorded_at": 1794418757.018663
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.95,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The proof is complete and valid. The student uses the definition of midpoint for $AM = MC$ and $BM = MD$, then vertical angles for $\\angle AMB \\cong \\angle CMD$; that angle is included between the two pairs of sides, so SAS applies. Meets the Full credit criterion: correct conclusion with a followable two-column proof.",
-          "score_status": "full",
-          "student_answer": "$\\triangle AMB \\cong \\triangle CMD$ by SAS",
-          "student_feedback": "Nice work \u2014 you used the midpoint definition and vertical angles to set up SAS correctly, and the angle you used is included between the two pairs of sides."
-        }
-      ]
-    }
-  },
   "df903f8e9908bc4f96323a4370b6b15b": {
     "meta": {
       "mode": "generate_distractors",
@@ -3802,92 +4067,6 @@
       ]
     }
   },
-  "e39fb474c037a47ea100fb595e62312e": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: A = \\begin{pmatrix} 2 & 5 \\\\ 3 & -1 \\end{",
-      "recorded_at": 1794418727.18782
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.85,
-          "deductions": [
-            {
-              "points_off": 5,
-              "reason": "Partial credit: small execution error \u2014 sign flip in A\u207b\u00b9 bottom-right entry, giving wrong y",
-              "rule_id": null,
-              "step_ref": 3
-            }
-          ],
-          "percent": 95,
-          "problem_position": 1,
-          "reasoning": "The student used the required inverse-matrix method with a correct setup and determinant (\u221217). The inverse has a sign slip: the bottom-right entry should be \u22122, not 2, which gives y = 54/17 instead of 42/17. This fits the Partial credit anchor for the right approach with a small execution error.",
-          "score_status": "partial",
-          "student_answer": "$x = \\frac{31}{17},\\ y = \\frac{54}{17}$",
-          "student_feedback": "Your setup, determinant, and method are all right, and x = 31/17 is correct. Recheck the sign of the bottom-right entry of A\u207b\u00b9: it should be \u22122/17, which makes y = (48 \u2212 6)/17 = 42/17."
-        }
-      ]
-    }
-  },
-  "e3f800e61674776cd286113e6fe5226f": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 3x + 4 \\\\ y = 3x - 2\n  Step 2: \\text{",
-      "recorded_at": 1794418738.840673
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.8,
-          "deductions": [
-            {
-              "points_off": 50,
-              "reason": "Partial credit: required graph missing \u2014 problem requires solving by graphing",
-              "rule_id": null,
-              "step_ref": null
-            },
-            {
-              "points_off": 5,
-              "reason": "Did not explicitly classify the system as inconsistent",
-              "rule_id": null,
-              "step_ref": 2
-            }
-          ],
-          "percent": 45,
-          "problem_position": 1,
-          "reasoning": "The student correctly identifies the lines as parallel with no solution, but the problem requires a drawing (solve by graphing) and no graph is present, so it falls under the Partial credit anchor 'correct answer but the drawing the problem asked for is missing' (~50%). The student also never explicitly states 'inconsistent,' though 'no solution' implies it.",
-          "score_status": "partial",
-          "student_answer": "no solution (parallel lines)",
-          "student_feedback": "You're right that these lines are parallel and the system has no solution. This problem asked you to solve by graphing, though, so you need to draw both lines. Also state directly that the system is inconsistent."
-        }
-      ]
-    }
-  },
-  "e4cf339d259442f8c0325db322e535dc": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: m\\angle C = 180 - (52 + 79) = 49\n  Step 2",
-      "recorded_at": 1794418806.9447849
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.93,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student applied the Triangle Sum Theorem to each triangle, using the given congruences to transfer 52\u00b0 and 79\u00b0 to D and E. This is a valid justification, so citing it instead of the key's Third Angles Theorem is acceptable. Both answers are 49\u00b0, matching the key, and the work is clear, so the Full credit criterion is met.",
-          "score_status": "full",
-          "student_answer": "$m\\angle C = 49^\\circ,\\ m\\angle F = 49^\\circ$, Triangle Sum Theorem",
-          "student_feedback": "Nice work \u2014 you used the congruent angles to find D and E, then applied the Triangle Sum Theorem to get 49\u00b0 for both C and F. You could also note that the Third Angles Theorem gives m\u2220F = m\u2220C directly."
-        }
-      ]
-    }
-  },
   "e679188067ffc568cebdb63ebbd45b06": {
     "meta": {
       "mode": "practice_generate",
@@ -3901,12 +4080,18 @@
       ]
     }
   },
-  "e7ccc91548ea95ffcd1d4f639f6321d9": {
+  "e7b2f5bec46e509d8441772ca3c80707": {
     "meta": {
       "mode": "ai_grading",
       "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x + y = 10 \\Rightarrow x = 10 - y\n  Step ",
-      "recorded_at": 1794418676.458347
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\sin 80^\\circ = \\frac{h}{16}\n  Step 2: h ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540097.7442958
     },
     "response": {
       "grades": [
@@ -3915,10 +4100,150 @@
           "deductions": [],
           "percent": 100,
           "problem_position": 1,
-          "reasoning": "The student solved by substitution: x = 10 \u2212 y, then 10 \u2212 2y = 4 gives y = 3 and x = 7. This matches the key, and the work is followable with only a routine mental step from 10 \u2212 2y = 4 to y = 3. No method was specified, so the Full credit criterion is met.",
+          "reasoning": "The student set up $\\sin 80^\\circ = h/16$ correctly (height is opposite the angle with the ground), solved $h = 16\\sin 80^\\circ$, and got 15.76, which matches the key. This meets the Full credit criterion: correct answer with followable work.",
+          "score_status": "full",
+          "student_answer": "$h = 15.76$ ft",
+          "student_feedback": "Nice work \u2014 you correctly used sine with the height as the side opposite the 80\u00b0 angle and got 15.76 ft."
+        }
+      ]
+    }
+  },
+  "e7e44f226030f0f1c05eb8d6bab5cd53": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\tan A = \\frac{5}{12}\n  Step 2: A = 22.62",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1",
+        "grading_class_rules_intro@v1"
+      ],
+      "recorded_at": 1797540109.246013
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.88,
+          "deductions": [
+            {
+              "points_off": 5,
+              "reason": "Final angle answers missing degree units \u2014 class rule [runits1] (1 of 20 points)",
+              "rule_id": "runits1",
+              "step_ref": 3
+            }
+          ],
+          "percent": 95,
+          "problem_position": 1,
+          "reasoning": "Correct setup (tan A = 5/12) and correct angles 22.62 and 67.38, with followable work, so the Full credit criterion is met on the math. However, the final answers are angles in degrees written without the \u00b0 unit, breaking class rule [runits1]: 1 of 20 points off (5%).",
+          "score_status": "partial",
+          "student_answer": "$A = 22.62$, $B = 67.38$",
+          "student_feedback": "Your setup with tan A = 5/12 and using complementary angles is exactly right, and both angles are correct. Remember to label angle measures with the degree symbol: 22.62\u00b0 and 67.38\u00b0."
+        }
+      ]
+    }
+  },
+  "e95df1c6f54fdd0e3a980099dd563bd4": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: y = 11 - 3x\n  Step 2: 3x - (11 - 3x) = 5\n",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540154.299828
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.88,
+          "deductions": [
+            {
+              "points_off": 50,
+              "reason": "Required method missing \u2014 solved by substitution instead of elimination (Partial credit: correct answer, required method missing)",
+              "rule_id": null,
+              "step_ref": 2
+            }
+          ],
+          "percent": 50,
+          "problem_position": 1,
+          "reasoning": "The final answer $(8/3, 3)$ is correct, but the problem requires the elimination method and the student solved by substitution (isolated $y$ in Step 1, substituted in Step 2). Partial credit: correct answer but required method missing (~50%).",
+          "score_status": "partial",
+          "student_answer": "$(8/3, 3)$",
+          "student_feedback": "Your answer $(8/3, 3)$ is correct, but you used substitution instead of elimination. Try adding the two equations directly. The $y$ terms cancel, giving $6x = 16$ right away."
+        }
+      ]
+    }
+  },
+  "ece331f337f117287f7bd15f3e4e879e": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: x + y = 10 \\Rightarrow x = 10 - y\n  Step ",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540040.314247
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.97,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The student solved by substitution: isolated x = 10 \u2212 y, substituted to get 10 \u2212 2y = 4, so y = 3, then x = 7. This matches the key, and the work is followable with only a routine mental step from 10 \u2212 2y = 4 to y = 3, so it meets the Full credit criterion; no method was required.",
           "score_status": "full",
           "student_answer": "$x = 7,\\ y = 3$",
-          "student_feedback": "Nice work \u2014 you used substitution cleanly and found x = 7, y = 3. Plugging back in (7 + 3 = 10, 7 \u2212 3 = 4) confirms it."
+          "student_feedback": "Nice work \u2014 your substitution is set up cleanly and you correctly found x = 7 and y = 3. Plugging both values back into the original equations is a quick way to confirm."
+        }
+      ]
+    }
+  },
+  "ee1554b793457799984b5e310d71cdba": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: \\frac{1}{2} + \\frac{1}{3} = \\frac{1+1}{2+",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540071.461271
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.7,
+          "deductions": [
+            {
+              "points_off": 40,
+              "reason": "Invalid method: added numerators and denominators \u2014 Partial credit: wrong method",
+              "rule_id": null,
+              "step_ref": 1
+            },
+            {
+              "points_off": 30,
+              "reason": "Unjustified leap from 2/5 to 5/6; correct answer not supported by work \u2014 Full credit requires followable reasoning",
+              "rule_id": null,
+              "step_ref": 3
+            }
+          ],
+          "percent": 30,
+          "problem_position": 1,
+          "reasoning": "The final answer matches the key, but Step 1 adds numerators and denominators ($\\frac{1+1}{2+3}$), an invalid method. Step 3 then jumps from $\\frac{2}{5}$ to $\\frac{5}{6}$ with no justification, so the work does not support the answer. This fails 'Full credit' because the path is not followable. It falls under the Partial credit anchor 'plausible attempt with a wrong method' (~30%).",
+          "score_status": "partial",
+          "student_answer": "$\\frac{5}{6}$",
+          "student_feedback": "Your final answer of 5/6 is right, but your work adds the tops and bottoms separately, and that isn't how fractions add (it gave you 2/5). Rewrite both fractions with a common denominator of 6, so 3/6 + 2/6, and then add the numerators."
         }
       ]
     }
@@ -4167,28 +4492,6 @@
       ]
     }
   },
-  "f86f5753bfa9b9410052a2d59b1995d4": {
-    "meta": {
-      "mode": "ai_grading",
-      "model": "claude-opus-5-5",
-      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 225 \\cdot \\frac{\\pi}{180}\n  Step 2: = \\fr",
-      "recorded_at": 1794418787.246516
-    },
-    "response": {
-      "grades": [
-        {
-          "confidence": 0.95,
-          "deductions": [],
-          "percent": 100,
-          "problem_position": 1,
-          "reasoning": "The student multiplied 225 by \u03c0/180 and simplified correctly to 5\u03c0/4, matching the key, so the Full credit criterion is met. The units rule [runits1] does not apply because an angle in radians written in terms of \u03c0 needs no unit.",
-          "score_status": "full",
-          "student_answer": "$\\frac{5\\pi}{4}$",
-          "student_feedback": "Nice work \u2014 you used the \u03c0/180 conversion factor and simplified 225\u03c0/180 correctly to 5\u03c0/4."
-        }
-      ]
-    }
-  },
   "f8900872d7dba0c4554e46ce54274342": {
     "meta": {
       "mode": "generate_distractors",
@@ -4290,6 +4593,69 @@
         {
           "description": "Since the hexagon is made of **6 congruent equilateral triangles**:\n$$A_{\\text{hexagon}} = 6 \\times A_{\\triangle} = 6 \\times 36\\sqrt{3} = 216\\sqrt{3} \\text{ cm}^2$$",
           "title": "Total Area of the Hexagon"
+        }
+      ]
+    }
+  },
+  "fbca8d34cced8db47367c28a3d27da22": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 3x + 5 = 20\n  Step 2: 3x = 15\n  Step 3: x",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540074.989622
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.85,
+          "deductions": [
+            {
+              "points_off": 5,
+              "reason": "Arithmetic slip dividing 15/3 \u2014 Partial credit: small execution error",
+              "rule_id": null,
+              "step_ref": 3
+            }
+          ],
+          "percent": 95,
+          "problem_position": 1,
+          "reasoning": "The set-up and subtraction to $3x = 15$ are correct, but the student divided 15 by 3 incorrectly in Step 3, getting $x = 4$ instead of $x = 5$. This is the right approach with a small arithmetic slip, so it falls under the Partial credit anchor for a small execution error.",
+          "score_status": "partial",
+          "student_answer": "$x = 4$",
+          "student_feedback": "You correctly isolated $3x = 15$, but $15 \\div 3$ is 5, not 4. Plug your answer back into the original equation to catch slips like this."
+        }
+      ]
+    }
+  },
+  "fcb980bebbe34e0b1a6726a30f059d0a": {
+    "meta": {
+      "mode": "ai_grading",
+      "model": "claude-opus-5-5",
+      "prompt": "You are a world-class math professor grading a student's homework submission. Th || THIS STUDENT'S WORK\n\n## Problem 1\n<student_work>\nStudent's work:\n  Step 1: 1)\\ \\overline{BE} \\text{ bisects } \\overl",
+      "prompt_versions": [
+        "safety_preamble@v1",
+        "grading_system@v2",
+        "grading_default_full_credit@v2",
+        "grading_default_partial_credit@v1"
+      ],
+      "recorded_at": 1797540116.6685162
+    },
+    "response": {
+      "grades": [
+        {
+          "confidence": 0.85,
+          "deductions": [],
+          "percent": 100,
+          "problem_position": 1,
+          "reasoning": "The proof is valid. Right angles at B and E (step 4), vertical angles at M (step 5), and a non-included congruent side (given $\\overline{AB}\\cong\\overline{EC}$ or step 2's $\\overline{AM}\\cong\\overline{MC}$) justify AAS. It meets Full credit: the question asks for the student's own theorem, so AAS in place of the key's HL is acceptable.",
+          "score_status": "full",
+          "student_answer": "$\\triangle ABM \\cong \\triangle ECM$ (AAS)",
+          "student_feedback": "Nice work \u2014 your right angles, vertical angles, and given congruent side support AAS correctly. Next time, name the specific side pair you're using in the final step so the AAS triple is explicit."
         }
       ]
     }

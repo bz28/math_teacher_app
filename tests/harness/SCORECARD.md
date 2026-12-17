@@ -69,8 +69,8 @@ reading student work
   drawing-eval                       0     1.000      3  PASS
   drawing-flag                       0     0.968     62  PASS
 grading
-  grading                            0     1.000     38  PASS
-                                   - score label right 38/38
+  grading                            0     1.000     42  PASS
+                                   - score label right 42/42
   graph-check                        0     1.000      8  PASS
 
 10 rows ran, 4 skipped, 0 failed: PASS
