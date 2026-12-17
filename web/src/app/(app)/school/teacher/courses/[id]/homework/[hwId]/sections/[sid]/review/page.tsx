@@ -25,7 +25,6 @@ import { openGraphItems } from "@/components/school/teacher/_pieces/graph-check-
 import type { GradeStatus, RosterEntry, GraphCall, GraphCallResult } from "./_lib/types";
 import {
   EMPTY_ID_SET,
-  isFlagged,
   isAwaitingGrade,
   canAiGrade,
   isAiGrading,
@@ -33,7 +32,7 @@ import {
   sameRow,
   aiGradePollDelay,
   hasGraphToCheck,
-  hasLowConfidence,
+  needsYourEyes,
   classOnly,
   applyRosterFilter,
 } from "./_lib/grading";
@@ -381,12 +380,9 @@ function HomeworkSectionReview({
 
   const submittedCount = classRoster?.filter((e) => e.submission).length ?? 0;
   const totalRoster = classRoster?.length ?? 0;
-  // Submitters the triage roster surfaces as "needs your eyes" — flagged
-  // or low-confidence. Drives the header's editorial subhead.
-  const needsEyesCount =
-    classRoster?.filter(
-      (e) => e.submission && (isFlagged(e) || hasLowConfidence(e)),
-    ).length ?? 0;
+  // Submitters the triage roster surfaces as "needs your eyes" (the same
+  // predicate). Drives the header's editorial subhead.
+  const needsEyesCount = classRoster?.filter(needsYourEyes).length ?? 0;
   // Ungraded MINUS anything already reported as needing eyes. The two
   // sets overlap (integrity runs at confirm time, grading waits for the
   // due date), so counting both raw reported one student twice — and
@@ -394,7 +390,7 @@ function HomeworkSectionReview({
   // eyes". Header and roster must partition the class the same way.
   const awaitingOnlyCount =
     classRoster?.filter(
-      (e) => isAwaitingGrade(e) && !isFlagged(e) && !hasLowConfidence(e),
+      (e) => isAwaitingGrade(e) && !needsYourEyes(e),
     ).length ?? 0;
 
   // Mirror the server's recomputed grade back onto the roster row so
@@ -716,6 +712,8 @@ function HomeworkSectionReview({
         confidence: existing?.confidence ?? null,
         feedback: existing?.feedback ?? null,
         deductions: keepDeductions ? existing!.deductions : null,
+        // The AI's report on the method tags, not a number: it stays.
+        method_checks: existing?.method_checks ?? null,
       };
       const nextBreakdown = existing
         ? prior.map((b) => (b.problem_id === problemId ? nextEntry : b))

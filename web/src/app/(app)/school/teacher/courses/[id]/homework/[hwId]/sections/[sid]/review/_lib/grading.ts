@@ -9,6 +9,7 @@ import type {
 } from "@/lib/api";
 import type { RosterEntry, RosterFilter, AiSkip } from "./types";
 import { needsTeacher } from "./next-student";
+import { submissionMethodReason, type MethodReviewReason } from "@/lib/method-tags";
 
 // AI grader confidence bands. The pipeline reports a calibrated 0-1
 // score per problem; we read it, never compute it. <0.6 is the
@@ -219,11 +220,28 @@ export function hasGraphToCheck(entry: RosterEntry): boolean {
   return (entry.submission?.graph_items_open ?? 0) > 0;
 }
 
+/** A tagged problem whose method the AI found not followed (or couldn't
+ *  tell): it wants her eyes, never blocks Approve. */
+export function methodReason(entry: RosterEntry): MethodReviewReason | null {
+  return submissionMethodReason(entry.submission?.breakdown);
+}
+
 export function hasLowConfidence(entry: RosterEntry): boolean {
   const breakdown = entry.submission?.breakdown;
   if (!breakdown) return false;
   return breakdown.some(
     (b) => b.confidence !== null && b.confidence < CONFIDENCE_LOW,
+  );
+}
+
+/** A turned-in submission the triage roster files under "Needs your
+ *  eyes": flagged, a low-confidence call, a graph item to check, or a
+ *  method not followed / unclear. One predicate, so the roster's group
+ *  and the page's subhead count the same students. */
+export function needsYourEyes(entry: RosterEntry): boolean {
+  return (
+    !!entry.submission &&
+    (isFlagged(entry) || hasLowConfidence(entry) || hasGraphToCheck(entry) || methodReason(entry) !== null)
   );
 }
 
