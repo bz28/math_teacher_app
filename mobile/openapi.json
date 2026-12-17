@@ -3973,6 +3973,62 @@
         "title": "NextVariationServed",
         "type": "object"
       },
+      "NudgeRequest": {
+        "properties": {
+          "submission_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Submission Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "submission_ids"
+        ],
+        "title": "NudgeRequest",
+        "type": "object"
+      },
+      "NudgeResult": {
+        "properties": {
+          "last_reminded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Reminded At"
+          },
+          "outcome": {
+            "enum": [
+              "sent",
+              "failed",
+              "recently_reminded",
+              "nothing_to_confirm"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "submission_id": {
+            "title": "Submission Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "submission_id",
+          "outcome",
+          "last_reminded_at"
+        ],
+        "title": "NudgeResult",
+        "type": "object"
+      },
       "OtherCourse": {
         "properties": {
           "course_id": {
@@ -16078,6 +16134,69 @@
           }
         ],
         "summary": "Publish Grades",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/v1/teacher/assignments/{assignment_id}/reminders": {
+      "post": {
+        "description": "Remind each of these students to confirm their reading. One per\nstudent per `NUDGE_COOLDOWN`, counting the automatic ones; a student\nwith nothing left to confirm (confirmed, flagged, graded, left the\nclass, a preview account) is left alone.",
+        "operationId": "nudge_students_v1_teacher_assignments__assignment_id__reminders_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NudgeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NudgeResult"
+                  },
+                  "title": "Response Nudge Students V1 Teacher Assignments  Assignment Id  Reminders Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Nudge Students",
         "tags": [
           "teacher"
         ]

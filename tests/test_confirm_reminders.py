@@ -18,6 +18,7 @@ import pytest
 from sqlalchemy import select, update
 
 from api.core import confirm_reminders as cr
+from api.core.auth import create_access_token, hash_password
 from api.core.confirm_reminders import (
     fit_to_waking_hours,
     is_due,
@@ -29,6 +30,7 @@ from api.models.activity_log import ActivityLog
 from api.models.assignment import Assignment, AssignmentSection, Submission
 from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
+from tests.conftest import auth_headers
 
 ET = ZoneInfo("America/New_York")
 EXTRACTION = {"confidence": 0.9, "steps": [], "final_answers": []}
@@ -342,3 +344,140 @@ async def test_failed_send_is_recorded_not_retried(world: dict[str, Any]) -> Non
         await send_due_reminders(now=NOW + timedelta(minutes=5))
     assert m.await_count == 1
     assert (await _reminders(sub_id))[0]["delivered"] is False
+
+
+# ── The teacher's nudge ──
+
+
+async def _nudge(client: Any, world: dict[str, Any], ids: list[uuid.UUID]) -> Any:
+    return await client.post(
+        f"/v1/teacher/assignments/{world['assignment_id']}/reminders",
+        json={"submission_ids": [str(i) for i in ids]},
+        headers=auth_headers(world["teacher_token"]),
+    )
+
+
+async def test_nudge_names_the_teacher_and_shows_on_the_roster(
+    client: Any, world: dict[str, Any], sent: AsyncMock,
+) -> None:
+    sub_id = await _submission(world, turned_in=datetime.now(UTC) - timedelta(minutes=5))
+    r = await _nudge(client, world, [sub_id])
+    assert r.status_code == 200, r.text
+    [res] = r.json()
+    assert res["outcome"] == "sent" and res["last_reminded_at"]
+    assert "T asked us to remind you." in sent.await_args.kwargs["html"]
+    [meta] = await _reminders(sub_id)
+    assert meta["kind"] == "teacher"
+    roster = (await client.get(
+        f"/v1/teacher/assignments/{world['assignment_id']}/submissions",
+        headers=auth_headers(world["teacher_token"]),
+    )).json()["submissions"]
+    assert roster[0]["last_reminded_at"] is not None
+    assert roster[0]["owes_confirm"] is True
+
+
+async def test_second_nudge_within_twelve_hours_is_refused(
+    client: Any, world: dict[str, Any], sent: AsyncMock,
+) -> None:
+    sub_id = await _submission(world, turned_in=datetime.now(UTC) - timedelta(minutes=5))
+    await _nudge(client, world, [sub_id])
+    [res] = (await _nudge(client, world, [sub_id])).json()
+    assert res["outcome"] == "recently_reminded"
+    assert sent.await_count == 1
+
+
+async def test_automatic_reminder_counts_toward_the_nudge_limit(
+    client: Any, world: dict[str, Any], sent: AsyncMock,
+) -> None:
+    now = datetime.now(UTC)
+    sub_id = await _submission(world, turned_in=now - timedelta(hours=2))
+    async with get_session_factory()() as s:
+        s.add(ActivityLog(
+            actor_role="system", action="submission.reminder", target_type="submission",
+            target_id=sub_id, action_metadata={"kind": "auto", "delivered": True},
+            performed_at=now - timedelta(hours=1),
+        ))
+        await s.commit()
+    [res] = (await _nudge(client, world, [sub_id])).json()
+    assert res["outcome"] == "recently_reminded"
+    assert sent.await_count == 0
+
+
+async def test_a_reminder_on_an_earlier_turn_in_does_not_count(
+    client: Any, world: dict[str, Any], sent: AsyncMock,
+) -> None:
+    now = datetime.now(UTC)
+    sub_id = await _submission(world, turned_in=now - timedelta(minutes=5))
+    async with get_session_factory()() as s:
+        s.add(ActivityLog(
+            actor_role="system", action="submission.reminder", target_type="submission",
+            target_id=sub_id, action_metadata={"kind": "auto", "delivered": True},
+            performed_at=now - timedelta(hours=1),
+        ))
+        await s.commit()
+    [res] = (await _nudge(client, world, [sub_id])).json()
+    assert res["outcome"] == "sent"
+
+
+async def test_nudge_leaves_confirmed_work_alone(
+    client: Any, world: dict[str, Any], sent: AsyncMock,
+) -> None:
+    sub_id = await _submission(
+        world, turned_in=datetime.now(UTC) - timedelta(minutes=5),
+        extraction_confirmed_at=datetime.now(UTC),
+    )
+    [res] = (await _nudge(client, world, [sub_id])).json()
+    assert res["outcome"] == "nothing_to_confirm"
+    assert sent.await_count == 0
+
+
+async def test_nudge_refuses_another_teachers_homework(
+    client: Any, world: dict[str, Any], sent: AsyncMock,
+) -> None:
+    sub_id = await _submission(world, turned_in=datetime.now(UTC) - timedelta(minutes=5))
+    async with get_session_factory()() as s:
+        other = User(
+            email=f"other_{uuid.uuid4().hex[:6]}@t.com", password_hash=hash_password("x"),
+            grade_level=12, role="teacher", name="Other",
+        )
+        s.add(other)
+        await s.commit()
+        token = create_access_token(str(other.id), "teacher")
+    r = await client.post(
+        f"/v1/teacher/assignments/{world['assignment_id']}/reminders",
+        json={"submission_ids": [str(sub_id)]}, headers=auth_headers(token),
+    )
+    assert r.status_code == 403
+    assert sent.await_count == 0
+
+
+async def test_roster_flags_an_owed_confirm_with_ai_grading_off(
+    client: Any, world: dict[str, Any],
+) -> None:
+    """Check on, AI grading off: ai_grade_block says ai_disabled, but the
+    student still owes the confirm, gets the emails, and can be nudged."""
+    await _submission(world, turned_in=datetime.now(UTC) - timedelta(minutes=5))
+    async with get_session_factory()() as s:
+        await s.execute(update(Assignment).where(Assignment.id == world["assignment_id"]).values(
+            integrity_check_enabled=True, ai_grading_enabled=False,
+        ))
+        await s.commit()
+    [row] = (await client.get(
+        f"/v1/teacher/assignments/{world['assignment_id']}/submissions",
+        headers=auth_headers(world["teacher_token"]),
+    )).json()["submissions"]
+    assert row["ai_grade_block"] == "ai_disabled"
+    assert row["owes_confirm"] is True
+
+
+async def test_failed_nudge_says_so_and_can_be_retried(
+    client: Any, world: dict[str, Any],
+) -> None:
+    sub_id = await _submission(world, turned_in=datetime.now(UTC) - timedelta(minutes=5))
+    with patch.object(cr, "deliver_email", AsyncMock(return_value=False)):
+        [res] = (await _nudge(client, world, [sub_id])).json()
+    assert res["outcome"] == "failed"
+    assert (await _reminders(sub_id))[0]["delivered"] is False
+    with patch.object(cr, "deliver_email", AsyncMock(return_value=True)):
+        [res] = (await _nudge(client, world, [sub_id])).json()
+    assert res["outcome"] == "sent"

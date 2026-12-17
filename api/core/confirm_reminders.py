@@ -243,6 +243,15 @@ def reminder_email(
 
 
 @dataclass(frozen=True)
+class Nudger:
+    """The teacher behind a nudge, as plain values: the route rolls back
+    between students, which would expire a loaded `User`."""
+    id: uuid.UUID
+    role: str
+    name: str
+
+
+@dataclass(frozen=True)
 class ReminderTarget:
     """What one reminder needs to know about a submission."""
     submission_id: uuid.UUID
@@ -260,7 +269,7 @@ async def deliver_reminder(
     target: ReminderTarget,
     *,
     kind: ReminderKind,
-    teacher: User | None = None,
+    teacher: Nudger | None = None,
     now: datetime,
 ) -> bool:
     """Record the reminder, commit, then email it — so the caller's lock
@@ -290,7 +299,7 @@ def record_reminder(
     *,
     kind: ReminderKind,
     now: datetime,
-    teacher: User | None = None,
+    teacher: Nudger | None = None,
     delivered: bool = False,
     skipped: str | None = None,
 ) -> ActivityLog:

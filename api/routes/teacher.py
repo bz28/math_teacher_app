@@ -14,6 +14,7 @@ from api.routes.teacher_insights import router as insights_router
 from api.routes.teacher_practice_activity import router as practice_activity_router
 from api.routes.teacher_preview import router as preview_router
 from api.routes.teacher_question_bank import router as question_bank_router
+from api.routes.teacher_reminders import router as reminders_router
 from api.routes.teacher_reports import router as reports_router
 from api.routes.teacher_sections import router as sections_router
 from api.routes.teacher_student_context import router as student_context_router
@@ -30,6 +31,7 @@ router.include_router(documents_router)
 router.include_router(units_router)
 router.include_router(assignments_router)
 router.include_router(grade_publish_router)
+router.include_router(reminders_router)
 router.include_router(submissions_inbox_router)
 router.include_router(assignment_copies_router)
 router.include_router(assignment_due_dates_router)
