@@ -1,0 +1,1044 @@
+[
+ {
+  "id": "h001",
+  "q": "Lines $m$ and $n$ are parallel and cut by a transversal $t$. If $\\angle 1 = 3x + 15$ and $\\angle 2 = 5x - 25$ are alternate interior angles, find $x$.",
+  "tags": []
+ },
+ {
+  "id": "h002",
+  "q": "Simplify: $\\frac{12x^5y^{-2}}{4x^2y^3}$",
+  "tags": []
+ },
+ {
+  "id": "h003",
+  "q": "Explain why the function $f(x) = x^2 - 4x$ is not one-to-one.",
+  "tags": []
+ },
+ {
+  "id": "h004",
+  "q": "(a) Solve $2x - 7 = 11$. (b) Using your answer from (a), evaluate $x^2 - 3x$.",
+  "tags": []
+ },
+ {
+  "id": "h005",
+  "q": "Solve the system by any method: $3x + 2y = 12$ and $x - y = 1$.",
+  "tags": []
+ },
+ {
+  "id": "h006",
+  "q": "Without a calculator, evaluate $\\log_2 32$.",
+  "tags": []
+ },
+ {
+  "id": "h007",
+  "q": "Can a line intersect a circle in exactly two points? Explain.",
+  "tags": []
+ },
+ {
+  "id": "h008",
+  "q": "Solve $x^2 - 5x - 14 = 0$. You do not need to justify your answer.",
+  "tags": []
+ },
+ {
+  "id": "h009",
+  "q": "Graph $y = -2x + 3$ and identify the $y$-intercept.",
+  "tags": []
+ },
+ {
+  "id": "h010",
+  "q": "Sketch the graph of $f(x) = |x - 2| + 1$ and state its domain and range using interval notation.",
+  "tags": []
+ },
+ {
+  "id": "h011",
+  "q": "Find the area of a circle with radius 7 cm. Round to the nearest tenth.",
+  "tags": []
+ },
+ {
+  "id": "h012",
+  "q": "Solve $4(x - 3) = 2x + 10$. (Optional) Verify your solution by substituting it back into the original equation.",
+  "tags": []
+ },
+ {
+  "id": "h013",
+  "q": "A 13-ft ladder leans against a wall with its base 5 ft from the wall. How high up the wall does the ladder reach? You may use the Pythagorean theorem.",
+  "tags": []
+ },
+ {
+  "id": "h014",
+  "q": "Hint: the angles of a triangle add to $180^\\circ$. Two angles of a triangle measure $47^\\circ$ and $68^\\circ$. Find the third angle.",
+  "tags": []
+ },
+ {
+  "id": "h015",
+  "q": "Can $\\triangle ABC$ and $\\triangle DEF$ be proved congruent? If so, name the postulate or theorem.",
+  "tags": []
+ },
+ {
+  "id": "h016",
+  "q": "Determine whether the triangles are congruent by SSS, SAS, ASA, AAS, or neither.",
+  "tags": []
+ },
+ {
+  "id": "h017",
+  "q": "The mean of five test scores is 84. Four of the scores are 78, 90, 85, and 81. Find the fifth score.",
+  "tags": []
+ },
+ {
+  "id": "h018",
+  "q": "A bag contains 4 red and 6 blue marbles. Two marbles are drawn without replacement. What is the probability that both are red?",
+  "tags": []
+ },
+ {
+  "id": "h019",
+  "q": "Rewrite $\\frac{x^{-3}}{y^{-2}}$ using only positive exponents.",
+  "tags": []
+ },
+ {
+  "id": "h020",
+  "q": "Simplify completely: $\\sqrt{72x^3}$",
+  "tags": []
+ },
+ {
+  "id": "h021",
+  "q": "Solve $|2x - 5| \\le 9$. Express the solution set in interval notation.",
+  "tags": []
+ },
+ {
+  "id": "h022",
+  "q": "Classify the triangle with side lengths 7, 24, and 25 by its sides and by its angles.",
+  "tags": []
+ },
+ {
+  "id": "h023",
+  "q": "Angles 1 and 2 are formed by two intersecting lines and are vertical angles. If $m\\angle 1 = 4x + 10$ and $m\\angle 2 = 6x - 30$, find $m\\angle 1$.",
+  "tags": []
+ },
+ {
+  "id": "h024",
+  "q": "Using the information given, find $m\\angle Q$: in $\\triangle PQR$, $PQ = PR$ and $m\\angle P = 40^\\circ$.",
+  "tags": []
+ },
+ {
+  "id": "h025",
+  "q": "Show all work. Solve $\\frac{x}{3} + \\frac{x}{4} = 14$.",
+  "tags": []
+ },
+ {
+  "id": "h026",
+  "q": "Solve step by step: $5 - 2(3x + 1) = 4x - 17$.",
+  "tags": []
+ },
+ {
+  "id": "h027",
+  "q": "Explain the difference between an arithmetic sequence and a geometric sequence, and give an example of each.",
+  "tags": []
+ },
+ {
+  "id": "h028",
+  "q": "Write $\\log_3 x + 2\\log_3 y - \\log_3 z$ as a single logarithm.",
+  "tags": []
+ },
+ {
+  "id": "h029",
+  "q": "Find the 20th term of the arithmetic sequence $7, 11, 15, \\dots$",
+  "tags": []
+ },
+ {
+  "id": "h030",
+  "q": "Solve the system and state which method you chose: $2x + y = 7$, $4x - 3y = 9$.",
+  "tags": []
+ },
+ {
+  "id": "h031",
+  "q": "Solve using any algebraic method: $x + 3y = 5$ and $2x - y = 3$.",
+  "tags": []
+ },
+ {
+  "id": "h032",
+  "q": "Answer using complete sentences: Is $(3, -1)$ a solution of $2x - y = 7$?",
+  "tags": []
+ },
+ {
+  "id": "h033",
+  "q": "Find the distance between $(-2, 5)$ and $(4, -3)$.",
+  "tags": []
+ },
+ {
+  "id": "h034",
+  "q": "A survey of 200 students found that 64 prefer soccer. Construct a 95% confidence interval for the true proportion. You do not need to verify the conditions.",
+  "tags": []
+ },
+ {
+  "id": "h035",
+  "q": "Make a box plot of the data 3, 7, 8, 12, 15, 15, 18, 21, 25 and identify any outliers.",
+  "tags": []
+ },
+ {
+  "id": "h036",
+  "q": "Plot $A(1,2)$, $B(5,2)$, and $C(5,6)$ on a coordinate plane and find the area of $\\triangle ABC$.",
+  "tags": []
+ },
+ {
+  "id": "h037",
+  "q": "There are exactly two values of $k$ for which $x^2 + kx + 9 = 0$ has a double root. Find them.",
+  "tags": []
+ },
+ {
+  "id": "h038",
+  "q": "Describe the end behavior of $f(x) = -3x^5 + 2x^2 - 1$.",
+  "tags": []
+ },
+ {
+  "id": "h039",
+  "q": "Find the inverse of $f(x) = \\frac{2x - 1}{3}$.",
+  "tags": []
+ },
+ {
+  "id": "h040",
+  "q": "Convert $210^\\circ$ to radians.",
+  "tags": []
+ },
+ {
+  "id": "h041",
+  "q": "Factor completely: $2x^3 - 8x$.",
+  "tags": []
+ },
+ {
+  "id": "h042",
+  "q": "Solve the system by graphing: $y = x + 1$ and $y = -x + 5$.",
+  "tags": []
+ },
+ {
+  "id": "h043",
+  "q": "Use a graphing calculator to find the zeros of $f(x) = x^3 - 4x + 1$ to the nearest hundredth.",
+  "tags": []
+ },
+ {
+  "id": "h044",
+  "q": "Kayla claims $\\triangle ABC \\cong \\triangle DEF$ by SAS. Identify the error in her reasoning.",
+  "tags": []
+ },
+ {
+  "id": "h045",
+  "q": "In the figure, $\\overline{AB} \\parallel \\overline{CD}$ and both are cut by transversal $\\overline{EF}$. Name a pair of corresponding angles and explain how you know.",
+  "tags": []
+ },
+ {
+  "id": "h046",
+  "q": "Do not solve. Determine whether the system $2x - 3y = 6$ and $4x - 6y = 12$ has one solution, no solution, or infinitely many solutions.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Do not solve"
+   }
+  ]
+ },
+ {
+  "id": "h047",
+  "q": "Without actually dividing, decide whether $x - 2$ is a factor of $x^3 - 3x^2 + 4$.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without actually dividing"
+   }
+  ]
+ },
+ {
+  "id": "h048",
+  "q": "Determine by inspection the number of real solutions of $x^2 + 9 = 0$.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "by inspection"
+   }
+  ]
+ },
+ {
+  "id": "h049",
+  "q": "Without graphing, state whether the lines $y = \\frac{2}{3}x + 1$ and $3x + 2y = 8$ are parallel, perpendicular, or neither.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without graphing"
+   }
+  ]
+ },
+ {
+  "id": "h050",
+  "q": "Use the discriminant to describe the roots of $3x^2 - 4x + 5 = 0$ without finding the roots.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the discriminant"
+   },
+   {
+    "type": "no_solving",
+    "phrase": "without finding the roots"
+   }
+  ]
+ },
+ {
+  "id": "h051",
+  "q": "Without computing its value, decide whether $\\sin 200^\\circ$ is positive or negative.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without computing its value"
+   }
+  ]
+ },
+ {
+  "id": "h052",
+  "q": "Just by looking at the equation, determine how many solutions $|x + 4| = -2$ has.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Just by looking at the equation"
+   }
+  ]
+ },
+ {
+  "id": "h053",
+  "q": "Mentally determine, without doing any algebra, whether the point $(2, 5)$ lies on the line $y = 3x - 1$.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "without doing any algebra"
+   }
+  ]
+ },
+ {
+  "id": "h054",
+  "q": "Without multiplying out, state the degree and leading coefficient of $(2x^3 - 1)(x^2 + 4)^2$.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without multiplying out"
+   }
+  ]
+ },
+ {
+  "id": "h055",
+  "q": "Without solving the equation, find the sum and the product of the roots of $2x^2 - 7x + 3 = 0$.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without solving the equation"
+   }
+  ]
+ },
+ {
+  "id": "h056",
+  "q": "Rather than solving, use the structure of $(x - 4)^2 = -9$ to decide whether it has any real solutions.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Rather than solving"
+   }
+  ]
+ },
+ {
+  "id": "h057",
+  "q": "Without performing the division, give the remainder when $x^4 - 2x^2 + 5$ is divided by $x + 1$.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without performing the division"
+   }
+  ]
+ },
+ {
+  "id": "h058",
+  "q": "Without expanding, explain why the constant term of $(x + 1)^{10}$ is 1.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without expanding"
+   }
+  ]
+ },
+ {
+  "id": "h059",
+  "q": "Apply the quadratic formula to solve $2x^2 + 3x - 4 = 0$. Give exact answers.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Apply the quadratic formula"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "Give exact answers"
+   }
+  ]
+ },
+ {
+  "id": "h060",
+  "q": "Divide $x^3 - 5x^2 + 2x + 8$ by $x - 4$ via synthetic division.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "via synthetic division"
+   }
+  ]
+ },
+ {
+  "id": "h061",
+  "q": "In $\\triangle ABC$, $A = 40^\\circ$, $B = 65^\\circ$, and $a = 12$. Employ the Law of Sines to find $b$ to the nearest tenth.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Employ the Law of Sines"
+   }
+  ]
+ },
+ {
+  "id": "h062",
+  "q": "With the help of the Pythagorean theorem, find the length of the diagonal of a rectangle that measures 9 in by 12 in.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "With the help of the Pythagorean theorem"
+   }
+  ]
+ },
+ {
+  "id": "h063",
+  "q": "Solve the system by elimination: $5x + 2y = 1$, $3x - 2y = 15$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by elimination"
+   }
+  ]
+ },
+ {
+  "id": "h064",
+  "q": "Use substitution to solve the system $y = 2x - 5$ and $3x + y = 10$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use substitution"
+   }
+  ]
+ },
+ {
+  "id": "h065",
+  "q": "Solve $x^2 + 6x - 7 = 0$ by completing the square.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by completing the square"
+   }
+  ]
+ },
+ {
+  "id": "h066",
+  "q": "Using the Law of Cosines, find the measure of the largest angle of a triangle with sides 7, 9, and 12. Round to the nearest degree.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Using the Law of Cosines"
+   }
+  ]
+ },
+ {
+  "id": "h067",
+  "q": "Use slopes to determine whether $A(1,1)$, $B(4,5)$, and $C(8,2)$ are the vertices of a right triangle.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use slopes"
+   }
+  ]
+ },
+ {
+  "id": "h068",
+  "q": "Solve $\\sqrt{x + 7} = x - 5$ by squaring both sides. Check for extraneous solutions.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by squaring both sides"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "Check for extraneous solutions"
+   }
+  ]
+ },
+ {
+  "id": "h069",
+  "q": "Factor by grouping: $x^3 + 3x^2 - 4x - 12$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by grouping"
+   }
+  ]
+ },
+ {
+  "id": "h070",
+  "q": "Solve $\\log_2(x+3) + \\log_2(x-3) = 4$ algebraically.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "algebraically"
+   }
+  ]
+ },
+ {
+  "id": "h071",
+  "q": "Find the sum of the first 12 terms of $3 + 6 + 12 + \\cdots$ by means of the formula for a finite geometric series.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by means of the formula for a finite geometric series"
+   }
+  ]
+ },
+ {
+  "id": "h072",
+  "q": "Solve $\\frac{3}{x} + \\frac{1}{2} = \\frac{5}{x}$ by first multiplying both sides by the LCD.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by first multiplying both sides by the LCD"
+   }
+  ]
+ },
+ {
+  "id": "h073",
+  "q": "In $\\triangle ABC$, $\\overline{AD}$ bisects $\\angle A$, $AB = 10$, $AC = 15$, and $BC = 20$. Use the Angle Bisector Theorem to find $BD$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the Angle Bisector Theorem"
+   }
+  ]
+ },
+ {
+  "id": "h074",
+  "q": "A basketball player makes 40% of her three-point attempts. Use the binomial probability formula to find the probability that she makes exactly 3 of her next 8 attempts.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the binomial probability formula"
+   }
+  ]
+ },
+ {
+  "id": "h075",
+  "q": "Find the vertex of $y = 2x^2 - 8x + 3$ using $x = -\\frac{b}{2a}$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "using $x = -\\frac{b}{2a}$"
+   }
+  ]
+ },
+ {
+  "id": "h076",
+  "q": "Use the unit circle to find $\\tan\\frac{5\\pi}{4}$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the unit circle"
+   }
+  ]
+ },
+ {
+  "id": "h077",
+  "q": "(a) Factor $x^2 - 9x + 20$. (b) Solve $x^2 - 9x + 20 = 0$ using the zero product property.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "using the zero product property"
+   }
+  ]
+ },
+ {
+  "id": "h078",
+  "q": "A car's value is modeled by $V(t) = 24000(0.85)^t$. (a) Find the value after 3 years. (b) Using logarithms, find when the value first falls below \\$10,000.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Using logarithms"
+   }
+  ]
+ },
+ {
+  "id": "h079",
+  "q": "Find the measure of $\\angle 2$ if $m\\angle 1 = 118^\\circ$ and $\\angle 1$ and $\\angle 2$ form a linear pair. Use the Linear Pair Postulate.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the Linear Pair Postulate"
+   }
+  ]
+ },
+ {
+  "id": "h080",
+  "q": "Find the length of the hypotenuse of a right triangle with legs 4 and 6. Leave your answer in radical form.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Leave your answer in radical form"
+   }
+  ]
+ },
+ {
+  "id": "h081",
+  "q": "A circle has a diameter of 10 cm. Find its circumference, leaving your answer in terms of $\\pi$.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "leaving your answer in terms of $\\pi$"
+   }
+  ]
+ },
+ {
+  "id": "h082",
+  "q": "Two cards are drawn without replacement from a standard deck. Find the probability that the first is a heart and the second is a spade; leave your answer as a fraction.",
+  "tags": []
+ },
+ {
+  "id": "h083",
+  "q": "Evaluate $\\tan\\frac{\\pi}{3}$ exactly.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "exactly"
+   }
+  ]
+ },
+ {
+  "id": "h084",
+  "q": "Find the exact value of $\\sec\\frac{7\\pi}{6}$.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Find the exact value"
+   }
+  ]
+ },
+ {
+  "id": "h085",
+  "q": "Solve $x\\sqrt{2} = 3$ for $x$ and rationalize the denominator.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "rationalize the denominator"
+   }
+  ]
+ },
+ {
+  "id": "h086",
+  "q": "Add $\\frac{3}{x+2} + \\frac{5}{x-1}$ and simplify completely.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "simplify completely"
+   }
+  ]
+ },
+ {
+  "id": "h087",
+  "q": "Solve $x^2 - 4x - 1 = 0$. Express your solutions in simplest radical form.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "in simplest radical form"
+   }
+  ]
+ },
+ {
+  "id": "h088",
+  "q": "Find the area of a sector with radius 6 and central angle $\\frac{\\pi}{4}$. Keep $\\pi$ in your answer.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Keep $\\pi$ in your answer"
+   }
+  ]
+ },
+ {
+  "id": "h089",
+  "q": "Divide $\\frac{2x^2 - 8}{x^2 + x - 6}$ by $\\frac{x+2}{x+3}$. Write the result in lowest terms.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "in lowest terms"
+   }
+  ]
+ },
+ {
+  "id": "h090",
+  "q": "What is the length of the diagonal of a square with side length 8? Do not round.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Do not round"
+   }
+  ]
+ },
+ {
+  "id": "h091",
+  "q": "Solve $e^{2x} = 7$. Give the exact solution, then approximate it to three decimal places.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Give the exact solution"
+   }
+  ]
+ },
+ {
+  "id": "h092",
+  "q": "Find $\\cos\\theta$ if $\\sin\\theta = \\frac{2}{5}$ and $\\theta$ is in Quadrant II. Your answer should be exact.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Your answer should be exact"
+   }
+  ]
+ },
+ {
+  "id": "h093",
+  "q": "The area of a square is 48 cm$^2$. Find its side length as a simplified radical.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "as a simplified radical"
+   }
+  ]
+ },
+ {
+  "id": "h094",
+  "q": "(a) Find the exact value of $\\sin\\frac{\\pi}{6}$. (b) Use your result from (a) to find $\\cos\\frac{\\pi}{3}$.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Find the exact value"
+   }
+  ]
+ },
+ {
+  "id": "h095",
+  "q": "(a) State the amplitude and period of $y = 3\\sin(2x)$. (b) Sketch one period of the graph. (c) Find the exact $x$-coordinates of the maximum points on $[0, 2\\pi]$.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Find the exact $x$-coordinates"
+   }
+  ]
+ },
+ {
+  "id": "h096",
+  "q": "Given: $\\overline{AB} \\cong \\overline{CD}$ and $\\overline{AB} \\parallel \\overline{CD}$. Prove: $\\triangle ABD \\cong \\triangle CDB$.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Prove"
+   }
+  ]
+ },
+ {
+  "id": "h097",
+  "q": "Demonstrate that $\\frac{\\sin x}{1 - \\cos x} = \\frac{1 + \\cos x}{\\sin x}$ for all $x$ in its domain.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Demonstrate that"
+   }
+  ]
+ },
+ {
+  "id": "h098",
+  "q": "Establish the identity $\\tan x + \\cot x = \\sec x \\csc x$.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Establish the identity"
+   }
+  ]
+ },
+ {
+  "id": "h099",
+  "q": "Confirm that $x = -2$ is a zero of $p(x) = x^3 + 8$.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Confirm that"
+   }
+  ]
+ },
+ {
+  "id": "h100",
+  "q": "Is the triangle with vertices $P(0,0)$, $Q(3,4)$, and $R(7,1)$ a right triangle? Justify your answer.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Justify your answer"
+   }
+  ]
+ },
+ {
+  "id": "h101",
+  "q": "Write a two-column proof: If $2(x - 3) = 10$, then $x = 8$.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Write a two-column proof"
+   }
+  ]
+ },
+ {
+  "id": "h102",
+  "q": "Prove or disprove: the sum of two irrational numbers is always irrational.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Prove or disprove"
+   }
+  ]
+ },
+ {
+  "id": "h103",
+  "q": "Plan A costs \\$30 per month plus \\$0.10 per text; Plan B costs \\$45 per month with unlimited texts. Which plan is cheaper for someone who sends 120 texts a month? Support your answer with calculations.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Support your answer"
+   }
+  ]
+ },
+ {
+  "id": "h104",
+  "q": "(a) Find the length of $\\overline{AC}$ given $A(1, 2)$, $B(4, 6)$, $C(7, 2)$. (b) Prove that $\\triangle ABC$ is isosceles.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Prove that"
+   }
+  ]
+ },
+ {
+  "id": "h105",
+  "q": "(a) Find the mean and median of 4, 8, 6, 5, 12. (b) Is the mean a good measure of center for this data? Justify.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Justify"
+   }
+  ]
+ },
+ {
+  "id": "h106",
+  "q": "Use coordinate geometry to show that the quadrilateral with vertices $(0,0)$, $(4,1)$, $(5,5)$, and $(1,4)$ is a rhombus.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use coordinate geometry"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "show that"
+   }
+  ]
+ },
+ {
+  "id": "h107",
+  "q": "Verify that $f(x) = 3x - 2$ and $g(x) = \\frac{x+2}{3}$ are inverses by computing $f(g(x))$ and $g(f(x))$.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Verify that"
+   },
+   {
+    "type": "required_method",
+    "phrase": "by computing $f(g(x))$ and $g(f(x))$"
+   }
+  ]
+ },
+ {
+  "id": "h108",
+  "q": "Prove by mathematical induction that $1 + 3 + 5 + \\cdots + (2n - 1) = n^2$ for all positive integers $n$.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Prove"
+   },
+   {
+    "type": "required_method",
+    "phrase": "by mathematical induction"
+   }
+  ]
+ },
+ {
+  "id": "h109",
+  "q": "Evaluate $\\cos 330^\\circ$ using a reference angle. Give the exact value.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "using a reference angle"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "Give the exact value"
+   }
+  ]
+ },
+ {
+  "id": "h110",
+  "q": "Find $\\sin 75^\\circ$ by applying a sum identity. Give an exact answer.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by applying a sum identity"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "Give an exact answer"
+   }
+  ]
+ },
+ {
+  "id": "h111",
+  "q": "Solve by completing the square, and leave your answer in simplest radical form: $x^2 + 4x - 3 = 0$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by completing the square"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "in simplest radical form"
+   }
+  ]
+ },
+ {
+  "id": "h112",
+  "q": "Using the Law of Cosines, show that a triangle with sides 5, 12, and 13 contains a right angle.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Using the Law of Cosines"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "show that"
+   }
+  ]
+ },
+ {
+  "id": "h113",
+  "q": "Use the half-angle formula to find the exact value of $\\cos 15^\\circ$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the half-angle formula"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "find the exact value"
+   }
+  ]
+ },
+ {
+  "id": "h114",
+  "q": "Use synthetic substitution to verify that $x = 3$ is a root of $x^3 - 4x^2 + x + 6 = 0$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use synthetic substitution"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "verify that"
+   }
+  ]
+ },
+ {
+  "id": "h115",
+  "q": "$E$ is the midpoint of $\\overline{AD}$ and of $\\overline{BC}$. Using SAS, prove that $\\triangle ABE \\cong \\triangle DCE$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Using SAS"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "prove that"
+   }
+  ]
+ },
+ {
+  "id": "h116",
+  "q": "Without graphing, show that the lines $2x - 5y = 3$ and $5x + 2y = 9$ are perpendicular.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without graphing"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "show that"
+   }
+  ]
+ },
+ {
+  "id": "h117",
+  "q": "If $\\sin\\theta = -\\frac{3}{7}$ and $\\theta$ is in Quadrant III, use the Pythagorean identity to find $\\tan\\theta$ exactly.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "use the Pythagorean identity"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "exactly"
+   }
+  ]
+ },
+ {
+  "id": "h118",
+  "q": "Determine by inspection whether $x = 1$ is a solution of $x^{17} - 3x^4 + 2 = 0$, and justify your answer.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "by inspection"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "justify your answer"
+   }
+  ]
+ },
+ {
+  "id": "h119",
+  "q": "Solve $x^2 - 2x + 5 = 0$ using the quadratic formula. Express your answers in simplest form.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "using the quadratic formula"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "in simplest form"
+   }
+  ]
+ },
+ {
+  "id": "h120",
+  "q": "(a) Graph $f(x) = x^2 - 2x - 3$. (b) Without graphing, determine the zeros of $g(x) = f(x - 1)$ and justify your reasoning.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without graphing"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "justify your reasoning"
+   }
+  ]
+ }
+]

@@ -1,0 +1,1310 @@
+[
+ {
+  "id": "k001",
+  "q": "Use the table below to find the mean number of hours students spent on homework last week.\n\n| Hours | 1 | 2 | 3 | 4 |\n|---|---|---|---|---|\n| Students | 3 | 7 | 6 | 4 |",
+  "tags": []
+ },
+ {
+  "id": "k002",
+  "q": "A jacket originally priced at $80 is marked down by 15%. What is the sale price?",
+  "tags": []
+ },
+ {
+  "id": "k003",
+  "q": "Simplify each expression.\na) $(3x^2y)^3$\nb) $\\frac{12a^5b^2}{4a^2b^7}$\nc) $(-2m^{-1}n^4)^2$",
+  "tags": []
+ },
+ {
+  "id": "k004",
+  "q": "Two cards are drawn without replacement from a standard 52-card deck. What is the probability that both are hearts?",
+  "tags": []
+ },
+ {
+  "id": "k005",
+  "q": "(a) Solve $2x + 7 = 19$.\n(b) Solve for $y$ in $3y - x = 12$ using your answer to part (a).",
+  "tags": []
+ },
+ {
+  "id": "k006",
+  "q": "The method of least squares is described above. Using the data in Table 2, find the equation of the regression line and round the coefficients to two decimals.",
+  "tags": []
+ },
+ {
+  "id": "k007",
+  "q": "Which property justifies step 3?\nStep 1: $4(x+2)=20$\nStep 2: $4x+8=20$\nStep 3: $4x=12$\nStep 4: $x=3$",
+  "tags": []
+ },
+ {
+  "id": "k008",
+  "q": "Maya noticed that $n^2+n+41$ is prime for $n = 0, 1, 2, \\ldots, 10$. She conjectures it is prime for every whole number $n$. Is the conjecture proven? Explain.",
+  "tags": []
+ },
+ {
+  "id": "k009",
+  "q": "Exactly half of the 48 students in Mr. Ortiz's class ride the bus. Of the bus riders, $\\frac{1}{3}$ also stay for after-school clubs. How many bus riders stay for clubs?",
+  "tags": []
+ },
+ {
+  "id": "k010",
+  "q": "Find the area of a circle with radius 7.3 cm. Round to two decimals.",
+  "tags": []
+ },
+ {
+  "id": "k011",
+  "q": "Use a calculator to evaluate $\\log_3 50$ to the nearest hundredth.",
+  "tags": []
+ },
+ {
+  "id": "k012",
+  "q": "Graph the line $y = -\\tfrac{2}{3}x + 4$ on the coordinate plane. Label both intercepts.",
+  "tags": []
+ },
+ {
+  "id": "k013",
+  "q": "Solve $|2x - 5| \\le 9$. Explain your thinking.",
+  "tags": []
+ },
+ {
+  "id": "k014",
+  "q": "Show your work. A number multiplied by 6 and then decreased by 11 equals 37. Find the number.",
+  "tags": []
+ },
+ {
+  "id": "k015",
+  "q": "Simplify completely: $\\dfrac{x^2 - 9}{x^2 + 6x + 9}$",
+  "tags": []
+ },
+ {
+  "id": "k016",
+  "q": "Rewrite using only positive exponents: $\\dfrac{a^{-3}b^4}{c^{-2}}$",
+  "tags": []
+ },
+ {
+  "id": "k017",
+  "q": "Through a point not on a line, exactly one line can be drawn parallel to the given line. If line $m$ passes through $P(2, 5)$ and is parallel to $y = 3x - 4$, what is the equation of line $m$?",
+  "tags": []
+ },
+ {
+  "id": "k018",
+  "q": "Write the solution set using interval notation: $-3 < 2x + 1 \\le 7$.",
+  "tags": []
+ },
+ {
+  "id": "k019",
+  "q": "Solve the system by any method you like.\n$2x + y = 7$\n$x - y = 2$",
+  "tags": []
+ },
+ {
+  "id": "k020",
+  "q": "Which congruence method, if any, proves $\\triangle ABC \\cong \\triangle DEF$: SSS, SAS, ASA, AAS, or none? $AB = DE = 5$, $\\angle B \\cong \\angle E$, $BC = EF = 9$.",
+  "tags": []
+ },
+ {
+  "id": "k021",
+  "q": "Lines $\\ell$ and $m$ are cut by a transversal $t$. If $\\angle 1 = (3x + 10)^\\circ$ and $\\angle 2 = (5x - 30)^\\circ$ are alternate interior angles, find $x$.",
+  "tags": []
+ },
+ {
+  "id": "k022",
+  "q": "Classify the triangle by its sides and by its angles: side lengths 5, 5, and 8.",
+  "tags": []
+ },
+ {
+  "id": "k023",
+  "q": "You do not need to prove it, but state whether $f(x)=x^3 - x$ is even, odd, or neither.",
+  "tags": []
+ },
+ {
+  "id": "k024",
+  "q": "Find the 20th term of the arithmetic sequence 7, 11, 15, 19, ...",
+  "tags": []
+ },
+ {
+  "id": "k025",
+  "q": "Using the information given in the diagram, find $m\\angle DBC$ if $m\\angle ABC = 112^\\circ$ and $m\\angle ABD = 47^\\circ$.",
+  "tags": []
+ },
+ {
+  "id": "k026",
+  "q": "Solve for x. Show all work step by step: $5(x - 3) = 2x + 9$",
+  "tags": []
+ },
+ {
+  "id": "k027",
+  "q": "Answer using complete sentences. A scatterplot of study time versus test score has a correlation coefficient of $r = -0.82$. Describe the strength and direction of the relationship.",
+  "tags": []
+ },
+ {
+  "id": "k028",
+  "q": "A bag contains 5 red, 3 blue, and 2 green marbles. One marble is drawn, replaced, and then a second marble is drawn. What is P(red, then green)?",
+  "tags": []
+ },
+ {
+  "id": "k029",
+  "q": "Determine the domain and range of $f(x) = \\sqrt{x - 4} + 1$.",
+  "tags": []
+ },
+ {
+  "id": "k030",
+  "q": "In how many ways can a president, vice president, and treasurer be chosen from a club of 14 members?",
+  "tags": []
+ },
+ {
+  "id": "k031",
+  "q": "Convert $135^\\circ$ to radians. You may use a calculator.",
+  "tags": []
+ },
+ {
+  "id": "k032",
+  "q": "Find the magnitude and direction angle of the vector $\\langle -3, 4 \\rangle$. Round the angle to the nearest tenth of a degree.",
+  "tags": []
+ },
+ {
+  "id": "k033",
+  "q": "Given $A = \\begin{bmatrix}2 & 1\\\\ 0 & 3\\end{bmatrix}$ and $B = \\begin{bmatrix}1 & -1\\\\ 4 & 2\\end{bmatrix}$, find $AB$ and $BA$. Is matrix multiplication commutative for these matrices?",
+  "tags": []
+ },
+ {
+  "id": "k034",
+  "q": "Sketch the graph of $y = 2^x - 3$ and state its horizontal asymptote.",
+  "tags": []
+ },
+ {
+  "id": "k035",
+  "q": "The population of Lakeview grows by 3.5% per year. If the population is 12,400 now, what will it be in 8 years? Round to the nearest whole person.",
+  "tags": []
+ },
+ {
+  "id": "k036",
+  "q": "Explain why $\\sqrt{50}$ is between 7 and 8.",
+  "tags": []
+ },
+ {
+  "id": "k037",
+  "q": "A rectangle's length is 4 feet more than twice its width. The perimeter is 56 ft. Write and solve an equation to find the dimensions.",
+  "tags": []
+ },
+ {
+  "id": "k038",
+  "q": "Expand and combine like terms: $(2x-3)(x^2+4x-1)$",
+  "tags": []
+ },
+ {
+  "id": "k039",
+  "q": "Find the distance between $A(1, 2)$ and $B(7, 10)$. Round to the nearest tenth if necessary.",
+  "tags": []
+ },
+ {
+  "id": "k040",
+  "q": "Describe the transformations that map $f(x) = x^2$ onto $g(x) = -(x+3)^2 + 5$.",
+  "tags": []
+ },
+ {
+  "id": "k041",
+  "q": "Using the data from Exercise 12, construct a frequency table with a class width of 5.",
+  "tags": []
+ },
+ {
+  "id": "k042",
+  "q": "Determine whether the relation $\\{(1,2),(3,4),(1,5)\\}$ is a function. Explain your reasoning.",
+  "tags": []
+ },
+ {
+  "id": "k043",
+  "q": "In a survey of 200 people, 64% said they prefer tea to coffee. How many people prefer tea?",
+  "tags": []
+ },
+ {
+  "id": "k044",
+  "q": "Solve: $\\dfrac{3}{x} + \\dfrac{1}{2} = \\dfrac{5}{x}$. State any restrictions on $x$.",
+  "tags": []
+ },
+ {
+  "id": "k045",
+  "q": "Two fair dice are rolled. Find the probability that the sum is 8. Express your answer as a percent rounded to one decimal place.",
+  "tags": []
+ },
+ {
+  "id": "k046",
+  "q": "Find the volume of a cone with radius 6 in. and height 10 in. Use 3.14 for $\\pi$.",
+  "tags": []
+ },
+ {
+  "id": "k047",
+  "q": "Is the statement \\\"the sum of two odd numbers is always odd\\\" true or false? Explain.",
+  "tags": []
+ },
+ {
+  "id": "k048",
+  "q": "Find the inverse of $f(x) = \\dfrac{2x+1}{x-3}$.",
+  "tags": []
+ },
+ {
+  "id": "k049",
+  "q": "The table below shows the number of goals scored per game by a soccer team.\nGoals: 0, 2, 1, 3, 2, 2, 4, 1, 0, 2\nFind the mode and the range.",
+  "tags": []
+ },
+ {
+  "id": "k050",
+  "q": "Solve $3x + 4 = 25$.\n(Optional) Verify your solution by substitution.",
+  "tags": []
+ },
+ {
+  "id": "k051",
+  "q": "Find the zeros of $f(x) = x^2 - 5x + 6$. You may use the quadratic formula if you wish.",
+  "tags": []
+ },
+ {
+  "id": "k052",
+  "q": "Determine whether $\\triangle JKL \\cong \\triangle MNO$ given $JK = MN$, $KL = NO$, and $JL = MO$. You do not need to justify your answer.",
+  "tags": []
+ },
+ {
+  "id": "k053",
+  "q": "Solve the inequality and graph the solution on a number line: $-4x + 3 > 15$.",
+  "tags": []
+ },
+ {
+  "id": "k054",
+  "q": "Find the sum of the first 12 terms of the geometric series $3 + 6 + 12 + \\cdots$.",
+  "tags": []
+ },
+ {
+  "id": "k055",
+  "q": "Solve $\\sin\\theta = 0.4$ for $0^\\circ \\le \\theta < 360^\\circ$. Round to the nearest tenth of a degree.",
+  "tags": []
+ },
+ {
+  "id": "k056",
+  "q": "In the proof shown, which postulate was used to prove that $\\overline{AB} \\cong \\overline{CD}$ in statement 4?",
+  "tags": []
+ },
+ {
+  "id": "k057",
+  "q": "Without a calculator, evaluate $\\log_2 64$.",
+  "tags": []
+ },
+ {
+  "id": "k058",
+  "q": "The scores on a quiz were 72, 85, 90, 64, 88, 95, and 70.\n(a) Find the mean and standard deviation. Use a calculator.\n(b) Compute the z-score for 95.\n(c) Would a score of 95 be considered unusual? Explain.",
+  "tags": []
+ },
+ {
+  "id": "k059",
+  "q": "Write the vector from $P(2, -1)$ to $Q(7, 3)$ in component form, then find its magnitude.",
+  "tags": []
+ },
+ {
+  "id": "k060",
+  "q": "Can the triangles be proved congruent? If so, write the congruence statement.",
+  "tags": []
+ },
+ {
+  "id": "k061",
+  "q": "Without solving, determine whether the system has one solution, no solution, or infinitely many solutions.\n$3x - 2y = 6$\n$-6x + 4y = 5$",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without solving"
+   }
+  ]
+ },
+ {
+  "id": "k062",
+  "q": "Without graphing, decide whether the lines $y = 2x + 1$ and $4x - 2y = 7$ are parallel, perpendicular, or neither.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without graphing"
+   }
+  ]
+ },
+ {
+  "id": "k063",
+  "q": "By inspection, how many real roots does $x^2 + 9 = 0$ have?",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "By inspection"
+   }
+  ]
+ },
+ {
+  "id": "k064",
+  "q": "Determine the nature of the roots of $2x^2 - 5x + 4 = 0$ without finding the roots.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "without finding the roots"
+   }
+  ]
+ },
+ {
+  "id": "k065",
+  "q": "Just by looking at the equation, tell whether the parabola $y = -0.5(x-2)^2 + 7$ opens up or down, and give its vertex.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Just by looking at the equation"
+   }
+  ]
+ },
+ {
+  "id": "k066",
+  "q": "Without computing the determinant, explain why $\\begin{bmatrix}2 & 4\\\\ 1 & 2\\end{bmatrix}$ has no inverse.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without computing the determinant"
+   }
+  ]
+ },
+ {
+  "id": "k067",
+  "q": "Don't work out the sums. Decide which is larger, $\\frac{7}{8} + \\frac{1}{9}$ or $\\frac{7}{9} + \\frac{1}{8}$, and explain how you know.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Don't work out the sums"
+   }
+  ]
+ },
+ {
+  "id": "k068",
+  "q": "Without doing any long division, determine whether $x - 2$ is a factor of $x^3 - 3x^2 + 4$. Justify your answer.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without doing any long division"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "Justify your answer"
+   }
+  ]
+ },
+ {
+  "id": "k069",
+  "q": "Without solving for $x$, explain why $|x + 4| = -3$ has no solution.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without solving for $x$"
+   }
+  ]
+ },
+ {
+  "id": "k070",
+  "q": "Without calculating either number, which is greater: $2^{30}$ or $3^{20}$? Explain your reasoning.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without calculating either number"
+   }
+  ]
+ },
+ {
+  "id": "k071",
+  "q": "Decide by inspection which of these equations have no solution.\na) $2x + 3 = 2x + 5$\nb) $4(x - 1) = 4x - 4$\nc) $x + 7 = 7 - x$",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "by inspection"
+   }
+  ]
+ },
+ {
+  "id": "k072",
+  "q": "Without expanding, determine the degree and leading coefficient of $(2x^3 - 1)^4(x+5)^2$.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without expanding"
+   }
+  ]
+ },
+ {
+  "id": "k073",
+  "q": "Without plotting any points, describe how the graph of $y = |x - 4| + 2$ compares with the graph of $y = |x|$.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without plotting any points"
+   }
+  ]
+ },
+ {
+  "id": "k074",
+  "q": "No calculations needed: two lines have slopes $\\frac{3}{4}$ and $-\\frac{4}{3}$. What is the relationship between the lines?",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "No calculations needed"
+   }
+  ]
+ },
+ {
+  "id": "k075",
+  "q": "Without solving, show that the equation $x^2 + 4x + 7 = 0$ has no real solutions.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without solving"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "show that"
+   }
+  ]
+ },
+ {
+  "id": "k076",
+  "q": "Using only the discriminant, and without solving the equation, state how many $x$-intercepts the graph of $y = x^2 - 6x + 9$ has.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Using only the discriminant"
+   },
+   {
+    "type": "no_solving",
+    "phrase": "without solving the equation"
+   }
+  ]
+ },
+ {
+  "id": "k077",
+  "q": "Rather than finding each mean, look at the two data sets and decide which has the larger mean: Set A: 10, 12, 14, 16; Set B: 11, 13, 15, 17.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Rather than finding each mean"
+   }
+  ]
+ },
+ {
+  "id": "k078",
+  "q": "Consider $f(x) = 2x^2 - 8x + 3$.\n(a) Without graphing, state whether $f$ has a maximum or a minimum value.\n(b) Find the vertex using $x = -\\frac{b}{2a}$.\n(c) Graph $f$.",
+  "tags": [
+   {
+    "type": "no_solving",
+    "phrase": "Without graphing"
+   },
+   {
+    "type": "required_method",
+    "phrase": "using $x = -\\frac{b}{2a}$"
+   }
+  ]
+ },
+ {
+  "id": "k079",
+  "q": "Solve the system by elimination.\n$4x + 3y = 10$\n$2x - 3y = 8$",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by elimination"
+   }
+  ]
+ },
+ {
+  "id": "k080",
+  "q": "Use the substitution method to solve: $y = 3x - 2$ and $5x + 2y = 18$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the substitution method"
+   }
+  ]
+ },
+ {
+  "id": "k081",
+  "q": "Solve $x^2 + 8x - 5 = 0$ by completing the square. Give exact answers.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by completing the square"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "Give exact answers"
+   }
+  ]
+ },
+ {
+  "id": "k082",
+  "q": "Use the quadratic formula to solve $3x^2 - 4x - 2 = 0$. Leave answers in simplest radical form.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the quadratic formula"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "Leave answers in simplest radical form"
+   }
+  ]
+ },
+ {
+  "id": "k083",
+  "q": "Using slopes, show that the quadrilateral with vertices $A(0,0)$, $B(4,1)$, $C(5,5)$, and $D(1,4)$ is a parallelogram.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Using slopes"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "show that"
+   }
+  ]
+ },
+ {
+  "id": "k084",
+  "q": "Find the exact value of $\\cos 210^\\circ$ using a reference angle.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Find the exact value"
+   },
+   {
+    "type": "required_method",
+    "phrase": "using a reference angle"
+   }
+  ]
+ },
+ {
+  "id": "k085",
+  "q": "Solve $\\sqrt{2x + 7} = x + 2$ algebraically.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "algebraically"
+   }
+  ]
+ },
+ {
+  "id": "k086",
+  "q": "Apply the Pythagorean Theorem to find the hypotenuse of a right triangle with legs 6 and 9. Express your answer in simplest radical form.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Apply the Pythagorean Theorem"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "Express your answer in simplest radical form"
+   }
+  ]
+ },
+ {
+  "id": "k087",
+  "q": "Factor $x^2 - 2x - 35$, then use the zero product property to solve $x^2 - 2x - 35 = 0$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "use the zero product property"
+   }
+  ]
+ },
+ {
+  "id": "k088",
+  "q": "In $\\triangle ABC$, $a = 8$, $b = 11$, and $m\\angle C = 47^\\circ$. Use the Law of Cosines to find $c$. Round to the nearest tenth.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the Law of Cosines"
+   }
+  ]
+ },
+ {
+  "id": "k089",
+  "q": "In $\\triangle ABC$, $m\\angle A = 40^\\circ$, $a = 12$, and $b = 15$. Find $m\\angle B$ with the Law of Sines.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "with the Law of Sines"
+   }
+  ]
+ },
+ {
+  "id": "k090",
+  "q": "Find the inverse of $\\begin{bmatrix}3 & 1\\\\ 5 & 2\\end{bmatrix}$ by row-reducing the augmented matrix $[A \\mid I]$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by row-reducing the augmented matrix"
+   }
+  ]
+ },
+ {
+  "id": "k091",
+  "q": "Use Cramer's Rule to solve the system.\n$2x + 3y = 13$\n$x - y = -1$",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use Cramer's Rule"
+   }
+  ]
+ },
+ {
+  "id": "k092",
+  "q": "Solve $5^{x+1} = 40$ by taking the natural log of both sides. Give the exact solution, then approximate it to three decimal places.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by taking the natural log of both sides"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "Give the exact solution"
+   }
+  ]
+ },
+ {
+  "id": "k093",
+  "q": "A fair die is rolled four times. Use the complement rule to find the probability of rolling at least one six.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the complement rule"
+   }
+  ]
+ },
+ {
+  "id": "k094",
+  "q": "**Given:** $\\overline{AB} \\cong \\overline{DC}$, $\\angle ABC \\cong \\angle DCB$\n**Prove:** $\\triangle ABC \\cong \\triangle DCB$\nProve it using SAS.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Prove"
+   },
+   {
+    "type": "required_method",
+    "phrase": "using SAS"
+   }
+  ]
+ },
+ {
+  "id": "k095",
+  "q": "**Given:** $\\angle 1$ and $\\angle 2$ form a linear pair; $\\angle 1 \\cong \\angle 2$\n**Prove:** $\\ell \\perp m$\nYour argument must use the Linear Pair Postulate.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Prove"
+   },
+   {
+    "type": "required_method",
+    "phrase": "use the Linear Pair Postulate"
+   }
+  ]
+ },
+ {
+  "id": "k096",
+  "q": "Rewrite $y = x^2 - 10x + 21$ in vertex form by completing the square.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by completing the square"
+   }
+  ]
+ },
+ {
+  "id": "k097",
+  "q": "Find the area of a triangle with sides 7, 8, and 9 by Heron's formula. Give the area in simplest radical form.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by Heron's formula"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "in simplest radical form"
+   }
+  ]
+ },
+ {
+  "id": "k098",
+  "q": "Let the Remainder Theorem do the work: find $P(3)$ for $P(x) = x^4 - 2x^3 + x - 5$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Let the Remainder Theorem do the work"
+   }
+  ]
+ },
+ {
+  "id": "k099",
+  "q": "Work it out with a Venn diagram. Of 40 students, 22 take Spanish, 15 take French, and 6 take both. How many take neither language?",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "with a Venn diagram"
+   }
+  ]
+ },
+ {
+  "id": "k100",
+  "q": "Solve $\\sqrt{x+5} - 1 = x$ by squaring both sides, and check for extraneous solutions.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by squaring both sides"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "check for extraneous solutions"
+   }
+  ]
+ },
+ {
+  "id": "k101",
+  "q": "Determine the equation of the regression line by the method of least squares for the points (1, 2), (2, 3), (3, 5), (4, 4), (5, 6).",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by the method of least squares"
+   }
+  ]
+ },
+ {
+  "id": "k102",
+  "q": "Find all real zeros of $f(x) = x^3 - 4x^2 + x + 6$. Start with the Rational Root Theorem to list the possible rational zeros.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Start with the Rational Root Theorem"
+   }
+  ]
+ },
+ {
+  "id": "k103",
+  "q": "Using the unit circle, evaluate $\\tan\\frac{5\\pi}{6}$ exactly.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Using the unit circle"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "evaluate $\\tan\\frac{5\\pi}{6}$ exactly"
+   }
+  ]
+ },
+ {
+  "id": "k104",
+  "q": "Rewrite $0.\\overline{36}$ as a fraction. Let $x = 0.\\overline{36}$ and subtract $x$ from $100x$ to eliminate the repeating part.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "subtract $x$ from $100x$"
+   }
+  ]
+ },
+ {
+  "id": "k105",
+  "q": "Find the number of 5-card hands that contain exactly 3 aces. Your answer should rely on the Fundamental Counting Principle together with combinations.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "rely on the Fundamental Counting Principle"
+   }
+  ]
+ },
+ {
+  "id": "k106",
+  "q": "A circle has circumference $18\\pi$ cm. Find its area. Express your answer in terms of $\\pi$.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Express your answer in terms of $\\pi$"
+   }
+  ]
+ },
+ {
+  "id": "k107",
+  "q": "Find the exact length of the diagonal of a square with side length 6 m.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Find the exact length"
+   }
+  ]
+ },
+ {
+  "id": "k108",
+  "q": "Add. Write your answer in simplest form: $\\frac{5}{12} + \\frac{3}{8}$",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Write your answer in simplest form"
+   }
+  ]
+ },
+ {
+  "id": "k109",
+  "q": "Divide $4$ by $2-\\sqrt{3}$ and rationalize the denominator.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "rationalize the denominator"
+   }
+  ]
+ },
+ {
+  "id": "k110",
+  "q": "Subtract and simplify completely: $\\dfrac{3}{x-2} - \\dfrac{5}{x+1}$",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "simplify completely"
+   }
+  ]
+ },
+ {
+  "id": "k111",
+  "q": "Solve $x^2 = 18$. No decimals: leave your solutions as radicals in simplest form.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "leave your solutions as radicals in simplest form"
+   }
+  ]
+ },
+ {
+  "id": "k112",
+  "q": "What is $\\sin 60^\\circ \\cdot \\cos 30^\\circ$? Give an exact answer, not a decimal approximation.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Give an exact answer"
+   }
+  ]
+ },
+ {
+  "id": "k113",
+  "q": "Solve $e^{2x} = 7$. Leave your answer in terms of natural logarithms.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Leave your answer in terms of natural logarithms"
+   }
+  ]
+ },
+ {
+  "id": "k114",
+  "q": "A recipe uses $2\\frac{3}{4}$ cups of flour per batch. How much flour is needed for $3\\frac{1}{2}$ batches? Write the answer as a mixed number in lowest terms.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "in lowest terms"
+   }
+  ]
+ },
+ {
+  "id": "k115",
+  "q": "Compute $\\log_8 4$ exactly.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "exactly"
+   }
+  ]
+ },
+ {
+  "id": "k116",
+  "q": "Find all solutions of $2\\cos x + 1 = 0$ on $[0, 2\\pi)$. Answers should be exact and in radians.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Answers should be exact"
+   }
+  ]
+ },
+ {
+  "id": "k117",
+  "q": "A 20-ft ladder leans against a wall with its base 8 ft from the wall. How high up the wall does it reach? Give the exact value and a decimal approximation to the nearest tenth.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Give the exact value"
+   }
+  ]
+ },
+ {
+  "id": "k118",
+  "q": "A jar has 6 cherry, 4 lemon, and 5 grape candies. One is chosen at random. What is the probability it is not lemon? Express your answer as a fraction in simplest form.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "as a fraction in simplest form"
+   }
+  ]
+ },
+ {
+  "id": "k119",
+  "q": "Find the magnitude of the vector $\\langle 2, -6 \\rangle$. Keep it exact; do not round.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Keep it exact"
+   }
+  ]
+ },
+ {
+  "id": "k120",
+  "q": "The legs of a 30-60-90 triangle: the shorter leg is 5. Find the longer leg and the hypotenuse. Leave radicals in your answer.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Leave radicals in your answer"
+   }
+  ]
+ },
+ {
+  "id": "k121",
+  "q": "Find $\\cot\\frac{\\pi}{3}$ with a rationalized denominator.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "with a rationalized denominator"
+   }
+  ]
+ },
+ {
+  "id": "k122",
+  "q": "A cylinder has radius 3 in. and height 7 in. Find its volume as an exact multiple of $\\pi$.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "as an exact multiple of $\\pi$"
+   }
+  ]
+ },
+ {
+  "id": "k123",
+  "q": "A box contains 4 red and 6 blue balls. Two balls are drawn without replacement.\n(a) Find P(both red).\n(b) Find P(one of each color). Express both answers as fractions in simplest form.\n(c) Are the events \"first ball red\" and \"second ball red\" independent? Justify.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "as fractions in simplest form"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "Justify"
+   }
+  ]
+ },
+ {
+  "id": "k124",
+  "q": "(a) Solve $x^2 - 6x + 2 = 0$ by completing the square.\n(b) Give your answers in exact form.\n(c) Approximate each answer to the nearest hundredth.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "by completing the square"
+   },
+   {
+    "type": "exact_form",
+    "phrase": "Give your answers in exact form"
+   }
+  ]
+ },
+ {
+  "id": "k125",
+  "q": "The hypotenuse of an isosceles right triangle is 10. How long is each leg? Your answer should not contain a decimal; write it in radical form with no radical in the denominator.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "write it in radical form with no radical in the denominator"
+   }
+  ]
+ },
+ {
+  "id": "k126",
+  "q": "**Given:** $\\overline{AB} \\parallel \\overline{CD}$, $\\overline{AB} \\cong \\overline{CD}$\n**Prove:** $ABCD$ is a parallelogram.\nWrite a two-column proof.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Write a two-column proof"
+   }
+  ]
+ },
+ {
+  "id": "k127",
+  "q": "Show that $(x+3)^2 - (x-3)^2 = 12x$ for all real numbers $x$.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Show that"
+   }
+  ]
+ },
+ {
+  "id": "k128",
+  "q": "Verify the identity: $\\dfrac{\\sin^2\\theta}{1 - \\cos\\theta} = 1 + \\cos\\theta$",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Verify the identity"
+   }
+  ]
+ },
+ {
+  "id": "k129",
+  "q": "Is the function $f(x) = 2x - 7$ one-to-one? Justify your answer.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Justify your answer"
+   }
+  ]
+ },
+ {
+  "id": "k130",
+  "q": "Prove that the sum of any three consecutive integers is divisible by 3.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Prove"
+   }
+  ]
+ },
+ {
+  "id": "k131",
+  "q": "Solve $4(x - 1) = 2x + 10$. Justify each step with a property of equality.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Justify each step"
+   }
+  ]
+ },
+ {
+  "id": "k132",
+  "q": "Kayla claims that $(a+b)^2 = a^2 + b^2$ for all real numbers. Use a counterexample to demonstrate that her claim is false.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use a counterexample"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "demonstrate that her claim is false"
+   }
+  ]
+ },
+ {
+  "id": "k133",
+  "q": "Does the sequence 2, 6, 18, 54, ... have a common ratio? Back up your answer with reasoning.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Back up your answer with reasoning"
+   }
+  ]
+ },
+ {
+  "id": "k134",
+  "q": "Use coordinate geometry to prove that the triangle with vertices $(0,0)$, $(6,0)$, and $(3,5)$ is isosceles.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use coordinate geometry"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "prove"
+   }
+  ]
+ },
+ {
+  "id": "k135",
+  "q": "Confirm that the point $(2, 5)$ lies on the line $3x - y = 1$ by substitution.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Confirm that"
+   }
+  ]
+ },
+ {
+  "id": "k136",
+  "q": "Demonstrate algebraically that $f(g(x)) = x$ for $f(x) = 3x + 1$ and $g(x) = \\dfrac{x - 1}{3}$.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Demonstrate"
+   },
+   {
+    "type": "required_method",
+    "phrase": "algebraically"
+   }
+  ]
+ },
+ {
+  "id": "k137",
+  "q": "Is $0.999\\ldots$ equal to 1? Explain and justify your conclusion.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "justify your conclusion"
+   }
+  ]
+ },
+ {
+  "id": "k138",
+  "q": "$\\triangle PQR$ has sides 6, 8, 10 and $\\triangle STU$ has sides 9, 12, 15. Are the triangles similar? Support your answer.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Support your answer"
+   }
+  ]
+ },
+ {
+  "id": "k139",
+  "q": "**Given:** $M$ is the midpoint of $\\overline{AB}$.\n**Prove:** $AM = \\frac{1}{2}AB$",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Prove"
+   }
+  ]
+ },
+ {
+  "id": "k140",
+  "q": "The data set is 52, 61, 63, 64, 66, 68, 70, 85. Determine whether 85 is an outlier using the 1.5 × IQR rule. Justify your conclusion.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "using the 1.5 × IQR rule"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "Justify your conclusion"
+   }
+  ]
+ },
+ {
+  "id": "k141",
+  "q": "Give a convincing argument that the product of two odd numbers is always odd.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Give a convincing argument"
+   }
+  ]
+ },
+ {
+  "id": "k142",
+  "q": "Prove by mathematical induction that $1 + 3 + 5 + \\cdots + (2n-1) = n^2$ for every positive integer $n$.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Prove"
+   },
+   {
+    "type": "required_method",
+    "phrase": "by mathematical induction"
+   }
+  ]
+ },
+ {
+  "id": "k143",
+  "q": "Show that $\\langle 2, -3 \\rangle$ and $\\langle 6, 4 \\rangle$ are orthogonal by computing their dot product.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Show that"
+   },
+   {
+    "type": "required_method",
+    "phrase": "by computing their dot product"
+   }
+  ]
+ },
+ {
+  "id": "k144",
+  "q": "Prove that $\\sqrt{2}$ is irrational using proof by contradiction.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Prove"
+   },
+   {
+    "type": "required_method",
+    "phrase": "using proof by contradiction"
+   }
+  ]
+ },
+ {
+  "id": "k145",
+  "q": "(a) Find the 10th term of $5, 15, 45, \\ldots$\n(b) Find the sum of the first 10 terms using the geometric series formula.\n(c) Show that the infinite series $5 + 15 + 45 + \\cdots$ diverges.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "using the geometric series formula"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "Show that"
+   }
+  ]
+ },
+ {
+  "id": "k146",
+  "q": "Explain, with reasons for every statement, why $\\angle 3 \\cong \\angle 7$ when two parallel lines are cut by a transversal. Write your argument as a flow proof.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Write your argument as a flow proof"
+   }
+  ]
+ },
+ {
+  "id": "k147",
+  "q": "Use the identity $\\sin^2 x + \\cos^2 x = 1$ to verify that $\\tan^2 x + 1 = \\sec^2 x$.",
+  "tags": [
+   {
+    "type": "required_method",
+    "phrase": "Use the identity $\\sin^2 x + \\cos^2 x = 1$"
+   },
+   {
+    "type": "show_prove",
+    "phrase": "verify that"
+   }
+  ]
+ },
+ {
+  "id": "k148",
+  "q": "The table shows $x$ and $y$ values: (1, 4), (2, 7), (3, 10), (4, 13). Is the relationship linear? Give mathematical reasons for your answer.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Give mathematical reasons for your answer"
+   }
+  ]
+ },
+ {
+  "id": "k149",
+  "q": "Find the exact value of $\\sin 75^\\circ$ by using the sum formula $\\sin(A + B) = \\sin A\\cos B + \\cos A \\sin B$.",
+  "tags": [
+   {
+    "type": "exact_form",
+    "phrase": "Find the exact value"
+   },
+   {
+    "type": "required_method",
+    "phrase": "by using the sum formula"
+   }
+  ]
+ },
+ {
+  "id": "k150",
+  "q": "Write a two-column proof: If $3(x - 2) = 15$, then $x = 7$.",
+  "tags": [
+   {
+    "type": "show_prove",
+    "phrase": "Write a two-column proof"
+   }
+  ]
+ }
+]
