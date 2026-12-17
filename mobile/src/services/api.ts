@@ -57,6 +57,12 @@ export interface StepResponse {
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 const LLM_TIMEOUT_MS = 30_000;
+// A Learn chat reply: the tutor thinks first, and the server's worst
+// case is 2 attempts of 45 s plus a 1 s backoff (api/core/tutor.py
+// TUTOR_WORST_CASE_S = 91 s). Waiting past it means the student sees how
+// the reply ended ("That's a big question…") instead of a timeout while
+// the server is still answering. Mirrors web's TUTOR_TIMEOUT.
+const TUTOR_TIMEOUT_MS = 120_000;
 
 const USER_NAME_KEY = "user_name";
 const USER_ID_KEY = "user_id";
@@ -387,7 +393,7 @@ export const respondToStep = (
   apiPost<StepResponse>(`/session/${id}/respond`, {
     student_response: studentResponse,
     request_advance: requestAdvance,
-  }, LLM_TIMEOUT_MS);
+  }, TUTOR_TIMEOUT_MS);
 
 // Session history
 export interface SessionHistoryItem {

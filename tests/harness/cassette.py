@@ -89,6 +89,9 @@ _IDENTITY_EXCLUDE = {
     # How the caller receives the reply (streamed text callback), not what
     # the reply is — and a fresh closure per call would never hash stably.
     "on_text",
+    # How a plain-text answer is packaged (call_claude_json's
+    # text_reply_key), not what the model is asked or answers.
+    "text_reply_key",
 }
 
 
