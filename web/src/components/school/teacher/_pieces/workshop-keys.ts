@@ -81,11 +81,13 @@ export function isWorkshopShortcut<T>(e: WorkshopKeyEvent<T>): boolean {
   const t = e.target;
   if (t.tagName === "INPUT" || t.tagName === "TEXTAREA") return false;
   const inSteps = e.steps?.contains(t) ?? false;
+  // A control that handles its own keys (the method-tag chips) takes
+  // every key, not only Enter/Space: "a" on a chip never approves.
+  if (t.closest("[data-own-keys]") !== null) return false;
   if (ACTIVATE.includes(e.key)) {
     const outside = t !== e.body && !(e.root?.contains(t) ?? false);
     if (outside || inSteps) return false;
     if (t.closest("[data-click-to-edit]") !== null) return false;
-    if (t.closest("[data-own-keys]") !== null) return false;
     if (t.closest("[data-workshop-header]") !== null) return false;
   }
   if (ARROWS.includes(e.key) && inSteps) return false;

@@ -265,10 +265,13 @@ export function WorkshopModal({
 
   // Update the current queue item in place (used after manual edits and
   // chat actions so the same review session sees the latest content).
+  // By id, not by the queue position at call time: a save that resolves
+  // after the teacher has moved on (a chip save in flight while they
+  // approve and advance) updates its own question, never the one now open.
   const replaceLiveItem = (next: BankItem) => {
-    setLiveItem(next);
+    setLiveItem((cur) => (cur && cur.id !== next.id ? cur : next));
     if (isQueueMode) {
-      setQueueState((prev) => prev.map((q, i) => (i === queueIndex ? next : q)));
+      setQueueState((prev) => prev.map((q) => (q.id === next.id ? next : q)));
     }
     onChanged();
   };
@@ -926,6 +929,7 @@ export function WorkshopModal({
               </div>
               <div className="mt-4 border-t border-border-light pt-3">
                 <MethodTagChips
+                  key={liveItem.id}
                   tags={liveItem.method_requirements ?? []}
                   requiresDrawing={liveItem.requires_drawing}
                   onSaveTags={saveMethodTags}

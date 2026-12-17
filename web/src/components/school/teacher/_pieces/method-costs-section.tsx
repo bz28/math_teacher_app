@@ -81,7 +81,9 @@ export function MethodCostsSection({
         setDrafts((d) => ({ ...d, [f]: null }));
         setSaveState("saved");
       } catch (e: unknown) {
-        wanted.current = { ...confirmed.current };
+        // Only this field goes back: another field's edit still queued
+        // keeps its value, and its own save reports its own result.
+        wanted.current = { ...wanted.current, [f]: confirmed.current[f] };
         setSaveState("error");
         setSaveError(e instanceof Error ? e.message : "Couldn't save");
       }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { MethodTag, MethodTagType } from "@/lib/api";
 import {
   METHOD_TAG_HINT,
@@ -58,7 +58,19 @@ export function MethodTagChips({
   const [error, setError] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Where focus goes once a change has saved. The button that had it
+  // (a chip's ×, a menu item) is gone, and "+ Add" stays disabled until
+  // the re-render, so focus waits for `saving` to clear: "+ Add" if it
+  // is still offered, else the row. Never <body>, where the Workshop's
+  // Enter approves the question.
+  const [refocus, setRefocus] = useState(false);
   const addRef = useRef<HTMLButtonElement>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (saving || !refocus) return;
+    (addRef.current ?? rowRef.current)?.focus();
+    setRefocus(false);
+  }, [saving, refocus]);
 
   const save = async (fn: () => Promise<void>) => {
     setSaving(true);
@@ -77,13 +89,14 @@ export function MethodTagChips({
 
   const saveTags = (next: TagIn[]) => save(() => onSaveTags(tagsForSave(next)));
   const remove = (i: number) => {
-    void saveTags(tags.filter((_, j) => j !== i)).then(() => addRef.current?.focus());
+    setRefocus(true);
+    void saveTags(tags.filter((_, j) => j !== i));
   };
   const add = async (tag: TagIn) => {
     const ok = await saveTags([...tags, tag]);
     if (ok) {
       setMenuOpen(false);
-      addRef.current?.focus();
+      setRefocus(true);
     }
     return ok;
   };
@@ -91,6 +104,7 @@ export function MethodTagChips({
     if (!onSetDrawing) return;
     const ok = await save(() => onSetDrawing(next));
     if (ok) setMenuOpen(false);
+    setRefocus(true);
   };
 
   const offered = addableTypes(tags);
@@ -107,7 +121,7 @@ export function MethodTagChips({
   return (
     // Enter/Space here press these buttons, never a page shortcut
     // (the Workshop's Enter approves; workshop-keys.ts).
-    <div data-own-keys>
+    <div data-own-keys ref={rowRef} tabIndex={-1} className="focus:outline-none">
       <ul
         aria-label={label ? `How ${label} must be answered` : "How it must be answered"}
         className="flex flex-wrap items-center gap-1.5"
@@ -123,6 +137,9 @@ export function MethodTagChips({
               {shownPhrase(t) && (
                 <span className="text-text-secondary"> &ldquo;{shownPhrase(t)}&rdquo;</span>
               )}
+              <span className="sr-only">
+                {t.source === "teacher" ? ", added by you" : ", found in the question text"}
+              </span>
             </span>
             <RemoveButton
               label={`Remove ${methodTagText(t)}`}
@@ -138,7 +155,7 @@ export function MethodTagChips({
               <RemoveButton
                 label="Remove Requires a drawing"
                 disabled={busy}
-                onClick={() => void setDrawing(false).then(() => addRef.current?.focus())}
+                onClick={() => void setDrawing(false)}
               />
             )}
           </li>
@@ -163,9 +180,9 @@ export function MethodTagChips({
                 saving={saving}
                 onAdd={add}
                 onAddDrawing={() => void setDrawing(true)}
-                onClose={() => {
+                onClose={(refocusAdd) => {
                   setMenuOpen(false);
-                  addRef.current?.focus();
+                  if (refocusAdd) addRef.current?.focus();
                 }}
               />
             )}
@@ -225,8 +242,10 @@ function AddMenu({
   saving: boolean;
   onAdd: (tag: TagIn) => Promise<boolean>;
   onAddDrawing: () => void;
-  onClose: () => void;
+  /** `true` hands focus back to "+ Add" (Escape); a click or Tab away keeps it where it went. */
+  onClose: (refocusAdd: boolean) => void;
 }) {
+  const phraseId = useId();
   const [asking, setAsking] = useState(false);
   const [phrase, setPhrase] = useState("");
   const [phraseError, setPhraseError] = useState<string | null>(null);
@@ -243,7 +262,7 @@ function AddMenu({
   useEffect(() => {
     firstRef.current?.focus();
     const onDown = (e: MouseEvent) => {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) closeRef.current();
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) closeRef.current(false);
     };
     document.addEventListener("mousedown", onDown);
     return () => document.removeEventListener("mousedown", onDown);
@@ -265,8 +284,13 @@ function AddMenu({
         if (e.key === "Escape") {
           e.preventDefault();
           e.stopPropagation();
-          onClose();
+          onClose(true);
         }
+      }}
+      // Tabbing out of the menu closes it, as a click outside does.
+      onBlur={(e) => {
+        const next = e.relatedTarget as Node | null;
+        if (next && !boxRef.current?.contains(next)) onClose(false);
       }}
       className="absolute left-0 top-7 z-30 w-72 rounded-[--radius-md] border border-border-light bg-surface p-1.5 shadow-lg"
     >
@@ -278,14 +302,14 @@ function AddMenu({
             submitPhrase();
           }}
         >
-          <label htmlFor="method-phrase" className="text-xs font-semibold text-text-primary">
+          <label htmlFor={phraseId} className="text-xs font-semibold text-text-primary">
             Required method
           </label>
           <p className="mt-0.5 text-[11px] leading-snug text-text-muted">
             The method, in the question&apos;s words.
           </p>
           <input
-            id="method-phrase"
+            id={phraseId}
             autoFocus
             type="text"
             value={phrase}

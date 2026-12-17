@@ -151,6 +151,9 @@ test("text fields keep their keys", () => {
 test("the method-tag chips keep Enter/Space: Enter on a chip's × removes it, never approves", () => {
   assert.equal(run("Enter", chipRemove), false);
   assert.equal(run(" ", chipRemove), false);
+  // Every key, not only Enter/Space: "a" or "x" on a chip never approves or rejects.
+  assert.equal(run("a", chipRemove), false);
+  assert.equal(run("x", chipRemove), false);
 });
 
 test("steps list and click-to-edit fields keep Enter/Space; steps keep arrows", () => {
