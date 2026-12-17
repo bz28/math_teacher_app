@@ -58,7 +58,14 @@ export function MethodCostsSection({
   const queue = useRef<Promise<void>>(Promise.resolve());
   // Fields whose last save failed: another field's success doesn't make
   // the section read "Saved" while one still shows an unsaved number.
-  const failed = useRef(new Set<CostField>());
+  const failed = useRef(new Map<CostField, string>());
+  // The card's state once a save settles: an error while any field's last
+  // save failed (its message), else "Saved".
+  const settle = () => {
+    const firstError = failed.current.values().next().value;
+    setSaveState(firstError === undefined ? "saved" : "error");
+    setSaveError(firstError ?? null);
+  };
 
   const commit = (f: CostField) => {
     const draft = drafts[f];
@@ -71,6 +78,8 @@ export function MethodCostsSection({
     setErrors((e) => ({ ...e, [f]: null }));
     if (n === wanted.current[f]) {
       setDrafts((d) => ({ ...d, [f]: null }));
+      // Typed back to the saved value: nothing of this field is unsaved.
+      if (failed.current.delete(f)) settle();
       return;
     }
     wanted.current = { ...wanted.current, [f]: n };
@@ -83,14 +92,13 @@ export function MethodCostsSection({
         onSaved(res.method_costs);
         setDrafts((d) => ({ ...d, [f]: null }));
         failed.current.delete(f);
-        if (failed.current.size === 0) setSaveState("saved");
+        settle();
       } catch (e: unknown) {
         // Only this field goes back: another field's edit still queued
         // keeps its value, and its own save reports its own result.
         wanted.current = { ...wanted.current, [f]: confirmed.current[f] };
-        failed.current.add(f);
-        setSaveState("error");
-        setSaveError(e instanceof Error ? e.message : "Couldn't save");
+        failed.current.set(f, e instanceof Error ? e.message : "Couldn't save");
+        settle();
       }
     });
   };

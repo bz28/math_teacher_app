@@ -335,13 +335,29 @@ export function WorkshopModal({
   // published homework. They apply to grading from then on; existing
   // grades change only with Regrade. They throw, so the chips under the
   // question show their own error.
+  // These saves don't hold the Workshop busy (the chips show their own
+  // state), so the response may land after an approve: it carries over
+  // only the fields it saved, never a stale status.
+  const patchLiveItem = (id: string, fields: Partial<BankItem>) => {
+    setLiveItem((cur) => (cur && cur.id === id ? { ...cur, ...fields } : cur));
+    if (isQueueMode) setQueueState((prev) => prev.map((q) => (q.id === id ? { ...q, ...fields } : q)));
+    onChanged();
+  };
   const saveRequiresDrawing = async (next: boolean) => {
     if (!liveItem || next === liveItem.requires_drawing) return;
-    replaceLiveItem(await teacher.updateBankItem(liveItem.id, { requires_drawing: next }));
+    const saved = await teacher.updateBankItem(liveItem.id, { requires_drawing: next });
+    patchLiveItem(saved.id, {
+      requires_drawing: saved.requires_drawing,
+      requires_drawing_teacher_set: saved.requires_drawing_teacher_set,
+    });
   };
   const saveMethodTags = async (next: { type: MethodTagType; phrase: string }[]) => {
     if (!liveItem) return;
-    replaceLiveItem(await teacher.updateBankItem(liveItem.id, { method_requirements: next }));
+    const saved = await teacher.updateBankItem(liveItem.id, { method_requirements: next });
+    patchLiveItem(saved.id, {
+      method_requirements: saved.method_requirements,
+      method_requirements_teacher_set: saved.method_requirements_teacher_set,
+    });
   };
 
   const saveQuestion = (next: string) =>

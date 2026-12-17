@@ -93,8 +93,7 @@ export function MethodTagChips({
 
   const saveTags = (next: TagIn[]) => save(() => onSaveTags(tagsForSave(next)));
   const remove = (i: number) => {
-    setRefocus(true);
-    void saveTags(tags.filter((_, j) => j !== i));
+    void saveTags(tags.filter((_, j) => j !== i)).then((ok) => ok && setRefocus(true));
   };
   const add = async (tag: TagIn) => {
     const ok = await saveTags([...tags, tag]);
