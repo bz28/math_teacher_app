@@ -154,6 +154,7 @@ export function AssignmentProblemsStep({
   disabled,
   helperText,
   extraControls,
+  answerControls,
 }: {
   count: number;
   onCountChange: (v: number) => void;
@@ -177,6 +178,10 @@ export function AssignmentProblemsStep({
    *  picker. The HW wizard slots its advanced generation params here;
    *  the practice flow leaves it undefined. */
   extraControls?: React.ReactNode;
+  /** Optional controls rendered right under "How many problems?". The
+   *  HW wizard puts the Answers row (answer form) here, in sight at the
+   *  moment the teacher sizes the set; practice leaves it undefined. */
+  answerControls?: React.ReactNode;
 }) {
   // Local draft so the teacher can transiently clear the input (e.g.
   // delete "5" and type "12") without the controlled value snapping
@@ -260,6 +265,8 @@ export function AssignmentProblemsStep({
           />
         </div>
       </div>
+
+      {answerControls}
 
       <div>
         <label className="block text-sm font-bold text-text-primary">

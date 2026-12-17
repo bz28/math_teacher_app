@@ -1,33 +1,63 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   DEFAULT_GENERATION_PARAMS,
   type GenerationParams,
 } from "@/lib/api";
 import { Select } from "@/components/ui";
 import {
-  PARAM_OPTIONS,
+  CUSTOMIZE_OPTIONS,
   activeSummary,
+  customizedKeys,
+  mergeSavedParams,
 } from "./generation-params-options";
 
-// localStorage key for the Customize-section selections. Per-teacher
+// localStorage key for the generation settings. Per-teacher
 // scoping happens implicitly because each teacher logs in on their
 // own browser session; cross-teacher leakage on a shared device is
 // the same risk every other form has and is out of scope.
 const PARAMS_STORAGE_KEY = "veradic.generationParams";
 
 /**
- * Disclosure-style customize section for the Generate-problems and
- * New-homework modals. Hydrates from localStorage on mount and writes
- * back via the parent's `onChange` so the parent can persist on submit.
+ * The generation settings a form works with, loaded from this browser's
+ * saved choices ONCE, when the form (modal) mounts.
  *
- * Yields `params: null` semantics to the parent: when no customization
- * is active (`customizationCount === 0`), the parent should send
- * `params: null` on the API request so the audit log stays clean.
- *
- * Stateless w.r.t. localStorage writes — the parent decides when to
- * persist (typically just before firing the request).
+ * Loading lives here, in the modal that owns the state, and not in a
+ * control: the New-homework wizard remounts its controls on every step
+ * and tab change (AnimatePresence key={step}), and a control that
+ * re-loaded on mount silently put the saved value back over what the
+ * teacher had just picked (Whole numbers → Back → Continue sent the old
+ * choice).
+ */
+export function useGenerationParams(): [
+  GenerationParams,
+  (next: GenerationParams) => void,
+] {
+  // Lazy initial state, read on the first client render. The forms that
+  // use this mount only after a click (never during server render), so
+  // there is no hydration mismatch to guard against.
+  const [params, setParams] = useState<GenerationParams>(() => {
+    let raw: string | null = null;
+    try {
+      raw = typeof window === "undefined"
+        ? null
+        : window.localStorage.getItem(PARAMS_STORAGE_KEY);
+    } catch {
+      // Storage blocked: stay on defaults.
+    }
+    return mergeSavedParams(raw, DEFAULT_GENERATION_PARAMS);
+  });
+  return [params, setParams];
+}
+
+/**
+ * Disclosure-style customize section (problem type, difficulty,
+ * calculator, format; answer form has its own GenerationAnswersRow).
+ * Stateless: the values come from the parent's `useGenerationParams`,
+ * and the parent persists them on submit via `persistGenerationParams`,
+ * which sends `params: null` when nothing at all is customized so the
+ * audit log stays clean.
  */
 export function GenerationParamsCustomize({
   params,
@@ -40,26 +70,11 @@ export function GenerationParamsCustomize({
 }) {
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const raw = window.localStorage.getItem(PARAMS_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as Partial<GenerationParams>;
-      // Defensive merge: ignore unknown / missing keys by overlaying
-      // onto defaults. Stops stale localStorage from breaking the
-      // form if we ever change the field set.
-      onChange({ ...DEFAULT_GENERATION_PARAMS, ...parsed });
-    } catch {
-      // Corrupted JSON — stick with defaults.
-    }
-    // onChange identity changes per render in some parents; we only
-    // want to hydrate once on mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const customizationCount = Object.entries(params).filter(
-    ([k, v]) => v !== DEFAULT_GENERATION_PARAMS[k as keyof GenerationParams],
+  // Answer form is the Answers row's (GenerationAnswersRow), so it is
+  // neither counted, summarized nor reset here.
+  const customizationCount = customizedKeys(
+    params,
+    DEFAULT_GENERATION_PARAMS,
   ).length;
 
   return (
@@ -87,7 +102,7 @@ export function GenerationParamsCustomize({
               section is FOR — otherwise "Customize" names a verb and a
               teacher has to open it to discover the feature exists. Closed
               with settings applied it says WHICH, which matters more than
-              it looks: these params hydrate from localStorage on mount, so
+              it looks: these params come back from the saved choices, so
               a choice made weeks ago silently shapes today's generation and
               the count badge alone ("2 active") never says what changed.
               Deliberately inside the button — it lengthens the accessible
@@ -101,7 +116,7 @@ export function GenerationParamsCustomize({
             <span className="mt-0.5 block truncate text-[11px] font-normal text-text-muted">
               {customizationCount > 0
                 ? activeSummary(params, DEFAULT_GENERATION_PARAMS)
-                : "AI picks difficulty, answer form and format — set any of them yourself here."}
+                : "AI picks problem type, difficulty and format — set any of them yourself here."}
             </span>
           )}
         </span>
@@ -112,7 +127,7 @@ export function GenerationParamsCustomize({
       {open && (
         <div className="border-t border-border-light p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {PARAM_OPTIONS.map(({ key, label, help, options }) => (
+            {CUSTOMIZE_OPTIONS.map(({ key, label, help, options }) => (
               <div key={key}>
                 <label
                   htmlFor={`gen-param-${key}`}
@@ -145,7 +160,12 @@ export function GenerationParamsCustomize({
           {customizationCount > 0 && (
             <button
               type="button"
-              onClick={() => onChange(DEFAULT_GENERATION_PARAMS)}
+              onClick={() =>
+                onChange({
+                  ...DEFAULT_GENERATION_PARAMS,
+                  answer_form: params.answer_form,
+                })
+              }
               disabled={disabled}
               className="mt-3 text-[11px] text-text-muted hover:text-text-primary disabled:opacity-50"
             >

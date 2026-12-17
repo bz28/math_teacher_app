@@ -4,9 +4,7 @@ import { useEffect, useState } from "react";
 import {
   teacher,
   EntitlementError,
-  DEFAULT_GENERATION_PARAMS,
   type BankJob,
-  type GenerationParams,
   type TeacherDocument,
   type TeacherUnit,
 } from "@/lib/api";
@@ -18,7 +16,9 @@ import { SourceMaterialPicker } from "../_pieces/source-material-picker";
 import {
   GenerationParamsCustomize,
   persistGenerationParams,
+  useGenerationParams,
 } from "../_pieces/generation-params-customize";
+import { GenerationAnswersRow } from "../_pieces/generation-answers-row";
 import { QUANTITY_CHIPS } from "./constants";
 
 /**
@@ -55,11 +55,11 @@ export function GenerateQuestionsModal({
   const [countDraft, setCountDraft] = useState("10");
   const [selectedDocs, setSelectedDocs] = useState<Set<string>>(new Set());
   const [constraint, setConstraint] = useState("");
-  // Customize-section selections. The GenerationParamsCustomize
-  // component hydrates from localStorage on mount; on submit we
-  // funnel through persistGenerationParams to write back + decide
-  // whether to send `null` (clean audit log when nothing customized).
-  const [params, setParams] = useState<GenerationParams>(DEFAULT_GENERATION_PARAMS);
+  // Generation settings (Answers row + Customize), loaded from this
+  // browser's saved choices once per open; on submit we funnel through
+  // persistGenerationParams to write back + decide whether to send
+  // `null` (clean audit log when nothing customized).
+  const [params, setParams] = useGenerationParams();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { showUpgrade, UpgradeModal } = useUpgradePrompt();
@@ -263,6 +263,12 @@ export function GenerateQuestionsModal({
               />
             </div>
           </div>
+
+          <GenerationAnswersRow
+            params={params}
+            onChange={setParams}
+            disabled={submitting}
+          />
 
           <div>
             <label
