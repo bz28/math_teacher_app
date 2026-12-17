@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, func, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -26,6 +26,18 @@ class Course(Base):
     # `{"rules": [{id, text, points, added_at}]}`.
     # Shape and merge with a homework's own rubric: api/core/class_rubric.py.
     rubric: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+
+    # What breaking a question's method tag costs, in percent of the
+    # problem (api/core/method_requirements.py). Ignoring a required
+    # method ("without solving", "by elimination", "prove") CAPS the
+    # problem at this percent; an answer not in the required form
+    # ("exact value") DEDUCTS this percent.
+    method_ignored_cap_percent: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=50, server_default=text("50"),
+    )
+    wrong_form_deduct_percent: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=25, server_default=text("25"),
+    )
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

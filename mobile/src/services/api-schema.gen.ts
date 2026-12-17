@@ -3075,6 +3075,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teacher/courses/{course_id}/rubric/method-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Course Method Costs
+         * @description Set what breaking a question's method tag costs. Like the rules, it
+         *     applies to grading from now on: existing grades keep what they were
+         *     graded under.
+         */
+        put: operations["update_course_method_costs_v1_teacher_courses__course_id__rubric_method_costs_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/teacher/courses/{course_id}/sections": {
         parameters: {
             query?: never;
@@ -5838,6 +5860,19 @@ export interface components {
              * @enum {string}
              */
             persona: "teacher" | "student" | "personal";
+        };
+        /**
+         * MethodCosts
+         * @description What breaking a question's method tag costs, in percent of the
+         *     problem: ignoring a required method caps the problem at
+         *     `ignored_method_cap`; an answer not in the required form loses
+         *     `wrong_form_deduct`.
+         */
+        MethodCosts: {
+            /** Ignored Method Cap */
+            ignored_method_cap: number;
+            /** Wrong Form Deduct */
+            wrong_form_deduct: number;
         };
         /**
          * MfaChallengeResponse
@@ -12599,6 +12634,43 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CreditGuidance"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_course_method_costs_v1_teacher_courses__course_id__rubric_method_costs_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MethodCosts"];
             };
         };
         responses: {

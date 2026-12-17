@@ -47,6 +47,17 @@ from api.models.user import User
 from api.routes.school_student_practice import drain_integrity_background_tasks
 
 
+@pytest.fixture(scope="session")
+def anyio_backend() -> str:
+    """The backend for tests marked anyio, at session scope. anyio's own
+    default is module-scoped; when pytest loads the anyio plugin after
+    pytest-asyncio (plugin order isn't fixed between runs), the session
+    fixtures below set up inside an anyio test then request it from a
+    session-scoped request and every test on that worker errors with
+    ScopeMismatch. Session scope matches the session loop they all share."""
+    return "asyncio"
+
+
 @pytest.fixture(scope="session", autouse=True)
 async def setup_db() -> None:
     """Create tables (if missing) and truncate before the test session.
