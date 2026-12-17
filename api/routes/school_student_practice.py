@@ -38,7 +38,7 @@ from sqlalchemy import delete as sql_delete
 from sqlalchemy import distinct, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import load_only, undefer
+from sqlalchemy.orm import undefer
 
 from api.core import photo_store
 from api.core.audit_log import client_ip, record_student_activity
@@ -55,7 +55,6 @@ from api.core.integrity_pipeline import (
     NextStep,
     spawn_diagnosis_seeding,
     start_integrity_check,
-    student_next_step,
 )
 from api.core.late_policy import (
     HOMEWORK_CLOSED_DETAIL,
@@ -66,6 +65,7 @@ from api.core.late_policy import (
     student_due_dates,
 )
 from api.core.part_labels import is_multi_part
+from api.core.student_next_steps import next_steps_for
 from api.core.submission_attempts import archive_attempt, clear_grading
 from api.core.submission_rejections import record_submission_rejection
 from api.core.submission_uploads import UploadRejected, validated_upload_files
@@ -1242,58 +1242,6 @@ async def move_preview_seat(
     return {"status": "ok"}
 
 
-async def _next_steps(
-    db: AsyncSession, submission_ids: list[uuid.UUID],
-) -> dict[uuid.UUID, NextStep | None]:
-    """`student_next_step` for each of a student's submissions, in three
-    queries whatever the count, against the homework's toggles as they
-    are now. Loads only the columns the rule reads —
-    a submission row also carries every page's image."""
-    if not submission_ids:
-        return {}
-    rows = (await db.execute(
-        select(
-            Submission,
-            Assignment.integrity_check_enabled,
-            Assignment.ai_grading_enabled,
-        )
-        .join(Assignment, Assignment.id == Submission.assignment_id)
-        .options(load_only(
-            Submission.id,
-            Submission.extraction,
-            Submission.extraction_confirmed_at,
-            Submission.extraction_flagged_at,
-        ))
-        .where(Submission.id.in_(submission_ids))
-    )).all()
-    checks = {
-        c.submission_id: c for c in (await db.execute(
-            select(IntegrityCheckSubmission)
-            .where(IntegrityCheckSubmission.submission_id.in_(submission_ids))
-        )).scalars().all()
-    }
-    # "Published" the way every student surface means it: the stamp AND
-    # the snapshot (see get_dashboard).
-    published = set((await db.execute(
-        select(SubmissionGrade.submission_id).where(
-            SubmissionGrade.submission_id.in_(submission_ids),
-            SubmissionGrade.grade_published_at.is_not(None),
-            SubmissionGrade.published_final_score.is_not(None),
-        )
-    )).scalars().all())
-    now = datetime.now(UTC)
-    return {
-        sub.id: student_next_step(
-            sub, checks.get(sub.id),
-            grade_published=sub.id in published,
-            integrity_enabled=integrity_on,
-            ai_grading_enabled=ai_grading_on,
-            now=now,
-        )
-        for sub, integrity_on, ai_grading_on in rows
-    }
-
-
 @router.get("/classes")
 async def list_classes(
     user: User = Depends(get_current_user_full),
@@ -1374,7 +1322,7 @@ async def list_homework(
         )).all()
         submission_by_aid = {aid: sid for aid, sid, _ in submitted_rows}
         reopened_aids = {aid for aid, _, at in submitted_rows if at is not None}
-    next_steps = await _next_steps(db, list(submission_by_aid.values()))
+    next_steps = await next_steps_for(db, list(submission_by_aid.values()))
     due = await student_due_dates(db, user.id, rows)
     now = datetime.now(UTC)
     # In the student's own date order (their section's, or their
@@ -1603,7 +1551,7 @@ async def get_dashboard(
         sub_aid: sub_at for _, sub_aid, sub_at, _ in submitted_rows
     }
     reopened_aids = {sub_aid for _, sub_aid, _, at in submitted_rows if at is not None}
-    next_steps = await _next_steps(db, list(submission_by_aid.values()))
+    next_steps = await next_steps_for(db, list(submission_by_aid.values()))
 
     # Published grades keyed by submission_id for the dedupe below.
     #
@@ -2005,7 +1953,7 @@ async def homework_detail(
         grade_published_at=grade_published_at,
         breakdown=breakdown_out,
         next_step=(
-            (await _next_steps(db, [sub.id])).get(sub.id)
+            (await next_steps_for(db, [sub.id])).get(sub.id)
             if sub is not None else None
         ),
     )

@@ -47,8 +47,9 @@ class ActivityLog(Base):
         nullable=True,
         index=True,
     )
-    # "admin" | "teacher" | "student" — discriminates the writer
-    # classes so a query can scope to just one. Taken verbatim from the
+    # "admin" | "teacher" | "student" | "system" — discriminates the
+    # writer classes so a query can scope to just one. "system" is the
+    # platform itself (automatic student reminders), with no actor. Taken verbatim from the
     # actor's role at write time; no CHECK constraint, so adding a
     # writer class needs no migration.
     actor_role: Mapped[str] = mapped_column(String(20), nullable=False)

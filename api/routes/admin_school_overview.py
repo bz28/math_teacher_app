@@ -134,7 +134,7 @@ async def school_overview(
         # reflects teacher activity too — not just student submissions.
         last_action_at = (await db.execute(
             select(func.max(ActivityLog.performed_at))
-            .where(ActivityLog.school_id == school_id)
+            .where(ActivityLog.school_id == school_id, ActivityLog.actor_role != "system")
         )).scalar()
         candidates = [t for t in (last_activity_at, last_action_at) if t is not None]
         last_active_at = max(candidates) if candidates else None
