@@ -7,7 +7,8 @@ import type { HomeworkGraphChecklist } from "@/lib/api";
 import { buildChoices } from "@/lib/practice-choices";
 import { PointsInput } from "@/components/school/teacher/_pieces/problem-points";
 import { GraphChecklistPanel } from "@/components/school/teacher/_pieces/graph-checklist";
-import type { AssignmentProblem } from "../_lib/types";
+import { MethodTagChips } from "@/components/school/teacher/_pieces/method-tag-chips";
+import type { AssignmentProblem, RequirementsPatch } from "../_lib/types";
 
 // ── Problem row ──
 //
@@ -22,6 +23,7 @@ export function ProblemRow({
   onPointsChange,
   validatePoints,
   onEdit,
+  onChangeRequirements,
   checklist,
   checklistLookedAgain,
   onChecklistChanged,
@@ -47,6 +49,9 @@ export function ProblemRow({
   validatePoints: (n: number) => string | null;
   /** Opens the question in the Workshop editor; absent once published. */
   onEdit?: () => void;
+  /** Saves the chips under the question. Works on a published homework:
+   *  they're answer requirements, not what students see. */
+  onChangeRequirements: (patch: RequirementsPatch) => Promise<void>;
 }) {
   const [solutionOpen, setSolutionOpen] = useState(false);
   const [gradingOpen, setGradingOpen] = useState(false);
@@ -94,6 +99,21 @@ export function ProblemRow({
       )}
     </p>
   );
+  const hasRequirements =
+    (problem.method_requirements?.length ?? 0) > 0 || !!problem.requires_drawing;
+  // How it must be answered. Only grading reads it, so a practice row has
+  // none. Chips get their own line above the actions; an empty set is just
+  // its "+" among the actions, to keep a scan of the list short.
+  const requirements = graded && problem.method_requirements && (
+    <MethodTagChips
+      tags={problem.method_requirements}
+      requiresDrawing={!!problem.requires_drawing}
+      onSaveTags={(next) => onChangeRequirements({ method_requirements: next })}
+      onSetDrawing={(next) => onChangeRequirements({ requires_drawing: next })}
+      label={`problem ${problem.position}`}
+      emptyLabel="+ How to answer"
+    />
+  );
   return (
     <li ref={rowRef} className="scroll-mb-24 rounded-[--radius-md] border border-border-light bg-surface px-4 py-3">
       <div className="flex items-start gap-3">
@@ -131,6 +151,11 @@ export function ProblemRow({
               >
                 Graph checklist · not checked
               </button>
+            )}
+            {/* One element either way, so it keeps its state (the
+                "Saved" note) when the first chip moves it up a line. */}
+            {requirements && (
+              <div className={hasRequirements ? "order-first basis-full" : ""}>{requirements}</div>
             )}
             {practiced !== undefined && (
               <span className="text-xs tabular-nums text-text-muted">{practiced} practiced</span>

@@ -8,7 +8,7 @@ import {
   PointsTotalBar,
   type PointsChange,
 } from "@/components/school/teacher/_pieces/problem-points";
-import type { AssignmentProblem, ConfigField, HomeworkDetail } from "../_lib/types";
+import type { AssignmentProblem, ConfigField, HomeworkDetail, RequirementsPatch } from "../_lib/types";
 import { ProblemRow } from "./problem-row";
 import { ProblemsAwaitingNote, ProblemsEmptyHero } from "./problems-heroes";
 
@@ -36,6 +36,7 @@ export function ProblemsSection({
   onAddFromBank,
   onRemoveProblems,
   onEditProblem,
+  onChangeRequirements,
   checklistsLookedAgain,
   onChecklistChanged,
   reveal,
@@ -65,6 +66,8 @@ export function ProblemsSection({
    *  list this page rewrites. */
   onRemoveProblems?: () => void;
   onEditProblem: (bankItemId: string) => void;
+  /** Save how a problem must be answered (its chips); rejects on error. */
+  onChangeRequirements: (bankItemId: string, patch: RequirementsPatch) => Promise<void>;
   checklistsLookedAgain: boolean;
   onChecklistChanged: () => Promise<void>;
   /** Opens one problem's Grading ▾; `n` makes a repeat request fire again. */
@@ -155,6 +158,7 @@ export function ProblemsSection({
                     ? undefined
                     : () => onEditProblem(p.bank_item_id)
                 }
+                onChangeRequirements={(patch) => onChangeRequirements(p.bank_item_id, patch)}
                 checklist={hw.graph_checklists?.[p.bank_item_id]}
                 checklistLookedAgain={checklistsLookedAgain}
                 onChecklistChanged={onChecklistChanged}

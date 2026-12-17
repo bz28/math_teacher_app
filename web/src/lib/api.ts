@@ -1259,6 +1259,15 @@ export interface ClassRubric {
   rev: number;
   full_credit: string | null;
   partial_credit: string | null;
+  method_costs: MethodCosts;
+}
+
+/** What breaking a question's method tag costs on this class, in percent
+ *  of the problem: ignoring a required method caps it; an answer not in
+ *  the required form loses a share. */
+export interface MethodCosts {
+  ignored_method_cap: number;
+  wrong_form_deduct: number;
 }
 
 /** What a homework's problems are worth. `by_problem` is keyed by
@@ -1351,7 +1360,32 @@ export interface GradeDeduction {
    *  AI's own judgment (sized by the AI, rounded to half a point), or a
    *  graph checklist item the drawing doesn't show (the item's points).
    *  Absent on grades made before points existed and on hand edits. */
-  source?: "class_rule" | "ai_judgment" | "graph_checklist" | null;
+  source?: "class_rule" | "ai_judgment" | "graph_checklist" | "method_requirement" | null;
+  /** On a `method_requirement` line: the broken tag's type. Such a line
+   *  can be 0 points (the score was already under the class's cap). */
+  method_tag?: MethodTagType | null;
+}
+
+/** A question's method tag (api/core/method_requirements.py): what it
+ *  restricts about how it's answered. Drawing is not one; it is
+ *  `requires_drawing`. */
+export type MethodTagType = "no_solving" | "required_method" | "exact_form" | "show_prove";
+
+export interface MethodTag {
+  type: MethodTagType;
+  /** The question's own wording that sets it (may be empty, except for
+   *  a required method). */
+  phrase: string;
+  /** Who found it: the keyword net, the AI, or the teacher. */
+  source: "ai" | "keyword" | "teacher";
+}
+
+/** The grader's report on one tag for one student's work. */
+export interface MethodCheck {
+  type: MethodTagType;
+  phrase: string;
+  followed: "yes" | "no" | "unclear";
+  evidence: string;
 }
 
 /** One reusable grading setup the teacher already authored on another
@@ -1384,6 +1418,9 @@ export interface GradeBreakdownEntry {
   confidence: number | null;
   feedback: string | null;
   deductions?: GradeDeduction[] | null;
+  /** On a tagged problem the AI graded: each tag, and whether the work
+   *  followed it. A "no" or "unclear" wants the teacher's eyes. */
+  method_checks?: MethodCheck[] | null;
 }
 
 /** One row per (published HW × section) pair in the Submissions tab
@@ -1687,6 +1724,13 @@ export const teacher = {
     return apiFetch<ClassRubric>(`/teacher/courses/${courseId}/rubric`, {
       method: "PUT",
       body: JSON.stringify({ rules, rev }),
+    });
+  },
+  /** Set what breaking a method tag costs (whole percents, 0–100). */
+  updateCourseMethodCosts(courseId: string, costs: MethodCosts) {
+    return apiFetch<ClassRubric>(`/teacher/courses/${courseId}/rubric/method-costs`, {
+      method: "PUT",
+      body: JSON.stringify(costs),
     });
   },
   /** Set the class's full/partial credit guidance (null = the default). */
@@ -2331,6 +2375,9 @@ export const teacher = {
      *  published items: it affects grading from now on (and regrades),
      *  never a published grade. */
     requires_drawing?: boolean;
+    /** Replace the method tags (the whole list). Allowed on published
+     *  items; never regrades by itself. */
+    method_requirements?: { type: MethodTagType; phrase: string }[];
   }) {
     return apiFetch<BankItem>(`/teacher/question-bank/${itemId}`, {
       method: "PATCH",
@@ -2876,6 +2923,11 @@ export interface BankItem {
   requires_drawing: boolean;
   /** A teacher set the flag; AI rewrites and undo leave it alone. */
   requires_drawing_teacher_set: boolean;
+  /** How the question restricts the way it's answered: the chips under
+   *  it. Set from the question text; the teacher edits them. */
+  method_requirements: MethodTag[];
+  /** A teacher set the tags; new wording and undo leave them alone. */
+  method_requirements_teacher_set: boolean;
   source: string;
   parent_question_id: string | null;
   used_in: {

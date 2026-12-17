@@ -70,6 +70,7 @@ const closeX = new El(header, "BUTTON");
 const steps = new El(root);
 const moveStepUp = new El(steps, "BUTTON");
 const editable = new El(new El(root, "DIV", ["data-click-to-edit"]), "SPAN");
+const chipRemove = new El(new El(root, "DIV", ["data-own-keys"]), "BUTTON"); // a method-tag chip's ×
 const approveBtn = new El(new El(root), "BUTTON"); // the footer
 const chatBox = new El(root, "TEXTAREA");
 
@@ -145,6 +146,11 @@ test("text fields keep their keys", () => {
   assert.equal(run("Enter", chatBox), false);
   assert.equal(run("x", chatBox), false);
   assert.equal(run("x", reportNote), false);
+});
+
+test("the method-tag chips keep Enter/Space: Enter on a chip's × removes it, never approves", () => {
+  assert.equal(run("Enter", chipRemove), false);
+  assert.equal(run(" ", chipRemove), false);
 });
 
 test("steps list and click-to-edit fields keep Enter/Space; steps keep arrows", () => {

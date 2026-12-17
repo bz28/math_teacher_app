@@ -66,7 +66,8 @@ const ARROWS = ["ArrowUp", "ArrowDown"];
  * - Enter/Space on a focused control that Enter must press:
  *   - anything outside the Workshop (the sidebar's "Report a problem",
  *     which gets focus back when its dialog closes);
- *   - a steps-list button or a click-to-edit field;
+ *   - a steps-list button, a click-to-edit field, or a control that
+ *     handles its own keys (`data-own-keys`: the method-tag chips);
  *   - a header button (the report flag, ✕), where Enter used to approve,
  *     including the next Enter after the report dialog hands focus back.
  * - ↑↓ inside the steps list, which mustn't collapse it.
@@ -84,6 +85,7 @@ export function isWorkshopShortcut<T>(e: WorkshopKeyEvent<T>): boolean {
     const outside = t !== e.body && !(e.root?.contains(t) ?? false);
     if (outside || inSteps) return false;
     if (t.closest("[data-click-to-edit]") !== null) return false;
+    if (t.closest("[data-own-keys]") !== null) return false;
     if (t.closest("[data-workshop-header]") !== null) return false;
   }
   if (ARROWS.includes(e.key) && inSteps) return false;
