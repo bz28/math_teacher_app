@@ -966,6 +966,15 @@ class Deduction(BaseModel):
     method_tag: Literal["no_solving", "required_method", "exact_form", "show_prove"] | None = None
 
 
+class MethodCheckEntry(BaseModel):
+    """The grader's report on one of the question's method tags."""
+
+    type: Literal["no_solving", "required_method", "exact_form", "show_prove"]
+    phrase: str = ""
+    followed: Literal["yes", "no", "unclear"]
+    evidence: str = ""
+
+
 class BreakdownEntry(BaseModel):
     problem_id: str  # bank item id
     score_status: str  # full | partial | zero
@@ -978,6 +987,10 @@ class BreakdownEntry(BaseModel):
     # AI's own call stays on `ai_breakdown`, which is never touched here.
     # `None` = no ledger to persist.
     deductions: list[Deduction] | None = None
+    # The grader's method checks, sent back as loaded so a save keeps the
+    # review page's "Method not followed" signal (it is the AI's report,
+    # not the teacher's number, so it survives an override).
+    method_checks: list[MethodCheckEntry] | None = None
 
     @field_validator("score_status")
     @classmethod
@@ -1304,6 +1317,10 @@ def _normalize_breakdown(entries: list[BreakdownEntry]) -> list[dict[str, Any]]:
             "percent": percent,
             "feedback": e.feedback,
             "deductions": deductions,
+            **(
+                {"method_checks": [c.model_dump() for c in e.method_checks]}
+                if e.method_checks else {}
+            ),
         }
     return list(seen.values())
 

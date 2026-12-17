@@ -364,3 +364,34 @@ def test_unclear_or_missing_never_costs_even_with_a_tagged_grader_deduction(
     e = _breakdown(g, [NO_SOLVING])
     assert (e["percent"], e["deductions"]) == (100.0, [])
     assert needs_review(e) == "unclear"
+
+
+# ── A teacher's save keeps the method lines ──
+
+
+def test_a_teacher_save_keeps_method_deductions_and_checks() -> None:
+    """The review page sends the whole breakdown back on every save; a
+    method line (even 0 points) and the grader's checks must survive it,
+    or the save 422s and the "Method not followed" signal is lost."""
+    from api.routes.teacher_assignments import BreakdownEntry, _normalize_breakdown
+
+    check = {"type": "no_solving", "phrase": "without solving", "followed": "no", "evidence": "Solved for x."}
+    entry = BreakdownEntry.model_validate({
+        "problem_id": "p1", "score_status": "partial", "percent": 50.0, "feedback": None,
+        "deductions": [
+            {"points_off": 50.0, "reason": "Method not followed — without solving", "step_ref": None,
+             "source": "method_requirement", "method_tag": "no_solving"},
+        ],
+        "method_checks": [check],
+    })
+    [out] = _normalize_breakdown([entry])
+    assert out["deductions"][0]["source"] == "method_requirement"
+    assert out["deductions"][0]["method_tag"] == "no_solving"
+    assert out["method_checks"] == [check]
+
+
+def test_a_save_without_method_checks_adds_none() -> None:
+    from api.routes.teacher_assignments import BreakdownEntry, _normalize_breakdown
+
+    [out] = _normalize_breakdown([BreakdownEntry(problem_id="p1", score_status="full")])
+    assert "method_checks" not in out

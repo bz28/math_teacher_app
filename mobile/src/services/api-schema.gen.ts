@@ -4515,6 +4515,8 @@ export interface components {
             deductions?: components["schemas"]["Deduction"][] | null;
             /** Feedback */
             feedback?: string | null;
+            /** Method Checks */
+            method_checks?: components["schemas"]["MethodCheckEntry"][] | null;
             /** Percent */
             percent?: number | null;
             /** Problem Id */
@@ -5862,6 +5864,32 @@ export interface components {
              * @enum {string}
              */
             persona: "teacher" | "student" | "personal";
+        };
+        /**
+         * MethodCheckEntry
+         * @description The grader's report on one of the question's method tags.
+         */
+        MethodCheckEntry: {
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            /**
+             * Followed
+             * @enum {string}
+             */
+            followed: "yes" | "no" | "unclear";
+            /**
+             * Phrase
+             * @default
+             */
+            phrase: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "no_solving" | "required_method" | "exact_form" | "show_prove";
         };
         /**
          * MethodCosts
