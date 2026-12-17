@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { isFlaggedSubmission, type FlaggedInput } from "./roster-flagged.ts";
 
 // One case per branch of the server's `flagged_case`
-// (api/routes/teacher_courses.py; pinned server-side in
+// (api/core/flagged.py; pinned server-side in
 // tests/test_unfinished_check.py), so the two can't drift silently.
 
 const overview = (

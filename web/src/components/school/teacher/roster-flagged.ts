@@ -26,7 +26,7 @@ export function readingFlagOpen(
 /** True when the roster's Flagged filter lists this submission.
  *
  *  A row-for-row mirror of the server's `flagged_case`
- *  (api/routes/teacher_courses.py), which the inbox's "N flagged", the
+ *  (api/core/flagged.py), which the inbox's "N flagged", the
  *  course pills and the needs-attention queue all count. The number a
  *  teacher clicks has to be the length of the list she lands on, so
  *  change one, change the other.
