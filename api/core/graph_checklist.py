@@ -43,6 +43,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.background_tasks import wait_for_running
 from api.core.checklist_points import fit_checklist, link_rules
 from api.core.class_rubric import effective_rubric
 from api.core.constants import SOLUTION_FAILED_SENTINEL_PREFIX
@@ -360,5 +361,4 @@ def schedule_write(item: QuestionBankItem, *, user_id: str | None) -> None:
 
 async def drain_checklist_tasks() -> None:
     """Test helper: wait for every scheduled checklist write."""
-    while _BACKGROUND_TASKS:
-        await asyncio.gather(*list(_BACKGROUND_TASKS), return_exceptions=True)
+    await wait_for_running(_BACKGROUND_TASKS)
