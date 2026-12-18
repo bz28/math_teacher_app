@@ -358,6 +358,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Practice Overview */
+        get: operations["practice_overview_v1_admin_practice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/reports": {
         parameters: {
             query?: never;
@@ -2053,16 +2070,37 @@ export interface paths {
         put?: never;
         /**
          * Record Practice Activity
-         * @description Append a finished session's per-problem outcomes for a practice
-         *     set. Append-only — each call inserts one row per supplied problem.
+         * @description Record problems a student resolved in a practice/learn run.
          *
-         *     Auth reuses the practice surface's own gate: the assignment must be
-         *     a published practice the student is enrolled in (404/403 otherwise),
-         *     and every `bank_item_id` must be an approved item of THIS practice
-         *     set (a row pointing elsewhere is rejected 404). `section_id` is
-         *     derived from the student's enrollment, never trusted from the body.
+         *     The runner posts each problem as it's resolved. Idempotent per
+         *     (student, run, problem, mode): a row already recorded is skipped,
+         *     so a retry or a double-fire can't count a problem twice.
+         *
+         *     Every `bank_item_id` must be an approved item of THIS practice set
+         *     (a row pointing elsewhere is rejected 404).
          */
         post: operations["record_practice_activity_v1_school_student_practice__assignment_id__activity_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/school/student/practice/{assignment_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Practice Event
+         * @description Log `practice.start` / `practice.finish` for one run. Once per
+         *     run per event: a repeat (a re-render, a retry) records nothing.
+         */
+        post: operations["record_practice_event_v1_school_student_practice__assignment_id__events_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4388,7 +4426,7 @@ export interface components {
     schemas: {
         /**
          * ActivityRowIn
-         * @description One problem's outcome from a finished practice/learn session.
+         * @description One problem's outcome in a practice/learn run.
          */
         ActivityRowIn: {
             /**
@@ -4403,6 +4441,8 @@ export interface components {
             mode: "practice" | "learn";
             /** Outcome */
             outcome?: string | null;
+            /** Run Id */
+            run_id?: string | null;
             /**
              * Tutor Message Count
              * @default 0
@@ -5462,6 +5502,17 @@ export interface components {
              */
             email: string;
         };
+        /** Funnel */
+        Funnel: {
+            /** Enrolled */
+            enrolled: number;
+            /** Finished */
+            finished: number;
+            /** Opened */
+            opened: number;
+            /** Started */
+            started: number;
+        };
         /** GenerateRequest */
         GenerateRequest: {
             /**
@@ -5950,6 +6001,17 @@ export interface components {
              */
             section_id: string;
         };
+        /** NextHomework */
+        NextHomework: {
+            /** Assignment Id */
+            assignment_id: string;
+            /** Due At */
+            due_at: string | null;
+            not_practiced: components["schemas"]["ScoreGroup"];
+            practiced: components["schemas"]["ScoreGroup"];
+            /** Title */
+            title: string;
+        };
         /** NextVariationEmpty */
         NextVariationEmpty: {
             /**
@@ -6096,6 +6158,37 @@ export interface components {
             /** Is Correct */
             is_correct: boolean;
         };
+        /**
+         * PracticeEventIn
+         * @description A run beginning or reaching its summary.
+         */
+        PracticeEventIn: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "started" | "finished";
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "practice" | "learn";
+            /**
+             * Problem Count
+             * @default 0
+             */
+            problem_count: number;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+        };
+        /** PracticeEventResponse */
+        PracticeEventResponse: {
+            /** Recorded */
+            recorded: boolean;
+        };
         /** PracticeGenerateRequest */
         PracticeGenerateRequest: {
             /**
@@ -6125,6 +6218,11 @@ export interface components {
             /** Problems */
             problems: components["schemas"]["PracticeProblem"][];
         };
+        /** PracticeOverview */
+        PracticeOverview: {
+            /** Sets */
+            sets: components["schemas"]["PracticeSetRow"][];
+        };
         /** PracticeProblem */
         PracticeProblem: {
             /** Answer */
@@ -6150,6 +6248,31 @@ export interface components {
             count: number;
             /** Item Ids */
             item_ids?: string[] | null;
+        };
+        /** PracticeSetRow */
+        PracticeSetRow: {
+            /** Course Id */
+            course_id: string;
+            /** Course Name */
+            course_name: string;
+            funnel: components["schemas"]["Funnel"];
+            learn_runs: components["schemas"]["Runs"];
+            next_homework: components["schemas"]["NextHomework"] | null;
+            /** Practice Id */
+            practice_id: string;
+            practice_runs: components["schemas"]["Runs"];
+            /** Problem Count */
+            problem_count: number;
+            /** Published At */
+            published_at: string | null;
+            /** School Id */
+            school_id: string | null;
+            /** School Name */
+            school_name: string | null;
+            /** Teacher Name */
+            teacher_name: string | null;
+            /** Title */
+            title: string;
         };
         /** PracticedSection */
         PracticedSection: {
@@ -6370,6 +6493,20 @@ export interface components {
              * @default
              */
             student_response: string;
+        };
+        /** Runs */
+        Runs: {
+            /** Finished */
+            finished: number;
+            /** Started */
+            started: number;
+        };
+        /** ScoreGroup */
+        ScoreGroup: {
+            /** Mean */
+            mean: number | null;
+            /** N */
+            n: number;
         };
         /** SectionDueDate */
         SectionDueDate: {
@@ -8351,6 +8488,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    practice_overview_v1_admin_practice_get: {
+        parameters: {
+            query?: {
+                school_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeOverview"];
                 };
             };
             /** @description Validation Error */
@@ -10831,6 +10999,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordActivityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_practice_event_v1_school_student_practice__assignment_id__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeEventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeEventResponse"];
                 };
             };
             /** @description Validation Error */

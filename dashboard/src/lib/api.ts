@@ -480,6 +480,32 @@ export interface AssignmentDetailData {
   problems: AssignmentProblem[];
 }
 
+/** One published practice set (GET /admin/practice). Distinct real
+ *  (non-preview) students enrolled in the sections it was sent to. */
+export interface PracticeSetData {
+  practice_id: string;
+  title: string;
+  course_id: string;
+  course_name: string;
+  school_id: string | null;
+  school_name: string | null;
+  teacher_name: string | null;
+  published_at: string | null;
+  problem_count: number;
+  funnel: { enrolled: number; opened: number; started: number; finished: number };
+  practice_runs: { started: number; finished: number };
+  learn_runs: { started: number; finished: number };
+  /** The first homework on the set's unit due after it went out, with
+   *  teacher-approved scores split by practiced-before-turning-in. */
+  next_homework: {
+    assignment_id: string;
+    title: string;
+    due_at: string | null;
+    practiced: { n: number; mean: number | null };
+    not_practiced: { n: number; mean: number | null };
+  } | null;
+}
+
 export const api = {
   llmCalls: (params?: Record<string, string>) => request<LLMCallsData>("/admin/llm-calls", params),
   llmCallsSummary: (params?: Record<string, string>) =>
@@ -553,6 +579,9 @@ export const api = {
 
   teacherStudents: (teacherId: string, params?: Record<string, string>) =>
     request<TeacherStudentsData>(`/admin/users/${teacherId}/students`, params),
+  // Practice sets: the open → start → finish funnel, and next-HW scores
+  practice: (params?: Record<string, string>) =>
+    request<{ sets: PracticeSetData[] }>("/admin/practice", params),
   // Teacher reports ("Report a problem")
   reports: (status: ReportStatus | "all", params?: Record<string, string>) =>
     request<{ reports: TeacherReportData[]; counts: Record<ReportStatus, number> }>(

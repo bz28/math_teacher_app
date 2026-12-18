@@ -3,7 +3,7 @@
  *
  *   "school"   — its data belongs to schools and it sends `school_id`
  *                (Teacher reports, LLM calls, Users, Audit log,
- *                Accuracy, Costs).
+ *                Accuracy, Costs, Practice).
  *   "platform" — its data belongs to no school, so the scope does not
  *                apply: the Schools directory and the Admins preset of
  *                Users (admins have no school).
@@ -23,6 +23,7 @@ const SCHOOL_SCOPED = [
   "/audit-logs",
   "/accuracy",
   "/costs",
+  "/practice",
 ];
 
 const PLATFORM = ["/schools"];
