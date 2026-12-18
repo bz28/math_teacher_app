@@ -126,6 +126,21 @@ class QuestionBankItem(Base):
     )
     # One-level undo for the flag, alongside previous_question.
     previous_requires_drawing: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # How the question restricts its own answering — "without solving",
+    # "using the substitution method", "exact value", "prove" — as a list
+    # of {type, phrase, source} (api/core/method_requirements.py). Set from
+    # the question text like `requires_drawing`; the grader checks each
+    # tag and a class setting prices a broken one (never the AI).
+    method_requirements: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"),
+    )
+    # True once a teacher has edited the tags: re-tagging on new question
+    # text and undo leave them alone from then on.
+    method_requirements_teacher_set: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false"),
+    )
+    # One-level undo for the tags, alongside previous_question.
+    previous_method_requirements: Mapped[list[Any] | None] = mapped_column(JSONB, nullable=True)
     # What a correct graph for this question must show, for grading the
     # graph part (api/core/graph_checklist.py). NULL = not written yet.
     # {"items": [{text, points, rule_id}], "points": the problem's points

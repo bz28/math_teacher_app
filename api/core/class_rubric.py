@@ -12,6 +12,10 @@ The class also holds its credit guidance (`full_credit`, `partial_credit`):
 what the AI uses for any mistake no rule covers. Unset = the defaults in
 `grading_ai`.
 
+The class also prices its questions' method tags
+(api/core/method_requirements.py): `Course.method_ignored_cap_percent`
+and `Course.wrong_form_deduct_percent`, set with `MethodCosts`.
+
 `effective_rubric` merges the two into the one dict the grader reads and
 `SubmissionGrade.rubric_snapshot` freezes, so a grade always records
 exactly which rules it was graded under.
@@ -113,6 +117,18 @@ class CreditGuidance(BaseModel):
             if v:
                 stored[k] = v
         return stored
+
+
+class MethodCosts(BaseModel):
+    """What breaking a question's method tag costs, in percent of the
+    problem: ignoring a required method caps the problem at
+    `ignored_method_cap`; an answer not in the required form loses
+    `wrong_form_deduct`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ignored_method_cap: int = Field(ge=0, le=100)
+    wrong_form_deduct: int = Field(ge=0, le=100)
 
 
 def credit_guidance(course_rubric: dict[str, Any] | None) -> dict[str, str]:

@@ -170,6 +170,7 @@ async def test_class_rubric_round_trips_and_keeps_ids(client: AsyncClient) -> No
 
     assert (await client.get(url, headers=headers)).json() == {
         "rules": [], "rev": 0, "full_credit": None, "partial_credit": None,
+        "method_costs": {"ignored_method_cap": 50, "wrong_form_deduct": 25},
     }
 
     res = await client.put(url, json={"rules": [{"text": "Answers need units.", "points": 5}], "rev": 0},
@@ -190,6 +191,7 @@ async def test_class_rubric_round_trips_and_keeps_ids(client: AsyncClient) -> No
     assert stale.status_code == 409
     assert (await client.put(url, json={"rules": [], "rev": 2}, headers=headers)).json() == {
         "rules": [], "rev": 3, "full_credit": None, "partial_credit": None,
+        "method_costs": {"ignored_method_cap": 50, "wrong_form_deduct": 25},
     }
 
 
@@ -397,3 +399,41 @@ async def test_credit_guidance_saves_without_touching_the_rules(client: AsyncCli
     body = res.json()
     assert (body["full_credit"], body["partial_credit"], body["rev"]) == ("Right answer.", None, 1)
     assert [r["text"] for r in body["rules"]] == ["Units"]
+
+
+# ── method costs ─────────────────────────────────────────────────────
+
+
+async def test_method_costs_default_and_save_without_touching_the_rules(client: AsyncClient) -> None:
+    world = await _seed_hw()
+    course_id = await _course_of(world["assignment_id"])
+    await _link(world["teacher_id"], course_id)
+    headers = _auth(world["teacher_token"])
+    url = f"/v1/teacher/courses/{course_id}/rubric"
+    await client.put(url, json={"rules": [{"text": "Units"}]}, headers=headers)
+    res = await client.put(
+        f"{url}/method-costs", json={"ignored_method_cap": 0, "wrong_form_deduct": 100}, headers=headers,
+    )
+    assert res.status_code == 200
+    assert res.json()["method_costs"] == {"ignored_method_cap": 0, "wrong_form_deduct": 100}
+    assert res.json()["rev"] == 1 and [r["text"] for r in res.json()["rules"]] == ["Units"]
+    assert (await client.get(url, headers=headers)).json()["method_costs"] == {
+        "ignored_method_cap": 0, "wrong_form_deduct": 100,
+    }
+
+
+@pytest.mark.parametrize("body", [
+    {"ignored_method_cap": 101, "wrong_form_deduct": 25},
+    {"ignored_method_cap": 50, "wrong_form_deduct": -1},
+    {"ignored_method_cap": 50},
+    {"ignored_method_cap": 50, "wrong_form_deduct": 25, "mode": "deduct"},
+])
+async def test_method_costs_are_percents(client: AsyncClient, body: dict[str, Any]) -> None:
+    world = await _seed_hw()
+    course_id = await _course_of(world["assignment_id"])
+    await _link(world["teacher_id"], course_id)
+    res = await client.put(
+        f"/v1/teacher/courses/{course_id}/rubric/method-costs", json=body,
+        headers=_auth(world["teacher_token"]),
+    )
+    assert res.status_code == 422

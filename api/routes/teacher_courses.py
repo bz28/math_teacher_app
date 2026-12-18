@@ -14,6 +14,7 @@ from api.core import photo_store
 from api.core.class_rubric import (
     ClassRubric,
     CreditGuidance,
+    MethodCosts,
     class_rules,
     credit_guidance,
     rubric_revision,
@@ -691,17 +692,37 @@ async def get_course_rubric(
     """The class's grading rules and credit guidance — every homework in it
     inherits them. A credit field the class never set is null (the default)."""
     course = await get_teacher_course(db, course_id, current_user.user_id)
-    return _rubric_out(course.rubric)
+    return _rubric_out(course)
 
 
-def _rubric_out(course_rubric: dict[str, Any] | None) -> dict[str, Any]:
-    credit = credit_guidance(course_rubric)
+def _rubric_out(course: Course) -> dict[str, Any]:
+    credit = credit_guidance(course.rubric)
     return {
-        "rules": class_rules(course_rubric),
-        "rev": rubric_revision(course_rubric),
+        "rules": class_rules(course.rubric),
+        "rev": rubric_revision(course.rubric),
         "full_credit": credit.get("full_credit"),
         "partial_credit": credit.get("partial_credit"),
+        "method_costs": {
+            "ignored_method_cap": course.method_ignored_cap_percent,
+            "wrong_form_deduct": course.wrong_form_deduct_percent,
+        },
     }
+
+
+@router.put("/courses/{course_id}/rubric/method-costs")
+async def update_course_method_costs(
+    course_id: uuid.UUID, body: MethodCosts,
+    current_user: CurrentUser = Depends(require_teacher),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Set what breaking a question's method tag costs. Like the rules, it
+    applies to grading from now on: existing grades keep what they were
+    graded under."""
+    course = await get_teacher_course(db, course_id, current_user.user_id)
+    course.method_ignored_cap_percent = body.ignored_method_cap
+    course.wrong_form_deduct_percent = body.wrong_form_deduct
+    await db.commit()
+    return _rubric_out(course)
 
 
 @router.put("/courses/{course_id}/rubric/credit")
@@ -716,7 +737,7 @@ async def update_course_credit_guidance(
     await db.refresh(course, with_for_update=True)
     course.rubric = body.apply(course.rubric)
     await db.commit()
-    return _rubric_out(course.rubric)
+    return _rubric_out(course)
 
 
 @router.put("/courses/{course_id}/rubric")
@@ -738,7 +759,7 @@ async def update_course_rubric(
         )
     course.rubric = body.to_stored(course.rubric)
     await db.commit()
-    return _rubric_out(course.rubric)
+    return _rubric_out(course)
 
 
 @router.delete("/courses/{course_id}")
