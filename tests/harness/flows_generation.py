@@ -141,6 +141,7 @@ async def generation_key_keeps_every_job_flow(
     """
     name, title = "generation_key_keeps_every_job", "The stored job list keeps every running job"
     issues: list[str] = []
+    poll_ceiling_ms = _poll_ceiling_ms()  # before any setup, so a moved constant fails first
     async with httpx.AsyncClient(base_url=api_base, timeout=30) as client:
         r = await client.post(
             f"/teacher/courses/{seed.course_id}/assignments",
@@ -218,7 +219,7 @@ async def generation_key_keeps_every_job_flow(
         if ids != [wizard_id, more_id]:
             issues.append(f"once the wizard's job loaded, the stored list was {ids}")
         # Past the page's poll ceiling, with both jobs still running on the server.
-        await page.clock.fast_forward(_poll_ceiling_ms() + 10_000)
+        await page.clock.fast_forward(poll_ceiling_ms + 10_000)
         try:
             await page.get_by_text(re.compile(r"Generation stalled")).wait_for(timeout=_TIMEOUT_MS)
         except PlaywrightTimeoutError:
