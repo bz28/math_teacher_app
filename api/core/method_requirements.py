@@ -553,6 +553,10 @@ _AI_NOT_A_METHOD = re.compile(
 # A proof's format ("Write a two-column proof") is not a method; one named
 # inside it ("… using the definition of a midpoint") is.
 _AI_PROOF_FORMAT = re.compile(r"^\W*(?:write|complete|give|provide)\b.*\bproof\b", re.IGNORECASE)
+# … and "using a two-column proof" names only the format.
+_AI_PROOF_FORMAT_ONLY = re.compile(
+    r"^\W*(?:using|in|as|with)\s+(?:a|an|the)\s+(?:complete\s+)?[\w-]*\s*proof\W*$", re.IGNORECASE,
+)
 _AI_NOT_A_FORM = re.compile(
     r"\b(?:notation|fractions?|decimals?|round\w*|nearest|percent\w*|scientific)\b|\bin\s+the\s+form\b",
     re.IGNORECASE,
@@ -594,6 +598,8 @@ def ai_tag_holds(tag: MethodTag, question: str) -> bool:
         return bool(_AI_SHOW_PROVE.search(phrase))
     if kind == "required_method":
         if _AI_PROOF_FORMAT.match(phrase) and not re.search(r"\b(?:using|by|with)\b", phrase):
+            return False
+        if _AI_PROOF_FORMAT_ONLY.match(phrase):
             return False
         if _AI_UNOBSERVABLE.search(phrase):
             return False  # a tool or a condition the work can't show

@@ -114,6 +114,8 @@ def test_the_stored_tags_are_the_union_and_keep_the_nets_wording() -> None:
     ("Is it right by the Pythagorean theorem? Then find the hypotenuse by the Pythagorean theorem.",
      ("required_method", "by the Pythagorean theorem"), True),
     ("Solve.", ("exact_form", ""), False),
+    ("Prove the triangles congruent using a two-column proof.",
+     ("required_method", "using a two-column proof"), False),
     # Ben's decisions, Dec 17
     ("Solve. Check your answer by substituting it.", ("required_method", "by substituting it"), False),
     ("Solve. Check your answer by substituting it.", ("show_prove", "Check your answer"), True),
