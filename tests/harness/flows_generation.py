@@ -10,6 +10,7 @@ import json
 import re
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 from playwright.async_api import Route
@@ -19,6 +20,22 @@ from tests.harness.browser import HarnessBrowser
 from tests.harness.flow_result import FLOW_TIMEOUT_MS as _TIMEOUT_MS
 from tests.harness.flow_result import FlowResult
 from tests.harness.seed import Seed
+
+_WEB_CONSTANTS = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "constants.ts"
+
+
+def _poll_ceiling_ms() -> int:
+    """The homework page's per-job poll ceiling (BANK_JOB_POLL_LIMIT_MS),
+    read from the web app's constants so a flow that fast-forwards past it
+    follows the app rather than a copy of the number."""
+    src = _WEB_CONSTANTS.read_text()
+    m = re.search(r"export const BANK_JOB_POLL_LIMIT_MS = ([\d\s*_]+);", src)
+    if m is None:
+        raise RuntimeError(f"BANK_JOB_POLL_LIMIT_MS not found as a numeric product in {_WEB_CONSTANTS}")
+    ms = 1
+    for factor in m.group(1).split("*"):
+        ms *= int(factor.strip().replace("_", ""))
+    return ms
 
 
 def _fake_job(seed: Seed, job_id: str) -> dict[str, object]:
@@ -117,12 +134,14 @@ async def generation_key_keeps_every_job_flow(
 
     - a wizard's job the page hasn't loaded yet, when Generate more lands
       first (the wizard's job lookup is held back here), and
-    - a job the page stopped polling at its five-minute ceiling, which the
-      server still says is running (the page's clock is fast-forwarded), and
+    - a job the page stopped polling at its ceiling (BANK_JOB_POLL_LIMIT_MS),
+      which the server still says is running (the page's clock is
+      fast-forwarded past it), and
     - a job whose lookup failed with a 503 rather than a 404.
     """
     name, title = "generation_key_keeps_every_job", "The stored job list keeps every running job"
     issues: list[str] = []
+    poll_ceiling_ms = _poll_ceiling_ms()  # before any setup, so a moved constant fails first
     async with httpx.AsyncClient(base_url=api_base, timeout=30) as client:
         r = await client.post(
             f"/teacher/courses/{seed.course_id}/assignments",
@@ -200,7 +219,7 @@ async def generation_key_keeps_every_job_flow(
         if ids != [wizard_id, more_id]:
             issues.append(f"once the wizard's job loaded, the stored list was {ids}")
         # Past the page's poll ceiling, with both jobs still running on the server.
-        await page.clock.fast_forward("05:10")
+        await page.clock.fast_forward(poll_ceiling_ms + 10_000)
         try:
             await page.get_by_text(re.compile(r"Generation stalled")).wait_for(timeout=_TIMEOUT_MS)
         except PlaywrightTimeoutError:
