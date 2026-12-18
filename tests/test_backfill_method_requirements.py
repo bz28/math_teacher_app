@@ -65,3 +65,16 @@ async def test_apply_adds_the_ai_types_and_skips_teacher_rows(world: dict[str, A
     with patch("api.core.method_requirements._llm_method_requirements", new=AsyncMock(return_value=found)):
         await main(apply=True)
     assert await _tags(item_id) == mine
+
+
+async def test_apply_adds_only_ai_tags_that_meet_the_definitions(world: dict[str, Any]) -> None:
+    """The Dec 18 prod run added Haiku tags without this check ("Explain your
+    reasoning" as show_prove, "Write a two-column proof" as a method)."""
+    item_id = await _seeded(world, [NET])
+    found = [
+        {"type": "show_prove", "phrase": "Explain why", "source": "ai"},
+        {"type": "required_method", "phrase": "by graphing", "source": "ai"},
+    ]
+    with patch("api.core.method_requirements._llm_method_requirements", new=AsyncMock(return_value=found)):
+        await main(apply=True)
+    assert await _tags(item_id) == [NET]

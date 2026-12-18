@@ -13,7 +13,8 @@ SAFETY
     false). Each write re-reads the row under a lock and is skipped if a
     teacher tagged it, or its text or tags changed, meanwhile.
   * Only ever ADDS: each type the AI finds that the row doesn't already
-    hold. Nothing stored is dropped or reworded. A failed or timed-out AI
+    hold, and only an AI tag that meets the definitions (`ai_tag_holds`),
+    exactly as a save stores it. Nothing stored is dropped or reworded. A failed or timed-out AI
     call is reported and its row left as it was.
   * Never regrades: grades are untouched; tags apply to grading that runs
     after (new submissions, regrades).
@@ -46,7 +47,7 @@ def added_tags(before: Any, found: Sequence[Mapping[str, Any]], normalize: Any) 
 
 
 async def main(apply: bool) -> None:
-    from api.core.method_requirements import _llm_method_requirements, normalize_tags
+    from api.core.method_requirements import _llm_method_requirements, ai_tag_holds, normalize_tags
     from api.database import get_session_factory
     from api.models.question_bank import QuestionBankItem
 
@@ -68,6 +69,10 @@ async def main(apply: bool) -> None:
                 failed += 1
                 print(f"  FAILED {str(item_id)[:8]}: the AI call failed or timed out; left as it was")
                 continue
+            # Only AI tags that meet the definitions, as every save applies
+            # them (combine_method_requirements): never "Explain your
+            # reasoning" or "Write a two-column proof" as a tag.
+            found = [t for t in found if ai_tag_holds(t, question)]
             tags = added_tags(before, found, normalize_tags)
             if tags == (before or []):
                 continue
