@@ -58,3 +58,13 @@ async def test_run_flows_only_selects_subset(monkeypatch: pytest.MonkeyPatch) ->
         None, "http://x", "http://api", None, only={"join_class"},  # type: ignore[arg-type]
     )
     assert [r.name for r in results] == ["join_class"]
+
+
+def test_generation_poll_ceiling_reads_the_web_constant() -> None:
+    """generation_key_keeps_every_job fast-forwards past the page's poll
+    ceiling, read from web/src/lib/constants.ts. If that constant is renamed
+    or stops being a plain product, fail here (every PR) rather than drop the
+    flow at night."""
+    from tests.harness.flows_generation import _poll_ceiling_ms
+
+    assert _poll_ceiling_ms() > 0
