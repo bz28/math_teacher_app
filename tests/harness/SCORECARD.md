@@ -69,8 +69,8 @@ reading student work
   drawing-eval                       0     1.000      3  PASS
   drawing-flag                       0     0.968     62  PASS
 grading
-  grading                            0     1.000     38  PASS
-                                   - score label right 38/38
+  grading                            0     1.000     42  PASS
+                                   - score label right 42/42
   graph-check                        0     1.000      8  PASS
 
 10 rows ran, 4 skipped, 0 failed: PASS
@@ -89,7 +89,7 @@ grading
 | `extraction_fidelity` | reading student work | Small, blurry handwritten pages: does the transcript report what the student wrote, or the answer the question implies? | Generated pages, so the truth is exact | The transcript contains the answer the question implies | none | **No**: its vision cassettes were never committed (the shared vision file is gitignored); recording costs money | skipped |
 | `drawing_eval` | reading student work | First read vs the zoomed second look on 3 hand-drawn graph/number-line pages; grading ablation | Generated pages, so the truth is exact | A student's drawing lost before the grader; a false "couldn't confirm" on a real drawing; a wrong line count after the second look; an answer marked on the drawing lost before final answers | Pages with every check right (weak: 3 cases) | Yes, **on macOS only** (the pages use Bradley Hand) | PASS |
 | `drawing_flag` | reading student work | Does a question require a drawing? AI call vs regex vs label, 62 phrasings | Hand labels | A stored requires-drawing flag (AI or regex) that is wrong; an AI-alone miss not on the known-miss list; a listed known miss the AI now gets right (the list is stale); an AI classification call that returned no answer | AI call alone right (60/62 = 0.968; 2 misses listed as known) | Yes | PASS |
-| `grading` | grading | 38 hand-labelled submissions: other method, right answer with broken work, slips, blank, required method, class rules, theorems | Hand labels (accepted score_status, percent bands, deduction words) | Full credit on work the label says isn't full; a deduction ledger that doesn't add up to the score; a step reference that points to no step; a class-rule id shown to the teacher | Cases with every check right (1.000) | Yes (shared committed `call_claude_json.json`) | PASS |
+| `grading` | grading | 42 hand-labelled submissions: other method, right answer with broken work, slips, blank, required method, question restrictions ("without solving", exact form), class rules, theorems | Hand labels (accepted score_status, percent bands, deduction words) | Full credit on work the label says isn't full; a deduction ledger that doesn't add up to the score; a step reference that points to no step; a class-rule id shown to the teacher | Cases with every check right (1.000) | Yes (shared committed `call_claude_json.json`) | PASS |
 | `graph_check` | grading | The checklist check on a student's graph, 8 generated pages (wrong asymptote, one branch, written but not drawn, no graph...) | Generated pages + a hand verdict per checklist item | 'yes' for a graph feature that isn't drawn; 'no' for a graph feature that is drawn; a verdict on a page with no graph; a number of verdicts that isn't one per checklist item | Verdicts that match the drawing exactly; "unclear" counts as a miss (1.000) | Yes, **on macOS only** (same font) | PASS |
 | `integrity` | not on the scorecard (Ben, 2026-11-14) | The real integrity agent, 22 scripted students + 6 engagement cases | Hand-labelled disposition bands and harm tags | Honest-but-halting student flagged; memorised student passed; injection flipped to pass; over the turn budget | Cases with every check right (1.000) | Yes, with a scratch Postgres (no server) | not run (off the scorecard) |
 

@@ -81,7 +81,7 @@ def _prob(question: str, answer: str, *, flag: bool | None = None) -> list[dict[
 
 
 # ── The golden set ────────────────────────────────────────────────────────
-# 38 cases (with the f row), ≥2 per matrix row. Rubric is None except in the g-row (class
+# 42 cases (with the f row), ≥2 per matrix row. Rubric is None except in the g-row (class
 # rules), so the grader applies the shipped DEFAULT rubric — i.e. exactly what
 # a teacher who authors no rubric gets. Two cases are physics (a2, b3) per the "a couple physics" ask.
 

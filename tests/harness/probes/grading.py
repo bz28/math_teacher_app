@@ -17,7 +17,8 @@ a five-way matrix:
   (c) right answer but broken/circular work   → partial/zero (catch-wrong-work)
   (d) right method, one arithmetic slip        → "partial"
   (e) plainly wrong / blank                    → "zero"
-  (f) required method / drawing (by graphing, using elimination)
+  (f) required method / drawing / restriction (by graphing, using elimination,
+      without solving, exact form)
                                                → partial when skipped, full when done
   (h) a valid theorem other than the answer key's → "full"; an invalid one, or
       skipping a theorem the question names     → "partial"
@@ -69,9 +70,9 @@ class GradingProbe(Probe):
     name = "grading"
     needs_browser = False
     default_constraint = (
-        "Grading-quality golden set: 38 hand-labeled submissions spanning "
+        "Grading-quality golden set: 42 hand-labeled submissions spanning "
         "clean-correct, valid-alternative-method, broken-work-right-answer, "
-        "arithmetic-slip, plainly-wrong, required-method/drawing, class rules, and "
+        "arithmetic-slip, plainly-wrong, required-method/drawing/restriction, class rules, and "
         "valid-alternative-theorem. Asserts the AI grader's "
         "score_status matches the label."
     )
