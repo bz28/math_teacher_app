@@ -30,7 +30,7 @@ from api.models.llm_call import LLMCall
 from api.models.school import School
 from api.models.section import Section
 from api.models.user import User
-from api.routes.admin_spend import spend_headline, spend_series
+from api.routes.admin_spend import SpendScope, spend_facts, spend_headline, spend_series
 from tests.conftest import auth_headers
 
 _RECENT = datetime.now(UTC) - timedelta(hours=1)
@@ -249,7 +249,7 @@ async def test_month_projection_and_its_range_from_full_weeks() -> None:
             _call(3.0, created_at=datetime(2026, 11, 24, tzinfo=UTC)),  # this week
         ])
         await s.commit()
-        h = await spend_headline(s, [], now)
+        h = await spend_headline(s, await spend_facts(s, SpendScope()), now)
 
     elapsed = 25.5
     assert h["month_start"] == "2026-11-01"
@@ -344,7 +344,7 @@ async def test_the_first_hours_of_a_month_project_from_recent_weeks() -> None:
             _call(3.0, created_at=datetime(2026, 12, 1, 1, 0, tzinfo=UTC)),
         ])
         await s.commit()
-        h = await spend_headline(s, [], now)
+        h = await spend_headline(s, await spend_facts(s, SpendScope()), now)
 
     remaining_weeks = (31 - 3 / 24) / 7
     assert h["projected_month_end"] == pytest.approx(3.0 + 168.0 * remaining_weeks, abs=1e-3)
@@ -384,7 +384,7 @@ async def test_quiet_weeks_count_once_spend_ever_began() -> None:
             _call(14.0, created_at=datetime(2026, 11, 17, tzinfo=UTC)),
         ])
         await s.commit()
-        h = await spend_headline(s, [], now)
+        h = await spend_headline(s, await spend_facts(s, SpendScope()), now)
     assert h["range_weeks"] == 8
     assert h["projected_low"] == pytest.approx(21.0, abs=1e-3)  # rest of month at $0/wk
 
@@ -425,7 +425,7 @@ async def test_day_buckets_are_utc_whatever_the_database_clock() -> None:
         await s.commit()
         await s.execute(text("SET TIME ZONE 'America/New_York'"))
         try:
-            series = await spend_series(s, [], "day", now)
+            series = await spend_series(s, await spend_facts(s, SpendScope()), "day", now)
         finally:
             # Don't hand a New York clock back to the pool.
             await s.execute(text("RESET TIME ZONE"))
