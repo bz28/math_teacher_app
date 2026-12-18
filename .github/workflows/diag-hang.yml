@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [full, subset]
+        mode: [subset]
     services:
       postgres:
         image: postgres:16-alpine
