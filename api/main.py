@@ -11,6 +11,7 @@ from sqlalchemy import delete, or_, text
 
 from api.config import settings
 from api.core.entitlements import EntitlementError
+from api.core.teacher_trial import PlanLimitError
 from api.middleware.rate_limit import limiter
 from api.middleware.setup import configure_middleware
 from api.routes.admin import router as admin_router
@@ -30,6 +31,7 @@ from api.routes.practice import router as practice_router
 from api.routes.school_student_practice import router as school_student_router
 from api.routes.session import router as session_router
 from api.routes.teacher import router as teacher_router
+from api.routes.teacher_signup import router as teacher_signup_router
 from api.routes.weak_spots import router as weak_spots_router
 from api.routes.webhook import router as webhook_router
 from api.routes.work import router as work_router
@@ -149,9 +151,26 @@ async def entitlement_error_handler(request: Request, exc: EntitlementError) -> 
     )
 
 
+@app.exception_handler(PlanLimitError)
+async def plan_limit_handler(request: Request, exc: PlanLimitError) -> JSONResponse:
+    # `detail` like any HTTPException, so every client shows the sentence;
+    # the rest lets the teacher portal open its plan-limit dialog.
+    return JSONResponse(
+        status_code=403,
+        content={
+            "detail": exc.detail,
+            "error": "plan_limit",
+            "plan": exc.plan,
+            "limit": exc.limit,
+            "maximum": exc.maximum,
+        },
+    )
+
+
 app.include_router(health_router, prefix="/v1")
 app.include_router(dev_photos_router, prefix="/v1")
 app.include_router(auth_router, prefix="/v1")
+app.include_router(teacher_signup_router, prefix="/v1")
 app.include_router(session_router, prefix="/v1")
 app.include_router(practice_router, prefix="/v1")
 app.include_router(image_router, prefix="/v1")

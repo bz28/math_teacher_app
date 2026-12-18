@@ -28,6 +28,7 @@ from api.models import (  # noqa: F401
     student_record_access_log,
     teacher_invite,
     teacher_report,
+    teacher_signup,
     unit,
     user,
     visibility,

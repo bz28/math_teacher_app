@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { useAuthStore } from "@/stores/auth";
@@ -268,6 +269,12 @@ function LoginPageContent() {
               </div>
 
               <SiteSubmit loading={loading}>Sign in</SiteSubmit>
+              <p className="m-0 text-center text-sm text-ink-soft">
+                New teacher?{" "}
+                <Link href="/teacher-signup" className="font-semibold text-veradic underline underline-offset-2 hover:text-veradic-dark">
+                  Try Veradic free
+                </Link>
+              </p>
             </form>
           </>
         )}

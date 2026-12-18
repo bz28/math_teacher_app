@@ -241,7 +241,7 @@ export async function request<T>(path: string, params?: Record<string, string>):
   );
 }
 
-async function mutate<T>(path: string, method: string, body?: object): Promise<T> {
+export async function mutate<T>(path: string, method: string, body?: object): Promise<T> {
   return withAuth(
     (token) => trackedFetch(`${API_BASE}${path}`, {
       method,

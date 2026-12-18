@@ -25,6 +25,9 @@ export function Navbar() {
           <Link className={s.signin} href="/login">
             Sign in
           </Link>
+          <Link className={s.signin} href="/teacher-signup">
+            Try free
+          </Link>
           <Link className={`${s.btn} ${s.btnInk}`} href="/demo">
             Book a demo
           </Link>

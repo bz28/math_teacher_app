@@ -15,8 +15,9 @@ from api.database import Base
 #    teachers and students the institutional pro-tier bypass.
 #  - `individual` — a synthetic personal school auto-created at teacher
 #    self-signup so every teacher/student has a school_id. Hidden from
-#    admin school lists; teachers backed by one stay on the free-tier
-#    daily caps (this is the indie-teacher signal post-refactor).
+#    admin school lists (self-serve ones show on the admin Trials page);
+#    teachers backed by one stay on the free-tier daily caps (this is the
+#    indie-teacher signal post-refactor).
 SCHOOL_KIND_INSTITUTIONAL = "institutional"
 SCHOOL_KIND_INDIVIDUAL = "individual"
 SCHOOL_KINDS = (SCHOOL_KIND_INSTITUTIONAL, SCHOOL_KIND_INDIVIDUAL)
@@ -42,6 +43,15 @@ class School(Base):
     contact_email: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # When a self-serve teacher's free trial ends (api/core/teacher_trial.py).
+    # Set only on the personal school made when a teacher signs up on the
+    # website; NULL means no trial clock — every institutional school, and
+    # any individual school from before self-serve signup returned. After
+    # it passes, the teacher's classes go read-only and students can't turn
+    # in new homework. An admin extends it from the Trials page.
+    trial_ends_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True,
+    )
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -56,5 +66,9 @@ class School(Base):
         CheckConstraint(
             f"kind IN ('{SCHOOL_KIND_INSTITUTIONAL}', '{SCHOOL_KIND_INDIVIDUAL}')",
             name="ck_schools_kind",
+        ),
+        CheckConstraint(
+            f"trial_ends_at IS NULL OR kind = '{SCHOOL_KIND_INDIVIDUAL}'",
+            name="ck_schools_trial_only_individual",
         ),
     )

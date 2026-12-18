@@ -110,6 +110,8 @@ test("credential endpoints are the only /auth/ paths exempt from refresh", () =>
     "/auth/check-email",
     "/auth/forgot-password",
     "/auth/set-password",
+    "/auth/teacher-signup",
+    "/auth/teacher-signup/verify", // prefix-covered by /auth/teacher-signup
   ]) {
     assert.equal(isCredentialPath(p), true, `${p} should be a credential path`);
   }

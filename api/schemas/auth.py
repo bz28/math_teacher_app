@@ -39,9 +39,11 @@ class RegisterRequest(BaseModel):
     def enforce_invite_only_signup(self) -> None:
         """Veradic is invite-only: every new account arrives through a school.
 
-        Teachers come in on a teacher invite (sent after a demo); students
-        come in on a class invite or their teacher's join code. A signup
-        with none of the three is refused, whatever role it asks for.
+        Teachers come in on a teacher invite (sent after a demo), or open a
+        free trial account at /auth/teacher-signup (api/routes/teacher_signup.py),
+        which confirms their email first; students come in on a class invite
+        or their teacher's join code. A /auth/register signup with none of
+        the three is refused, whatever role it asks for.
 
         This replaces the old under-13 self-signup gate: students under 13
         may only sign up through their teacher's class (the school-consent
@@ -58,8 +60,8 @@ class RegisterRequest(BaseModel):
             return
         if self.role == "teacher":
             raise ValueError(
-                "Teacher accounts are set up with your school. Book a demo at "
-                "veradicai.com/demo, or use the link in your invite email."
+                "To open a free teacher account, sign up at "
+                "veradicai.com/teacher-signup, or use the link in your invite email."
             )
         raise ValueError(
             "To create a student account you need a class join code from "

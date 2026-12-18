@@ -564,12 +564,15 @@ export function FoundingSchools() {
           We&rsquo;re working with a small group of schools this year.
         </h2>
         <p className={s.lead}>
-          Veradic is invite-only while we work closely with our first schools. If your math department wants to see what
-          its students actually understand, we&rsquo;d like to hear from you.
+          We work closely with our first schools. If your math department wants to see what its students actually
+          understand, we&rsquo;d like to hear from you. Teaching on your own? Try it free with up to three classes.
         </p>
-        <p style={{ marginTop: 28 }}>
+        <p className={s.ctas} style={{ marginTop: 28 }}>
           <Link className={`${s.btn} ${s.btnGreen}`} href="/demo">
             Book a demo
+          </Link>
+          <Link className={s.link} href="/teacher-signup">
+            Try it free as a teacher
           </Link>
         </p>
       </div>

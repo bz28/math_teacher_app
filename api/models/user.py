@@ -25,12 +25,12 @@ class User(Base):
         nullable=True, index=True,
     )
 
-    # Self-reported school name from teacher self-signup, which closed
-    # on 2026-11-11 (signup is invite-only), so only pre-beta indie
-    # teachers have it; no new rows are written. Free-text, not
-    # normalized, kept as a sales signal and shown in the data export.
-    # The formal `school_id` FK above is the source of truth for school
-    # membership.
+    # Self-reported school name ("Where do you teach?") from teacher
+    # self-signup: pre-beta indie teachers, and self-serve free-trial
+    # teachers (api/routes/teacher_signup.py). Free-text, not normalized,
+    # kept as a sales signal (shown on the admin Trials page) and in the
+    # data export. The formal `school_id` FK above is the source of truth
+    # for school membership.
     signup_school_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
     # Shadow student for the teacher's "Preview as student" mode.

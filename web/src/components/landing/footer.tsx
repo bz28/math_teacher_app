@@ -24,6 +24,7 @@ export function Footer() {
           <Link href="/#rules">Responsible AI</Link>
           <Link href="/for-districts">For districts</Link>
           <Link href="/demo">Book a demo</Link>
+          <Link href="/teacher-signup">Try free as a teacher</Link>
         </nav>
         <nav aria-labelledby="f-subjects">
           <h2 id="f-subjects">Subjects</h2>

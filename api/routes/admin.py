@@ -16,6 +16,7 @@ from api.routes.admin_schools import router as schools_router
 from api.routes.admin_spend import router as spend_router
 from api.routes.admin_students import router as students_router
 from api.routes.admin_submissions import router as submissions_router
+from api.routes.admin_trials import router as trials_router
 from api.routes.admin_unit_economics import router as unit_economics_router
 from api.routes.admin_users import router as users_router
 
@@ -33,5 +34,6 @@ router.include_router(schools_router)
 router.include_router(spend_router)
 router.include_router(students_router)
 router.include_router(submissions_router)
+router.include_router(trials_router)
 router.include_router(unit_economics_router)
 router.include_router(users_router)
