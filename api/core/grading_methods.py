@@ -79,9 +79,11 @@ def _with_method_checks(schema: ToolSchema) -> ToolSchema:
     # take it back: the class setting prices the requirement, never the
     # grader (`strip_tagged_deductions`).
     ded = item["properties"]["deductions"]["items"]
+    # anyOf, not a ["string", "null"] type with a null in the enum: the
+    # API rejects enum values that don't match a type union (prod 400s,
+    # Dec 18), so the null branch is its own schema.
     ded["properties"]["method_tag"] = {
-        "type": ["string", "null"],
-        "enum": [*TAG_TYPES, None],
+        "anyOf": [{"type": "string", "enum": list(TAG_TYPES)}, {"type": "null"}],
         "description": (
             "The listed method requirement this deduction is about, else null. Don't deduct for a "
             "listed requirement; if a deduction is about one anyway, name it here."
