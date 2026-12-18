@@ -33,7 +33,7 @@ She also said email login is acceptable for a pilot, and that Radnor otherwise u
 |---|---|
 | **Zero data retention with Anthropic** (the only AI provider) | Anthropic keeps none of what we send and does not train on it. This is the strongest answer on the 1EdTech AI rubric. |
 | **De-identify AI call logs after 60 days, rather than delete them** | We keep our internal AI logs for debugging and cost tracking. After 60 days they are cut loose from the student, and known student names are replaced. A school can ask for its logs to be deleted outright after N days instead. Nothing a teacher or student sees is ever touched by this. |
-| **Students cannot delete their own accounts** | Every student account belongs to a school, and under FERPA and the PA agreement those records are the school's. Students are deleted through the school, which asks Veradic to do it. |
+| **Students cannot delete their own accounts** | Every student account belongs to a school, and under FERPA and the PA agreement those records are the school's. A student asks in the app and one of their teachers decides; the school can also ask Veradic. |
 | **72-hour breach notice to the district; 30 days' notice before material policy changes** | These match the PA agreement and the Pledge. |
 | **The GitHub debug tool may only send teacher-authoring calls** | The repo is public, so anything sent there is readable by anyone (see PR 1). |
 
@@ -110,15 +110,15 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 | 23 | Written data-retention policy, published | COPPA 312.10, 312.4(d) | 🟡 PR 7 (`docs/legal/retention-policy.md`) | — |
 | 24 | Delete or return a district's data within 60 days of a request or contract end, with written confirmation | NDPA 4.6, Exh. D; FERPA | 🟡 PR 5: "Erase data" on the admin school page deletes every account, course, submission, grade, conversation and photo in the school and produces a deletion record for the district. A single student is deleted with the admin user delete (PR 3). | `api/core/school_data.py` |
 | 25 | District access to and export of its data; respond within 30 days; parents go through the school | NDPA 2.2; Pledge 9; COPPA | 🟡 PR 5: "Export data" downloads a ZIP of the school's student data (students, grades, submissions, understanding-check conversations, tutoring sessions, photos), or one student's via `?student_id=` | `api/core/school_data.py` |
-| 26 | Students cannot delete school-owned records themselves | FERPA (school controls records); NDPA 2.1 | 🟡 PR 6 | `api/routes/auth.py` |
+| 26 | Students cannot delete school-owned records themselves | FERPA (school controls records); NDPA 2.1 | 🟡 PR 6: the server refuses a school student's self-deletion (403). Instead they request deletion on web or mobile, and one of their teachers at their own school approves (the account is deleted as an admin delete does) or declines, from the teacher dashboard; each step is in the activity log. A request with no such teacher to decide it is refused, and the student is told to ask their school | `api/routes/deletion_requests.py` |
 | 27 | Data left behind by accounts deleted before this work | 1E DC4 | 🟡 PR 8 (separate; Ben decides whether to merge) | migration |
 
 ### Consent and notice
 
 | # | Requirement | Source | Status | Where |
 |---|---|---|---|---|
-| 28 | Users agree to the terms and privacy policy at signup, and we record which version and when | Radnor (review before student accounts); Pledge 5 | 🟡 PR 6 | `api/models/user.py` |
-| 29 | Prominent notice and a fresh agreement before material policy changes | 1E General; Pledge 5 | 🟡 PR 6 (update screen on next login) and PR 7 (30-day notice commitment) | — |
+| 28 | Users agree to the terms and privacy policy at signup, and we record which version and when | Radnor (review before student accounts); Pledge 5 | 🟡 PR 6: a required checkbox on web and mobile signup; the version agreed to and the time are stored on the user. Mobile builds from before the checkbox still sign up, with nothing recorded. **They have no agreement screen either**, so those users are asked only once they update the app or sign in on the web. Nothing on the server blocks them meanwhile | `api/core/terms.py` |
+| 29 | Prominent notice and a fresh agreement before material policy changes | 1E General; Pledge 5 | 🟡 PR 6: anyone on an older or missing version sees a one-time agreement screen (web) or prompt (mobile); bump `TERMS_VERSION` with any material change. PR 7 states the 30-day notice. | `api/core/terms.py` |
 | 30 | COPPA school consent for under-13 students; terms must not shift COPPA responsibility onto the school | COPPA; FTC FAQ N | 🟡 PR 7 (terms wording). Most Radnor High School students are 13 or older. | terms |
 | 31 | The understanding-check chat never asks about PPRA-protected topics (beliefs, family, income, etc.) | PPRA | ✅ The chat only asks about the student's math work | `api/core/integrity_pipeline.py` |
 

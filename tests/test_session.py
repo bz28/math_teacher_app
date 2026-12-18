@@ -69,7 +69,7 @@ def _mock_completed_chat():
 @pytest.fixture
 async def auth_token(client: AsyncClient) -> str:
     """Register a test user (via a class join code) and return their access token."""
-    resp = await client.post("/v1/auth/register", json={
+    resp = await client.post("/v1/auth/register", json={"accept_terms": True,
         "email": f"session_test_{uuid.uuid4().hex[:8]}@test.com",
         "password": "TestPass123",
         "name": "Test",
