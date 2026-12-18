@@ -132,6 +132,10 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.backend == 'true') }}
     runs-on: ubuntu-latest
+    # A green run takes ~10 min. Without a cap, a hung test holds the job
+    # for GitHub's 6-hour default, and Railway deploys main only after CI
+    # passes, so a hang blocks every deploy behind it (it did, Dec 2026).
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16-alpine
