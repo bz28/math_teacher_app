@@ -1,0 +1,166 @@
+# Student privacy compliance register
+
+**Last updated:** November 29, 2026
+**Owner:** Veradic founders (Nathaniel, Ben)
+
+This page lists every privacy requirement a school district holds us to, where each requirement comes from, and where we stand on it. Each privacy PR updates its own rows, so this page should always describe what the code does today. If you change how student data is collected, stored, shared or deleted, update the matching row in the same PR.
+
+Districts can be given this page when they ask how we comply.
+
+---
+
+## Summary (start here)
+
+**Who asked.** Radnor High School's assistant director of instructional technology reviewed Veradic in November 2026. Before students can create accounts, Radnor vets every student-facing tool against the **1EdTech TrustEd Apps** privacy rubric. She asked for four things in particular:
+
+1. No training of AI models on student data.
+2. No targeted advertising.
+3. A clear statement of who can access student data.
+4. An acquisition clause: anyone who buys Veradic must keep a privacy policy at least as protective as ours.
+
+She also said email login is acceptable for a pilot, and that Radnor otherwise uses Microsoft or Clever single sign-on.
+
+**What they actually check.**
+
+- **1EdTech TrustEd Apps Data Privacy rubric.** 1EdTech scores our *published* privacy policy and terms with 21 questions in four groups: data collected, security, third-party sharing and advertising. Full marks require, among other things, a stated retention period of 60 days or less, full deletion on request (de-identification alone is only partial credit), a named list of every third party and what each receives, functional cookies only, and no ads or ad tracking of any kind. There is a separate five-question generative-AI rubric. It rewards disclosing the AI provider, not sharing user data with that provider, and not using prompts to improve models.
+- **Student Privacy Pledge commitments.** The Pledge itself was retired in April 2025, so there is nothing to sign. Its 14 commitments are still what districts expect, and Radnor's four asks come straight from it.
+- **Pennsylvania student data privacy agreement** (the SDPC "PA NDPA"). This is the contract a PA district will ask us to sign. Among other things it requires deletion or return of data within 60 days of a request or contract end, district access and export, breach notice within 72 hours, written agreements with every subprocessor, a yearly security review, and written notice within 60 days of a change of control.
+- **Federal and state law.** FERPA (the "school official" exception: the school directs what we keep and delete); COPPA, including the amended Rule in force since April 22, 2026 (a written data-retention policy and a written information security program); and Pennsylvania's breach notification law (the school must notify families within 7 business days, so it needs to hear from us fast). CIPA puts no direct duty on vendors. Radnor's own policies (815 / AR815 and Attachment A) also require that a teacher make every final grade decision, and that AI-detection results are never enough on their own to establish an integrity violation.
+
+**Decisions we made, and why.**
+
+| Decision | Why |
+|---|---|
+| **Zero data retention with Anthropic** (the only AI provider) | Anthropic keeps none of what we send and does not train on it. This is the strongest answer on the 1EdTech AI rubric. |
+| **De-identify AI call logs after 60 days, rather than delete them** | We keep our internal AI logs for debugging and cost tracking. After 60 days they are cut loose from the student, and known student names are replaced. A school can ask for its logs to be deleted outright after N days instead. Nothing a teacher or student sees is ever touched by this. |
+| **Students cannot delete their own accounts** | Every student account belongs to a school, and under FERPA and the PA agreement those records are the school's. Students are deleted through the school, which asks Veradic to do it. |
+| **72-hour breach notice to the district; 30 days' notice before material policy changes** | These match the PA agreement and the Pledge. |
+| **The GitHub debug tool may only send teacher-authoring calls** | The repo is public, so anything sent there is readable by anyone (see PR 1). |
+
+**What only a person can do (not code).**
+
+- Sign the PA data agreement with Radnor, and ask Radnor which template it uses and whether it looks vendors up in 1EdTech's directory.
+- Join 1EdTech (about $3,500 a year at the Affiliate tier for companies under $1M revenue; this includes privacy certification) and submit for vetting once the new website policy is live.
+- Have a lawyer review the privacy policy and terms before publishing.
+- Keep the Anthropic zero-data-retention agreement on file so it can be shown to districts.
+
+---
+
+## How to read the table
+
+| Mark | Meaning |
+|---|---|
+| ✅ | Done: true in the code or the published site today |
+| 🟡 | In an open PR in the privacy stack (named), not merged yet |
+| 📄 | Covered by policy text or an internal document, not code |
+| ⏳ | Needs a person to act (contract, sign-up, review) |
+| 🔜 | Planned for later, not in this round |
+| ⚠️ | Known gap or risk |
+
+Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E-AI** = its generative-AI rubric · **Pledge** = Student Privacy Pledge 2020 commitment number · **NDPA** = PA student data privacy agreement section · **COPPA** = 16 CFR 312 as amended 2025 · **RTSD** = Radnor policy 815 / Attachment A · **Radnor** = asked for directly in the November 2026 meeting.
+
+## Requirements
+
+### Data collection and ownership
+
+| # | Requirement | Source | Status | Where |
+|---|---|---|---|---|
+| 1 | List every data element collected, how it is collected, and why | 1E DC1–2; Pledge 8; NDPA Exh. B | 🟡 PR 7 (privacy policy data table) | `web/src/app/(legal)/privacy/page.tsx` |
+| 2 | Disclose the understanding-check activity data (tab switches, paste size, typing rhythm) | 1E DC1; Pledge 8 | 🟡 PR 7 | privacy policy |
+| 3 | The district owns student data; our license is limited to providing the service | 1E DC3; NDPA 2.1 | 🟡 PR 7 (terms license narrowed) | `web/src/app/(legal)/terms/page.tsx` |
+| 4 | Collect only what the educational purpose needs | Pledge 1, 7; COPPA 312.7 | ✅ Name, email, grade level, class work; no date of birth | `api/models/user.py` |
+
+### AI
+
+| # | Requirement | Source | Status | Where |
+|---|---|---|---|---|
+| 5 | No training of any AI model on student data, by us or the provider | Radnor; 1E-AI 5; PA Dept. of Ed guidance | ✅ We train no models. Anthropic does not train on API data. 🟡 PR 7 removes the terms wording that undercut this. | `docs/legal/subprocessors.md` |
+| 6 | The AI provider keeps no student data | 1E-AI 3 | ✅ Zero data retention agreement with Anthropic. ⏳ keep the agreement on file for districts. | — |
+| 7 | Disclose AI use, its purpose and the named provider | 1E-AI 1, 3; FPF | 🟡 PR 7 (AI section in policy and trust page) | privacy policy, trust page |
+| 8 | A teacher makes every final grade decision | RTSD Att. A; PA Dept. of Ed | ✅ Every AI grade needs teacher approval; nothing auto-posts | `docs/product/overview.md` |
+| 9 | AI-detection results alone are never treated as proof of cheating | RTSD Att. A | ✅ The understanding check raises scrutiny and never auto-flags | `docs/product/overview.md` |
+| 10 | District control over AI features | 1E-AI 2 | 📄 The district opts in by contract; Veradic is an AI product. 🔜 per-school controls | — |
+
+### Advertising and sale
+
+| # | Requirement | Source | Status | Where |
+|---|---|---|---|---|
+| 11 | No ads, no targeted or behavioral advertising, no sale of data, no non-educational profiling | Radnor; 1E ADV1–5; Pledge 2–4; NDPA 4.4, 4.7 | ✅ No ad SDKs anywhere. 🟡 PR 2: Vercel Analytics, Speed Insights and Google Analytics run only on public marketing pages (an allowlist, so new product pages are untracked by default). | `web/src/lib/marketing-paths.ts` |
+| 12 | Functional cookies only in the app; cookies disclosed | 1E SEC5 | 🟡 PR 2 (no analytics in the product) and PR 7 (cookie list) | `web/src/components/marketing-analytics.tsx` |
+
+### Who can access student data, and third parties
+
+| # | Requirement | Source | Status | Where |
+|---|---|---|---|---|
+| 13 | Say clearly who can access student data | Radnor; NDPA 4.3 | 🟡 PR 7 | privacy policy, trust page |
+| 14 | Name every third party, what it receives, and why | 1E SHR1–2; COPPA 312.4(d) | 🟡 PR 7 updates `subprocessors.md` and the trust page | `docs/legal/subprocessors.md` |
+| 15 | Student data never goes to the public GitHub repo | Radnor (who has access); 1E SHR1 | 🟡 PR 1 (debug button refuses any call that can carry student data). ✅ Leftover `improver/state` branch deleted Nov 29, 2026. | `api/routes/admin_llm.py` |
+| 16 | Signup alerts to founders carry no student name or email | Pledge 1; NDPA 4.2 | 🟡 PR 2: student alerts say only "a student signed up" | `api/routes/auth.py` |
+| 17 | Error reports carry no request bodies or user details | 1E SHR1; Pledge 10 | ✅ Already on main: Sentry sends no request bodies and no local variables | `api/main.py` |
+| 18 | Written agreements with every subprocessor, at least as strict as ours | NDPA 2.3; COPPA 312.8(c); Pledge 12 | ⏳ Collect each vendor's DPA (Anthropic, Railway, Vercel, Resend, Sentry, Stripe, RevenueCat) | — |
+| 19 | Tell districts before a subprocessor changes | 1E SHR5; NDPA Exh. B | 📄 PR 7 (commitment in policy) | privacy policy |
+| 20 | Log staff access to student records | NDPA 4.3; Pledge 10 | ✅ Partly: 8 access points logged. ⚠️ Teacher submission views and admin AI-call browsing are not logged yet. 🔜 | `api/core/audit_log.py` |
+
+### Retention, deletion and export
+
+| # | Requirement | Source | Status | Where |
+|---|---|---|---|---|
+| 21 | Deleting an account deletes everything about that person | 1E DC4; NDPA 4.6 | 🟡 PR 3 (today, deletion keeps tutoring chats and AI-call text) | `api/routes/auth.py`, `api/routes/admin_users.py` |
+| 22 | State a retention period of 60 days or less; never keep data indefinitely | 1E DC5; COPPA 312.10; Pledge 6 | 🟡 PR 4 (de-identify AI logs after 60 days; per-school deletion) and PR 7 (retention table) | — |
+| 23 | Written data-retention policy, published | COPPA 312.10, 312.4(d) | 🟡 PR 7 (`docs/legal/retention-policy.md`) | — |
+| 24 | Delete or return a district's data within 60 days of a request or contract end, with written confirmation | NDPA 4.6, Exh. D; FERPA | 🟡 PR 5 (school and single-student delete, with a deletion record) | `api/routes/admin_schools.py` |
+| 25 | District access to and export of its data; respond within 30 days; parents go through the school | NDPA 2.2; Pledge 9; COPPA | 🟡 PR 5 (school and single-student export) | `api/routes/admin_schools.py` |
+| 26 | Students cannot delete school-owned records themselves | FERPA (school controls records); NDPA 2.1 | 🟡 PR 6 | `api/routes/auth.py` |
+| 27 | Data left behind by accounts deleted before this work | 1E DC4 | 🟡 PR 8 (separate; Ben decides whether to merge) | migration |
+
+### Consent and notice
+
+| # | Requirement | Source | Status | Where |
+|---|---|---|---|---|
+| 28 | Users agree to the terms and privacy policy at signup, and we record which version and when | Radnor (review before student accounts); Pledge 5 | 🟡 PR 6 | `api/models/user.py` |
+| 29 | Prominent notice and a fresh agreement before material policy changes | 1E General; Pledge 5 | 🟡 PR 6 (update screen on next login) and PR 7 (30-day notice commitment) | — |
+| 30 | COPPA school consent for under-13 students; terms must not shift COPPA responsibility onto the school | COPPA; FTC FAQ N | 🟡 PR 7 (terms wording). Most Radnor High School students are 13 or older. | terms |
+| 31 | The understanding-check chat never asks about PPRA-protected topics (beliefs, family, income, etc.) | PPRA | ✅ The chat only asks about the student's math work | `api/core/integrity_pipeline.py` |
+
+### Security and incidents
+
+| # | Requirement | Source | Status | Where |
+|---|---|---|---|---|
+| 32 | Encryption in transit (TLS 1.2+) and at rest | 1E SEC2; NDPA 5.3 | ✅ HTTPS with HSTS; Railway encrypts its disks. ⏳ Confirm Railway's at-rest encryption in writing. | `api/middleware/security.py` |
+| 33 | Strong passwords; multifactor login or single sign-on | 1E SEC3–4 | ✅ bcrypt hashing; optional email one-time MFA. 🔜 Microsoft and Clever single sign-on. | `api/routes/auth.py` |
+| 34 | Written information security program: named coordinator, yearly risk assessment, testing, yearly review | COPPA 312.8; NDPA 5.3 | 🟡 PR 7 (`docs/legal/security-program.md`) | — |
+| 35 | Yearly security audit, shared with the district on request | NDPA 5.2 | ⏳ First one due one year after the agreement is signed | — |
+| 36 | Written breach response plan; tell the district within 72 hours | NDPA 5.4; PA breach law | ✅ `docs/legal/incident-response-policy.md`. 🟡 PR 7 states 72 hours publicly. | — |
+| 37 | Data stays in the United States | NDPA 5.1 | ✅ Railway, Vercel and Anthropic regions are in the US | `docs/legal/subprocessors.md` |
+
+### Business
+
+| # | Requirement | Source | Status | Where |
+|---|---|---|---|---|
+| 38 | Acquisition clause: any buyer is bound by the same terms; written notice within 60 days | Radnor; Pledge 13; NDPA Successors Bound | 🟡 PR 7 | privacy policy, terms |
+| 39 | A district data agreement overrides our terms | NDPA | 🟡 PR 7 | terms |
+| 40 | PA data agreement signed | Radnor; SDPC | ⏳ | `docs/legal/dpa-template.md` |
+| 41 | 1EdTech vetting / TrustEd Apps privacy seal | Radnor | ⏳ After PR 7 is live | — |
+| 42 | SOC 2 | Optional; asked by larger districts | 🔜 | — |
+
+---
+
+## Known risks
+
+- **Students can type anything into their own work.** De-identifying AI logs removes the links to the student and the names we know, but a student could still write a classmate's name in their homework. That is why the policy says "de-identified," not "anonymized."
+- **Some student-record views are not logged** (row 20).
+- **The GitHub repo is public.** PR 1 makes the debug tool refuse student data, but any future tool that sends data to GitHub must keep that rule. The workflow file carries a warning.
+- **The website currently makes claims the code does not yet meet.** For example, it promises deletion "within 30 days" and that districts can export or delete their data at any time. These are true once PRs 3–5 land, and PR 7 rewrites the wording to match. Until then, don't point a district at the current trust page.
+
+## Privacy PR stack
+
+| PR | What it does | Rows |
+|---|---|---|
+| 1 | Debug button refuses any call that can carry student data; this register | 15 |
+| 2 | Analytics on marketing pages only; signup alerts without student details (Sentry was already locked down) | 11, 12, 16 |
+| 3 | Deleting an account deletes the person's chats and unlinks their AI calls | 21 |
+| 4 | De-identify AI logs after 60 days; per-school "delete after N days" setting | 22 |
+| 5 | Export or delete a whole school or one student, with a deletion record | 24, 25 |
+| 6 | Terms checkbox with recorded acceptance; update screen; students lose self-delete | 26, 28, 29 |
+| 7 | New privacy policy, student notice, terms, trust page; retention policy and security program | 1–3, 7, 13, 14, 19, 23, 29, 30, 34, 36, 38, 39 |
+| 8 | Delete data left by accounts deleted before this work (Ben decides) | 27 |
