@@ -1,0 +1,44 @@
+name: DIAG backend hang (do not merge)
+on:
+  pull_request:
+    paths: [".github/diag/**", ".github/workflows/diag-hang.yml"]
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [full, subset]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: {POSTGRES_USER: mathapp, POSTGRES_PASSWORD: mathapp, POSTGRES_DB: mathapp_test}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql+asyncpg://mathapp:mathapp@localhost:5432/mathapp_test
+      JWT_SECRET: ci-test-secret
+      CLAUDE_API_KEY: sk-ant-ci-fake-key
+      APP_ENV: test
+      SENTRY_DSN: ""
+      PYTHONPATH: .github/diag
+      HANG_S: "120"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: "pyproject.toml\nconstraints.txt"}
+      - run: pip install -e ".[dev]" -c constraints.txt
+      - name: Hunt
+        run: |
+          end=$((SECONDS+45*60)); i=0
+          while [ $SECONDS -lt $end ]; do
+            i=$((i+1))
+            if [ "${{ matrix.mode }}" = full ]; then
+              pytest tests/ -n auto -q -p hangdiag -m "not integration" -p no:cacheprovider > run.log 2>&1 || true
+            else
+              pytest tests/test_graph_checklist.py tests/test_requires_drawing_toggle.py tests/test_requires_drawing_source.py tests/test_question_edits.py tests/test_upload_size_limit.py tests/test_unfinished_check.py -n auto -q -p hangdiag -p no:cacheprovider > run.log 2>&1 || true
+            fi
+            echo "iter $i: $(tail -1 run.log)"
+            if ls /tmp/hangdiag/*.txt >/dev/null 2>&1; then echo "HANG CAUGHT"; cat /tmp/hangdiag/*.txt; exit 1; fi
+          done
