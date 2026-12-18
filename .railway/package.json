@@ -1,0 +1,10 @@
+{
+  "name": "railway-config",
+  "private": true,
+  "type": "module",
+  "description": "Pinned Railway CLI (5.90+, needed for variables: { managed: false }) and SDK for .railway/railway.ts. Kept here, not at the repo root, so Railpack keeps detecting a Python app.",
+  "devDependencies": {
+    "@railway/cli": "5.90.8",
+    "railway": "3.26.0"
+  }
+}
