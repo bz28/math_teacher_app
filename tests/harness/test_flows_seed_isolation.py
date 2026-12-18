@@ -21,7 +21,9 @@ from tests.harness.seed import seed_world
 
 class _NoUI:
     """A page that loads but whose every element times out: the flow stops
-    right after its database setup, which is the part under test."""
+    right after its database setup, which is the part under test. A write
+    moved after the flow's first click would go unchecked here; the nightly
+    flow run (duplicate_homework after it) is what catches that."""
 
     async def goto(self, *_a: object, **_k: object) -> None:
         return None
