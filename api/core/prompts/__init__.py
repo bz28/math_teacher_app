@@ -44,6 +44,7 @@ PROMPT_VERSIONS: dict[str, int] = {
     "grading_class_rules_intro": 1,
     "grading_default_full_credit": 2,
     "grading_default_partial_credit": 1,
+    "grading_method_checks": 1,
     "grading_system": 2,
     "graph_feedback_system": 1,
     "image_extract": 1,

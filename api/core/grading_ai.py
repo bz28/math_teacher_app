@@ -26,6 +26,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core import photo_store
 from api.core.class_rubric import effective_rubric
+from api.core.grading_methods import (
+    AI_GRADING_METHODS_SCHEMA,
+    GRADING_METHOD_CHECKS,
+    MethodCosts,
+    apply_method_checks,
+    is_tagged,
+    problem_lines,
+    strip_tagged_deductions,
+)
 from api.core.homework_points import assignment_points, weighted_percent
 from api.core.late_policy import late_penalty_percent_for, set_final_score
 from api.core.llm_client import (
@@ -318,6 +327,7 @@ def _build_problem_set_block(problems: list[dict[str, Any]], *, with_points: boo
         lines.append(
             f"Answer key: {p.get('final_answer') or '(no answer key)'}"
         )
+        lines.extend(problem_lines(p))
         part = p.get("graph_part")
         if with_points and p.get("points"):
             lines.append(f"Worth: {part.work_points if part else p['points']} points")
@@ -376,6 +386,9 @@ def _build_system_prompt(
     """
     return "\n\n".join([
         _GRADING_SYSTEM.format(rubric_block=_build_rubric_block(rubric)),
+        # Only when a problem is tagged, so untagged homework sends the
+        # prompt it always did (grading_methods).
+        *([GRADING_METHOD_CHECKS] if is_tagged(problems) else []),
         _build_problem_set_block(problems, with_points=bool((rubric or {}).get("rules"))),
     ])
 
@@ -568,6 +581,7 @@ async def grade_submission_with_ai(
     # when the rubric needs them; log the versions actually sent.
     prompt_ids = ("grading_system", *prompt_ids_in(
         system, "grading_default_full_credit", "grading_default_partial_credit", "grading_class_rules_intro",
+        "grading_method_checks",
     ))
     user_message = _build_user_message(extraction, problems)
 
@@ -588,7 +602,7 @@ async def grade_submission_with_ai(
             system,
             user_message,
             LLMMode.AI_GRADING,
-            tool_schema=AI_GRADING_SCHEMA,
+            tool_schema=AI_GRADING_METHODS_SCHEMA if is_tagged(problems) else AI_GRADING_SCHEMA,
             model=MODEL_OPUS,
             max_tokens=_GRADING_MAX_TOKENS,
             timeout=_GRADING_TIMEOUT_S,
@@ -960,6 +974,8 @@ def _build_breakdown(
     rules: dict[str, int | None] | None = None,
     points: dict[str, int] | None = None,
     rule_texts: dict[str, str] | None = None,
+    method: tuple[dict[str, list[dict[str, Any]]], MethodCosts] | None = None,
+    method_later: frozenset[str] = frozenset(),
 ) -> tuple[list[dict[str, Any]], float | None]:
     """Turn the model's raw per-problem grades into the actionable
     breakdown the teacher edits, plus the averaged `ai_score`.
@@ -992,7 +1008,19 @@ def _build_breakdown(
     same final call (status, percent, ledger); the model's reasoning and
     confidence stay as it wrote them, except on a full call a class rule
     turns partial, whose reasoning names the rules (`rule_texts`).
+
+    `method` is the problems' method tags ({problem_id: tags}) and the
+    class's prices for a broken one. First any grader deduction citing a
+    tag is taken back (`grading_methods.strip_tagged_deductions`): the
+    class prices a tag, never the grader. Then each broken tag is priced
+    in code after the points sizing (`apply_method_checks`), except on
+    problems in `method_later` (graph problems, priced once combined).
     """
+    if method is not None:
+        for g in grades:
+            bid = pos_to_bid.get(g.get("problem_position"))
+            if bid and method[0].get(bid):
+                strip_tagged_deductions(g, method[0][bid])
     for g in grades:
         raw_conf = g.get("confidence")
         if isinstance(raw_conf, (int, float)):
@@ -1104,12 +1132,19 @@ def _build_breakdown(
     by_bid = {pos_to_bid.get(g.get("problem_position")): g for g in grades}
     for entry in breakdown:
         _charge_in_points(entry, weights.get(entry["problem_id"], 0), rules or {})
+        raw = by_bid.get(entry["problem_id"])
+        if method is not None and entry["problem_id"] not in method_later:
+            tags, costs = method
+            apply_method_checks(entry, raw, tags.get(entry["problem_id"]) or [], costs,
+                                weights.get(entry["problem_id"], 0))
         # The review page reads the raw grade as "the AI's call" (to show
         # it, spot a teacher edit, and revert to it), so it carries the
         # call as grading made it, not the model's pre-points numbers.
-        if (raw := by_bid.get(entry["problem_id"])) is not None:
+        if raw is not None:
             raw.update(score_status=entry["score_status"], percent=entry["percent"],
                        deductions=[dict(d) for d in entry["deductions"]])
+            if "method_checks" in entry:
+                raw.update(method_checks=entry["method_checks"], student_feedback=entry["feedback"])
     ai_score = weighted_percent(((e["problem_id"], e["percent"]) for e in breakdown), weights)
     return breakdown, ai_score
 
@@ -1247,10 +1282,18 @@ async def run_ai_grading_for_submission(
 
     # The class's rules plus this homework's own rubric — what the grader
     # applies, and what the grade row freezes below.
-    course_rubric = (await db.execute(
-        select(Course.rubric).where(Course.id == assignment.course_id)
-    )).scalar_one_or_none()
+    course_rubric, cap, deduct = (await db.execute(
+        select(Course.rubric, Course.method_ignored_cap_percent, Course.wrong_form_deduct_percent)
+        .where(Course.id == assignment.course_id)
+    )).one()
     rubric = effective_rubric(course_rubric, assignment.rubric)
+    # A tagged problem's broken tag is priced by the class's settings
+    # (grading_methods); the grade row freezes the prices it used.
+    costs = MethodCosts(ignored_method_cap=cap, wrong_form_deduct=deduct)
+    if is_tagged(problems):
+        rubric = {**(rubric or {}), "method_costs": {
+            "ignored_method_cap": cap, "wrong_form_deduct": deduct,
+        }}
 
     # A graph problem with a checklist is graded in two parts: its
     # drawing against the checklist, alongside the grader, which grades
@@ -1336,6 +1379,10 @@ async def run_ai_grading_for_submission(
         rule_texts={r["id"]: r.get("text") or "" for r in (rubric or {}).get("rules", [])},
         # A graph problem's grader grade is the work part's.
         points={bid: parts[bid].work_points if bid in parts else n for bid, n in points.items()},
+        # A graph problem's method tags are priced on the whole problem,
+        # drawing included, once its two parts are combined (below).
+        method=({p["bank_item_id"]: p.get("method_requirements") or [] for p in problems}, costs),
+        method_later=frozenset(parts),
     )
     graph_checks: dict[str, Any] | None = None
     if parts:
@@ -1347,6 +1394,16 @@ async def run_ai_grading_for_submission(
         # The grader wrote its note before the drawing was marked; the
         # student reads one written from both parts (`graph_feedback`).
         await _rewrite_graph_notes(combined, by_bid, problems, checks, user_id, submission_id)
+        # A broken method tag caps the WHOLE problem, drawing points
+        # included: priced here on the combined grade, after the note is
+        # rewritten so the student's method sentence is never lost.
+        raw_by_bid = {pos_to_bid.get(g.get("problem_position")): g for g in grades}
+        tags_by_bid = {p["bank_item_id"]: p.get("method_requirements") or [] for p in problems}
+        for pid in parts:
+            if pid in by_bid:
+                apply_method_checks(by_bid[pid], raw_by_bid.get(pid), tags_by_bid.get(pid) or [],
+                                    costs, points.get(pid, 0))
+        ai_score = weighted_percent(((e["problem_id"], e["percent"]) for e in breakdown), points)
         for g in grades:
             e = by_bid.get(pos_to_bid.get(g.get("problem_position")) or "")
             if e and e["problem_id"] in parts:
@@ -1355,6 +1412,8 @@ async def run_ai_grading_for_submission(
                 g.update(percent=e["percent"], score_status=e["score_status"],
                          deductions=[dict(d) for d in e.get("deductions") or []],
                          student_feedback=e.get("feedback"))
+                if "method_checks" in e:
+                    g["method_checks"] = e["method_checks"]
     # The per-problem percents ai_score weighs, so a later points change
     # can re-weigh the AI's call without regrading (homework_points).
     result["problem_percents"] = {e["problem_id"]: e["percent"] for e in breakdown}
