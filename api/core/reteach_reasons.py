@@ -61,6 +61,7 @@ from sqlalchemy import Text, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.background_tasks import wait_for_running
 from api.core.cost_tracker import PlatformStopError
 from api.core.insights_counting import counted_breakdown, is_flagged, missed_full_credit, tally
 from api.core.llm_client import MODEL_HAIKU, LLMMode, call_claude_json
@@ -516,8 +517,5 @@ async def _refresh_now(pair: tuple[uuid.UUID, uuid.UUID]) -> None:
 
 async def drain_refresh_tasks() -> None:
     """Test helper: wait for every kick scheduled on this event loop. A
-    test run on another loop (anyio's) leaves its kicks to finish there:
-    awaiting them here would raise."""
-    loop = asyncio.get_running_loop()
-    while mine := [t for t in _KICKS if t.get_loop() is loop]:
-        await asyncio.gather(*mine, return_exceptions=True)
+    test run on another loop (anyio's) leaves its kicks to finish there."""
+    await wait_for_running(_KICKS)

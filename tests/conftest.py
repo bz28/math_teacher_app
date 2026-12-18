@@ -13,7 +13,6 @@ from tests.xdist_db import worker_database_url
 # Under pytest-xdist each worker gets a database of its own (see the module).
 os.environ["DATABASE_URL"] = worker_database_url(os.environ["DATABASE_URL"])
 
-import asyncio
 import base64
 import io
 import uuid
@@ -28,6 +27,7 @@ from PIL import Image
 from sqlalchemy import text
 
 from api.core.auth import create_access_token, hash_password
+from api.core.background_tasks import wait_for_running
 from api.core.cost_tracker import cost_tracker
 from api.core.graph_checklist import drain_checklist_tasks
 from api.core.llm_client import _circuit
@@ -383,11 +383,7 @@ async def _drain_fire_and_forget_pools() -> None:
     """
     from api.core import llm_logging
 
-    for _ in range(10):
-        tasks = list(llm_logging._background_tasks)
-        if not tasks:
-            return
-        await asyncio.gather(*tasks, return_exceptions=True)
+    await wait_for_running(llm_logging._background_tasks)
 
 
 @pytest.fixture(autouse=True)

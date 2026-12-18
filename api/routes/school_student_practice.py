@@ -42,6 +42,7 @@ from sqlalchemy.orm import undefer
 
 from api.core import photo_store
 from api.core.audit_log import client_ip, record_student_activity
+from api.core.background_tasks import wait_for_running
 from api.core.constants import MAX_SUBMISSION_FILES
 from api.core.extraction_queue import drain as extraction_drain
 from api.core.extraction_queue import enqueue_submission as enqueue_extraction
@@ -125,20 +126,14 @@ async def drain_integrity_background_tasks() -> None:
     explicit. This is the only external contract — tests call this,
     nothing else should.
 
-    Loops until both task sets stay empty across a pass because the
-    integrity pipeline's main task spawns diagnosis-seeding sub-tasks
-    on its own session (fire-and-forget so they don't block the
-    student's kickoff). A single-pass drain can miss diagnosis tasks
-    spawned right at the parent's last microtask. Cap at 10 iterations
-    so a runaway spawner can't hang tests forever.
+    Covers both task sets, including diagnosis-seeding sub-tasks the
+    integrity pipeline's main task spawns on its own session
+    (fire-and-forget so they don't block the student's kickoff) while
+    we wait.
     """
     from api.core.integrity_pipeline import _BACKGROUND_DIAGNOSIS_TASKS
 
-    for _ in range(10):
-        tasks = list(_BACKGROUND_TASKS) + list(_BACKGROUND_DIAGNOSIS_TASKS)
-        if not tasks:
-            return
-        await asyncio.gather(*tasks, return_exceptions=True)
+    await wait_for_running(_BACKGROUND_TASKS, _BACKGROUND_DIAGNOSIS_TASKS)
 
 
 async def _drain_extraction_quietly(submission_id: uuid.UUID) -> None:
