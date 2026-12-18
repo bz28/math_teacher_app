@@ -55,6 +55,9 @@ def configure_middleware(app: FastAPI) -> None:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
+        # Downloads (CSV exports, the district data ZIP) name their file in
+        # Content-Disposition; a cross-origin page can only read it if exposed.
+        expose_headers=["Content-Disposition"],
         # The web app calls this API cross-origin with a bearer token, so
         # each new URL costs a preflight round trip before the real
         # request. Let the browser reuse a preflight for 2h (Chrome's
