@@ -8,15 +8,15 @@ const TOPICS: Topic[] = [
     heading: "Data hosting & retention",
     bullets: [
       "Student and school data is stored in encrypted databases hosted in United States data centers. Backups are encrypted at rest.",
-      "Schools can request a full data export or deletion at any time.",
-      "On account closure, identifiable data is deleted within 30 days. We retain only the anonymized aggregates we need to keep the service running.",
+      "Schools can request a full data export (delivered within 30 days) or deletion (done within 60 days, with a written record) at any time.",
+      "When a contract ends, the school's data is deleted within 60 days. Our internal AI request log is de-identified after 60 days, and its text is deleted with the school's data.",
       "We don’t build advertising profiles. We don’t sell data. Identifiable student data isn’t shared with third parties beyond the infrastructure providers needed to operate the service.",
     ],
   },
   {
     heading: "Model safety & content moderation",
     bullets: [
-      "Veradic runs on top of Anthropic’s Claude with a classroom-safety system prompt layered on. The model is instructed not to do students’ homework for them, to refuse off-topic conversations, and to decline requests that would help a student cheat.",
+      "Veradic runs on Anthropic’s Claude under a zero data retention agreement, so Anthropic keeps none of what we send and never trains on it, with a classroom-safety system prompt layered on. The model is instructed not to do students’ homework for them, to refuse off-topic conversations, and to decline requests that would help a student cheat.",
       "In school mode, students only work on what their teacher assigned: they photograph their own homework for grading, and practice on problems their teacher approved. They can ask about a step of a practice problem, but they can’t chat freely with the AI.",
       "In the school app, students only talk to the AI about their own assigned problems. There’s no general-purpose chat for them to misuse.",
     ],
