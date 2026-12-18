@@ -312,7 +312,7 @@ async def _interleave(
 
     The commit is slipped in through the requires-drawing classifier,
     which a question edit awaits between loading the row and committing."""
-    from api.routes import teacher_question_bank
+    from api.core import question_derived
 
     old = source_of(QuestionBankItem(question=QUESTION, final_answer=ANSWER))
 
@@ -322,7 +322,7 @@ async def _interleave(
         ))
         return True
 
-    monkeypatch.setattr(teacher_question_bank, "classify_requires_drawing", background_write_lands)
+    monkeypatch.setattr(question_derived, "classify_requires_drawing", background_write_lands)
     await _patch(client, hw, question="Graph $y = \\frac{1}{x - 3}$.")
 
 

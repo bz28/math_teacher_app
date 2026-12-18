@@ -671,6 +671,39 @@ UNIT_SUGGESTIONS_SCHEMA: ToolSchema = {
     },
 }
 
+# A question's method tags (api/core/method_requirements.py): the four
+# fixed types, each with the question's own wording. Shared by the
+# classifier and by the calls that write or read a question, which tag it
+# for free (GENERATE_QUESTIONS_SCHEMA, REGENERATE_QA_SCHEMA).
+_METHOD_REQUIREMENTS_PROPERTY: dict[str, Any] = {
+    "type": "array",
+    "description": (
+        "How the question restricts the way it must be answered, from a fixed menu. "
+        "no_solving: forbids working it out ('without solving', 'by inspection'). "
+        "required_method: requires a specific method or theorem ('by elimination', "
+        "'using slopes'); never graphing or a free choice. exact_form: the answer must "
+        "be in a stated exact or simplified form ('exact value', 'in terms of π'). "
+        "show_prove: asks for a proof or justification ('prove', 'show that', "
+        "'justify'). Each type at most once; empty when nothing restricts it."
+    ),
+    "items": {
+        "type": "object",
+        "properties": {
+            "type": {
+                "type": "string",
+                "enum": ["no_solving", "required_method", "exact_form", "show_prove"],
+            },
+            "phrase": {
+                "type": "string",
+                "description": "The question's own words that make the restriction, copied exactly.",
+            },
+        },
+        "required": ["type", "phrase"],
+        "additionalProperties": False,
+    },
+}
+
+
 # ---------------------------------------------------------------------------
 # Assignment generation
 # ---------------------------------------------------------------------------
@@ -717,9 +750,10 @@ GENERATE_QUESTIONS_SCHEMA: ToolSchema = {
                                 "meaning something else (draw a card)."
                             ),
                         },
+                        "method_requirements": _METHOD_REQUIREMENTS_PROPERTY,
                         "figure_spec": _FIGURE_SCHEMA,
                     },
-                    "required": ["title", "text", "difficulty", "requires_drawing"],
+                    "required": ["title", "text", "difficulty", "requires_drawing", "method_requirements"],
                     "additionalProperties": False,
                 },
             },
@@ -854,9 +888,13 @@ REGENERATE_QA_SCHEMA: ToolSchema = {
                     "meaning something else (draw a card)."
                 ),
             },
+            "method_requirements": _METHOD_REQUIREMENTS_PROPERTY,
             "figure_spec": _FIGURE_SCHEMA,
         },
-        "required": ["title", "question", "solution_steps", "final_answer", "requires_drawing"],
+        "required": [
+            "title", "question", "solution_steps", "final_answer", "requires_drawing",
+            "method_requirements",
+        ],
         "additionalProperties": False,
     },
 }
@@ -1956,5 +1994,19 @@ GRAPH_FEEDBACK_SCHEMA: ToolSchema = {
             },
         },
         "required": ["feedback"],
+    },
+}
+
+
+# One question in, its method tags out. Used for question text that no
+# generation call wrote (a teacher's edit, an accepted Workshop rewrite).
+METHOD_REQUIREMENTS_SCHEMA: ToolSchema = {
+    "name": "return_method_requirements",
+    "description": "List how the question restricts the way it must be answered.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"tags": _METHOD_REQUIREMENTS_PROPERTY},
+        "required": ["tags"],
+        "additionalProperties": False,
     },
 }

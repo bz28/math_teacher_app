@@ -53,6 +53,7 @@ from api.core.llm_client import MODEL_REASON, LLMMode, call_claude_json, call_cl
 from api.core.llm_schemas import (
     REGENERATE_QA_CONSTRUCTION_SCHEMA,
 )
+from api.core.method_requirements import combine_method_requirements
 from api.core.part_labels import PRACTICE_SINGLE_ANSWER_RULE, is_multi_part
 from api.core.practice import generate_distractors
 from api.core.prompts import load_prompt
@@ -742,6 +743,7 @@ def snapshot_history(item: QuestionBankItem) -> None:
     item.previous_figure_svg = item.figure_svg
     item.previous_figure_facts = item.figure_facts
     item.previous_requires_drawing = item.requires_drawing
+    item.previous_method_requirements = item.method_requirements
 
 
 _REGENERATE_SYSTEM_TEMPLATE = load_prompt("bank_regenerate_system")
@@ -962,5 +964,13 @@ async def regenerate_one(
         item.distractors = None
     # Status is preserved (approved stays approved). New rows from /generate
     # already start as pending; this only affects already-curated items.
+    # Its method tags too, the same way (api/core/method_requirements.py).
+    # Written last, after every model call: a teacher's tag edit from another
+    # page can commit during those calls, so the tags are re-read under a row
+    # lock held only from here to the commit, and theirs win.
+    await db.refresh(item, attribute_names=["method_requirements", "method_requirements_teacher_set"],
+                     with_for_update=True)
+    if not item.method_requirements_teacher_set:
+        item.method_requirements = combine_method_requirements(new_question, result.get("method_requirements"))
     item.updated_at = datetime.now(UTC)
     await db.commit()

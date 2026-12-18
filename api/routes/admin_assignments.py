@@ -33,7 +33,7 @@ from api.models.question_bank import (
     QuestionBankGenerationJob,
     QuestionBankItem,
 )
-from api.models.question_edit import FIELD_REQUIRES_DRAWING, QuestionEdit
+from api.models.question_edit import FIELD_METHOD_REQUIREMENTS, FIELD_REQUIRES_DRAWING, QuestionEdit
 from api.models.section import Section
 from api.models.user import User
 from api.services.bank import hydrate_assignment_content, problem_ids_in_content
@@ -168,9 +168,10 @@ async def get_assignment(
                         select(QuestionEdit.bank_item_id)
                         .where(
                             QuestionEdit.bank_item_id.in_(parsed),
-                            # Toggling "requires a drawing" is a grading
-                            # setting, not an edit to the generated problem.
-                            QuestionEdit.field != FIELD_REQUIRES_DRAWING,
+                            # Toggling "requires a drawing" or editing the
+                            # method tags is a grading setting, not an
+                            # edit to the generated problem.
+                            QuestionEdit.field.notin_((FIELD_REQUIRES_DRAWING, FIELD_METHOD_REQUIREMENTS)),
                         )
                         .distinct()
                     )

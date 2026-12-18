@@ -30,6 +30,7 @@ from api.core.drawing_requirement import combine_requires_drawing
 from api.core.image_utils import to_content_block
 from api.core.llm_client import MODEL_REASON, LLMMode, call_claude_vision
 from api.core.llm_schemas import GENERATE_QUESTIONS_SCHEMA
+from api.core.method_requirements import combine_method_requirements
 from api.core.part_labels import PRACTICE_SINGLE_ANSWER_RULE, is_multi_part
 from api.core.practice import generate_distractors
 from api.core.prompts import load_prompt
@@ -188,6 +189,8 @@ async def _extract_from_files(
         }
         if isinstance(q.get("requires_drawing"), bool):
             entry["requires_drawing"] = q["requires_drawing"]
+        if isinstance(q.get("method_requirements"), list):
+            entry["method_requirements"] = q["method_requirements"]
         normalized.append(entry)
     return normalized
 
@@ -755,6 +758,8 @@ class _ItemSaver:
                 # The generation/extraction call's own answer (it wrote or read
                 # the question — no extra call), OR'd with the regex.
                 requires_drawing=combine_requires_drawing(q["text"], q.get("requires_drawing")),
+                # The same call's method tags, added to the keyword net's.
+                method_requirements=combine_method_requirements(q["text"], q.get("method_requirements")),
                 solution_steps=s.get("steps") or None,
                 final_answer=s.get("final_answer") or "",
                 distractors=distractors or None,

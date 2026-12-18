@@ -1,0 +1,2343 @@
+{
+  "04545e57d192dfd1744e2dd92dc232e1": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find $x$. You do not need to justify your answer.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.061768
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "07befb79460ab425e3ff1ceb6b3b68a2": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || A school raises funds by selling 200 tickets. How much is raised at $5 each?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.979114
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "0be80eb2055b56e106e4e60415bd0305": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the slope of the line. Explain your reasoning.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.048322
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "0c9e19cbbc03318517a0f1178852087a": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find $\\sin(\\theta)$ using a Pythagorean identity.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.917046
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "using a Pythagorean identity",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "0e262059ca776213c432b62fa1249c94": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || The bus costs exactly $5. How much do 4 rides cost?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.016099
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "0e7c9c365a41ba48439ee1db537832a4": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Classify the triangle by its sides.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.0673358
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "0f3726c720ebb1f48459000227ed77a7": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || The transformation maps $ABC$ to $A'B'C'$ by a rotation of $90\u00b0$. Find $A'$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9826539
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "149be48c9c593536ef1f55b69c052aab": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || A line is represented by the equation $y = 2x + 3$. Find its slope.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9606369
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "22d932a76c450010403eab91176032c1": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Lines $a \\parallel b$ are cut by two transversals, forming a triangle between them.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9473789
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "2813a8c866d789e0a2e1455064243e43": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the circle graph to find the percent who walk.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.008217
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "2b736aac5e3016b14d917fdaeceeba06": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || The population is given by the equation $P = 200e^{0.03t}$. Find $P(10)$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.959517
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "2c4ac068edb2d83cb5d8f65c872dd30a": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Maya solved $x^2 - 4x = 5$ using the quadratic formula. Identify and correct her mistake.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.029532
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "317580501ba25f4968822aa8d0383416": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the Pythagorean identity to find $\\cos\\theta$, then find $\\tan\\theta$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.918842
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Use the Pythagorean identity",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "336c4ca8915ab7d03b58058b7ed1e73d": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the box plot to find the median.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9845152
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "337a2ba3aeba030ff4b2d86082ea028c": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Evaluate $\\tan(-210\u00b0)$ exactly.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.933429
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "exactly",
+          "type": "exact_form"
+        }
+      ]
+    }
+  },
+  "33c7f28d23cd72e4b238e0d1c691b7bf": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || The height of a ball is modeled by the function $h(t) = -16t^2 + 64t$. Find the maximum height.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.958333
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "34a90b7caf981666b69726a05cc22a67": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Write the expression in simplest form.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.023403
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "34e1c08545a6011c44c13b4103082f2c": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Write a two-column proof using triangle congruence (SSS or SAS) and CPCTC.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.931614
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "using triangle congruence",
+          "type": "required_method"
+        },
+        {
+          "phrase": "two-column proof",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "3507178c40b3c25b413aa2eb05861669": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Give a convincing argument that the product of two odd numbers is odd.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.92644
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "argument",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "35175c4cda1ffe0a794513b9af209d07": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Can she save $500 without working overtime?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.014671
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "35e44764376730813cc4a15908d03585": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Do not use L'Hopital's rule. Evaluate the limit.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9753442
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "38352e6480ac241039d421ce310c1751": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Describe, step by step, how you would bisect the segment.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.065563
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "38b56046e34d4da1fd1983de226f4b2c": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Write $0.75$ as a fraction.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.957294
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "3a5d6c9599689a2a011faf2ea192669c": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Do not round intermediate values. Round your final answer to the nearest tenth.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.042924
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "3b492412768265010feb46a49ddbb73e": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Write a paragraph proof that the base angles are congruent.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.939451
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "proof",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "3b4e78fc8f28b1c0a0c3d0394c45aefd": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Without actually multiplying, find the sign of the product.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.911534
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Without actually multiplying",
+          "type": "no_solving"
+        }
+      ]
+    }
+  },
+  "3cda797d5ad2d380a09dfa6905d3cae0": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Answer each part using complete sentences.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9502668
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "3d2fcd959a41dd0879144b4ee2a20355": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Kim earns $8 per hour by babysitting. How much does she earn in 6 hours?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9779232
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "3faa38c674acfd9de90c5a750a8eeb89": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || A farmer will use fencing to enclose a rectangular pen.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.997322
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "42006feb5fffd3b2f2b289515330e587": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the number of calories burned by running 3 miles.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.0280378
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "463ecef7f3940c12679db9b43d83360b": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use a counterexample to show the claim is false.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.92917
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Use a counterexample",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "4c26f4130ded62bf212622f80defb679": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Using your value of $x$, find $m\\angle AED$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.951205
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "4ed5a6332445b9536917fe069f578436": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || How many planes are determined by three non-collinear points?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9483452
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "54a259a5ff069dd16fc571fb4d874695": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Do not use the quadratic formula. Solve $x^2 - 5x + 6 = 0$ by factoring.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.913953
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "by factoring",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "552b12f57f2fbfd5a681174c75b46370": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Which property would you use to justify step 3?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.024877
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "56175580aa459a579c36d2ca8c9b53bd": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || The factory will employ more workers next year. How many will it have?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.998621
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "58ea7dfd16949d327ca74f5ad02033e4": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Solve the system using the substitution method. $$y = 3x - 4$$ $$2x + y = 6$$",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9120262
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "using the substitution method",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "59c4774282824cace369ab669355e3c1": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Through any two points there is exactly one line. How many lines pass through $A$ and $B$?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.059715
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "5e77a14b1b378bdd0637fa4bb28b09c0": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the recipe to find how many cups of flour are needed for 3 batches.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9857411
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "5ef8c59a46cc5352165a7b7aae881a93": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Rather than solving, decide whether $(x-4)^2 = -9$ has real solutions.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.921372
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Rather than solving",
+          "type": "no_solving"
+        }
+      ]
+    }
+  },
+  "60ef625954f973e5815552ab1d0fed30": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find exactly when the ball hits the ground.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.017513
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "61dd57bdc3dd4f1cf5b1d9126ae18d77": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || State the domain and range of $f(x)$ using interval notation.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.949307
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "6551c5c7641066256359ea8e3c7d724a": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Prove the triangles are congruent using the Hypotenuse-Leg (HL) theorem.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9176152
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "using the Hypotenuse-Leg",
+          "type": "required_method"
+        },
+        {
+          "phrase": "Prove",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "6565e7c533b10b4abd2ce6dbbf4bc356": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Ana saved $5 by using a coupon. What was the original price?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.980285
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "65ce0d27ce460501f88e05a3b34b922a": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use $\\pi \\approx 3.14$ to find the area.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.074402
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "67b52f7596ef3eb35d3a6d768c286471": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Solve $x^2 + 6x + 2 = 0$ by completing the square.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.913449
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "by completing the square",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "69093bf31d542c1353928163e7c951c7": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || The company needs to verify 300 orders per day. How many in a week?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.991425
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "69954e4f3246cef51f54143f3199b7c5": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use x to represent the unknown number and write an equation.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.969549
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "6d7e52c1145301034987cda5f86d14c1": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Simplify completely: $\\dfrac{(3x^{2}y^{-1})^{3}}{9x}$",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.944381
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "6fc34dd8281266322359881dec004fe3": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Determine algebraically whether each function is even, odd, or neither.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.915911
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "algebraically",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "717731ca61baaa3974db1bb78f8fadc6": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || To verify a password, a site checks 4 characters. How many codes are possible?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.992922
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "73fcbaadff6c8091a71627a6e39382b4": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Solve by elimination: $x + y = 3$, $x - y = 1$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9129658
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "by elimination",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "755791f3e3d4a99b69d4ab8394aa7045": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Determine how much money Sam earns by mowing 5 lawns.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.011498
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "7662b0ee4aac55ab7d7126ae966169f4": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find all solutions. Give your answers as exact times.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.930065
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "exact times",
+          "type": "exact_form"
+        }
+      ]
+    }
+  },
+  "76d8ea77383280e734a9e9842724264f": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Two cards are drawn without replacement. Find the probability both are hearts.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.956278
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "78afc50e78e45df73304dac170aa3941": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || How much flour does she use in each batch?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.996011
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "7a60c277b8f407d8bb888db8abd4185b": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find $QS$. Leave answers in simplest radical form.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.935173
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "simplest radical form",
+          "type": "exact_form"
+        }
+      ]
+    }
+  },
+  "80614840a7cce7aad6f08543a97b1343": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Apply the quadratic formula to solve $2x^2 + 3x - 4 = 0$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9221172
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Apply the quadratic formula",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "82245ee49f75dcf674acc8dfcf400a55": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Solve the system using substitution or elimination. State which method you used.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.0390458
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "84645051d022329f0bf0485cd6f7c4dc": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the Law of Sines to find $b$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.930847
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Use the Law of Sines",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "85d1fe08d38d1075f589d40eac1c525d": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Solve $x^2 = 9$. (Optional) verify by substituting.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.069222
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "88479a60c8cf7f79e92223a400998c0f": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || State whether the triangles can be proved congruent by SSS, SAS, or neither.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9531221
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "9042597c184fedba72a8476e12021370": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Using the function $f(x) = x^2$, find $f(3)$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9649532
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "944651298ab950c43ba94db82d7e9593": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the frequency table to find the mean.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.987134
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "944706bd991d7dd3b682a13877db3d15": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Complete the two-column proof by filling in each blank Statement and Reason.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9403489
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Complete the two-column proof",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "96017b59c27fb6423c76ec7d5ed957aa": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the probability of getting exactly four heads in six flips.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.970656
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "97ffe605621512f34b835941a9532a39": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the slope and use it to write the equation of the line.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.002121
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "997be2ad336cf513d7b27994407469ee": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the number of hands that contain exactly 3 aces.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.018961
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "9ba95b2be2968391347fef424c7b2d3d": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Verify the identity $(\\sec\\theta + \\tan\\theta)(\\sec\\theta - \\tan\\theta) = 1$ by transforming the left side into the ",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.918216
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "by transforming the left side",
+          "type": "required_method"
+        },
+        {
+          "phrase": "Verify",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "9fbf06d967d3ad4da69a87c3b89f3528": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the inequality to find the maximum number of tickets.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.035858
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "a0f3f9efa8174496d07a19b630334b3d": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find $f(x + 3)$ and simplify completely.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9359732
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "simplify",
+          "type": "exact_form"
+        }
+      ]
+    }
+  },
+  "a27d109ea4a5e8267d51801125044ba3": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the formula from part (b) to find the area.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.03249
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "a41cef93069bffb11b5162443cba0143": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Determine whether the lines are parallel, perpendicular, or neither. Justify your answer using slopes.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9154088
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "using slopes",
+          "type": "required_method"
+        },
+        {
+          "phrase": "Justify",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "a71b6d3e942a1c01f3a9e9007417af60": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Do not solve. Determine whether the system has one solution, no solution, or infinitely many solutions.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.920118
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Do not solve",
+          "type": "no_solving"
+        }
+      ]
+    }
+  },
+  "a86dc9015d82847cac3e17df8e45a628": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find $m\\angle B$. Hint: use the Triangle Sum Theorem.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.057566
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "a87b3bcef4f086276654a702d004f784": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Is it possible to prove the statement? Explain.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.020405
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "a96ccdbc746da9a365741e7e78817f22": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the map to find the angle between the two roads.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.00666
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "a9ac27daa023642e4d8dcac5a4a3126d": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the value of $x$ without the use of a calculator.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.988464
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "a9d364799baafa72936587ad95a74a0c": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Each term is found by adding 3 to the previous term. Find the 10th term.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.981458
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "aaa4111d743991706679116d3bb965fc": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Solve $\\sqrt{x+3} = x - 3$ by squaring both sides.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9149141
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "by squaring both sides",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "ac88f9c5effdfb7d63c621111f993854": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Determine whether 85 is an outlier using the 1.5 \u00d7 IQR rule.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.928426
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "using the 1.5 \u00d7 IQR rule",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "accd40c3d5db2f67b9bf504240e21d5c": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Begin by squaring both sides, then check all solutions.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.914431
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "by squaring both sides",
+          "type": "required_method"
+        },
+        {
+          "phrase": "check all solutions",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "acf22812777447be68f728452fb58059": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the profit earned by selling 40 shirts at $12 each.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.02652
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "ae666ea018354837700180a05fe0f990": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Write your answer as a fraction.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.052898
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "b07cbe347387541d7ac7552379f8d649": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the balance in the account by graduation.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.013215
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "b17cd2bb4c09d15b2707492d9a6c426c": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the triangle below to find $x$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.967344
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "b5b0cf02826ebae8ae35bfff2e30665a": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Justify each step using parallel line theorems.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.919481
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "using parallel line theorems",
+          "type": "required_method"
+        },
+        {
+          "phrase": "Justify",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "b9d8501ef47b26f98f0cfc9d35e90161": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use a scientific calculator to evaluate $\\log 7$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.971837
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "baab811585a3fc53af9d61d2a8abd9a3": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the perimeter using inches.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.003778
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "c1dfafbeee5385890adcda655fe65c04": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Without graphing, decide whether the lines are parallel.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.910656
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Without graphing",
+          "type": "no_solving"
+        }
+      ]
+    }
+  },
+  "c49b9b986fcc7f748bf8a6ebf8b93ea2": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Without actually dividing, decide whether $x - 2$ is a factor.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.920728
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Without actually dividing",
+          "type": "no_solving"
+        }
+      ]
+    }
+  },
+  "c6fc41f9b78d0d044abf88d2558a6d93": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the hypotenuse. (Hint: use the Pythagorean theorem.)",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.0560021
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "c96c7c69f4a8fcd3589443928dd830a3": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Prove: $\\ell \\parallel m$. Write a two-column proof.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.936807
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Prove",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "cb2978b2b73bb2f6f6c1d51ea43353c9": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Using the unit circle, find the exact values of $\\cos(4\\pi/3)$ and $\\sin(4\\pi/3)$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.916487
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Using the unit circle",
+          "type": "required_method"
+        },
+        {
+          "phrase": "exact",
+          "type": "exact_form"
+        }
+      ]
+    }
+  },
+  "cc65a67537f4c08e4c0757c35fe0d774": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Simplify: $(2x^{3}y^{-2})^{4}$",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.943421
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "cf8fffbacf4013d67fbc073ab504bdf2": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find $x$. Then verify that the three angles sum to $180\u00b0$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9385412
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "verify",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "cf95673ccef9d9837849dfa716fe4927": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the circle to find the circumference.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.009879
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "d04534ff92981058d4e1b1f20c3bfde6": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Solve the system by graphing. Identify the solution as an ordered pair.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.941267
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "d177143c8bd2937fb3ee8f18957430b0": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Without a calculator, determine the sign of $\\sin 210\u00b0$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9541628
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "d2765e780c057ac6f8f453da3bb5edeb": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || The results show that 30% of students walk. How many of 500 students walk?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.990083
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "d4821534c8268a34931504dc408d593a": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use pi = 3.14 to find the area of the circle.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9617028
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "d5a01faab8f0cfd3e5115ec32df4b6d4": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Solve the system using any algebraic method. State which method you chose and why.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.95215
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "d5ec17164d16f5a1266e0f266710bfdd": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || What is the diagonal of a square with side 8? Do not round.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.924308
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Do not round",
+          "type": "exact_form"
+        }
+      ]
+    }
+  },
+  "d7b31bec04c96993f1af97c257171fd1": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use a method of your choice to solve the system.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.037462
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "d83b14c048ee8bf001cd1a0b398900e1": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the ratio 3:5 to find the missing length.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.034265
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "d97f53b23ffb77b2d7534c168f683cca": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Demonstrate that $\\tan x + \\cot x = \\sec x \\csc x$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.925715
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Demonstrate that",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "d9d7d79e6f702b17d336b13541b0bbda": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Divide $x^3 - 5x^2 + 8$ by $x - 4$ via synthetic division.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9228742
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "via synthetic division",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "dad9178263085699ca6f1c4687a4d532": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Sam earns money by mowing lawns. He charges $15 per lawn. How many lawns must he mow to earn $120?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9767199
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "db551a2bb979512f30c1413c24cbd757": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use g = 9.8 m/s^2 to find the time.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9627872
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "dca072c5a14d332f32ad72fdcbc38cc7": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the equation $y = 2x + 1$ to find $y$ when $x = 4$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.963871
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "dd2cf1546df1d2b2edcce3e453d0db6e": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the scatter plot to estimate the value at $x = 7$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.968436
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "dd890e331f9c400d6e238e06306303ab": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the exact value of $\\sin(30\u00b0)$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.932518
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "exact",
+          "type": "exact_form"
+        }
+      ]
+    }
+  },
+  "df80d942caea6048bb64cc5a20ff27d6": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Is the relationship linear? Back up your answer with reasoning.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.927402
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Back up your answer",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "e3a7bfb08d3f98a18f14e77284cb58c6": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Convert $210\u00b0$ to radians. Express your answer in terms of $\\pi$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.934189
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "terms of",
+          "type": "exact_form"
+        }
+      ]
+    }
+  },
+  "e45feac33f81513e2296f68038452c0d": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Instead of computing the mean, find the median of 3, 8, 5, 10.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.994633
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "e536c10416df3c78c4bcf3c851dc757e": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find $QT$. (*Hint:* First find $RT$ using the Pythagorean theorem.)",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.070973
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "e66a298ff84cae6fc297748d5f0455c2": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Do not round until the final step. Find the balance after 5 years.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.0466309
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "e94f91a1f31c48d1dc9ae18c4b4921f6": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Name the postulate you use to conclude the triangles are congruent.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.072684
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "e9d836b21b88f31886ed528be093eead": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Solve the system using the elimination method.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.912541
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "using the elimination method",
+          "type": "required_method"
+        }
+      ]
+    }
+  },
+  "ea93eed396bb621cc9b589e38d06ba99": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Write the equation of the line. Use slope-intercept form.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.005203
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "eae74302df1a00fb1cd876b549fdbe64": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Solve $3x + 4 = 19$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.942167
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "ebd3938c551beed1e8c20616df6fd5da": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Decide whether enough information is given to prove the triangles are congruent.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.041225
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "ec4e21befccbb6f53bfc7b12b1bb5742": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Find the probability; leave your answer as a fraction.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.0513752
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "ec77ea35a58cbecccd7a35e282757140": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use technology to find the regression line.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.973033
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "ed34fc107acd4c3a3f3ce108308c597c": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Without using the quadratic formula, solve $x^2 - 5x + 6 = 0$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9742131
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "ee57967034851888f07b767f8ba3095f": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Determine by inspection whether $x = 2$ is a solution.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9110699
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "by inspection",
+          "type": "no_solving"
+        }
+      ]
+    }
+  },
+  "eeb21ff777a265e7ff5965de54de0f9a": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Two parallel lines are cut by a transversal. One angle measures $(3x + 12)\u00b0$. Find $x$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9463732
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "ef3bf52d964291240ea89c7c53882dc9": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Without solving, determine whether the system $6x - 2y = 10$, $-3x + y = -5$ has one solution, no solution, or infin",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.910178
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Without solving",
+          "type": "no_solving"
+        },
+        {
+          "phrase": "Justify",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "f063a6aa689bd30bfd37711e1b87f61b": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Round your answer to the nearest tenth.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.054454
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "f0f72873d26a73b8b7197383e8eb9367": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Reduce 6/8 to lowest terms.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.021902
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "f3044497014bf1f69fb799b6561ee708": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Show that $(x+1)^2 - (x-1)^2 = 4x$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.937651
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "Show that",
+          "type": "show_prove"
+        }
+      ]
+    }
+  },
+  "f3f64e27ab490b1179f023e34a5aa3a7": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Which method would you use for this problem?",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.0003269
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "f67d6051bc984a66bf169d9006d153db": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the following information to answer the questions.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9662561
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "f90758dcb4b99d6be055bcb61761f91b": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Rewrite $\\dfrac{1}{x^{-5}y^{3}}$ using only positive exponents.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.945298
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "faae078fa06dce8ea8efe881c8877379": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Explain why the contrapositive has the same truth value.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.063531
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "fad230ce43ad7978e96bf310dff15104": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Without using a calculator, find $\\sqrt{49}$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.9552152
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "fbcbb5b25eadb5e458bc5fc5c5bc3cc9": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Simplify: $\\dfrac{6x^2}{9x}$",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.0498471
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "fcba30770df2d6ff493c7124d494132d": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Use the given ratio to find the number of girls.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562653.031026
+    },
+    "response": {
+      "tags": []
+    }
+  },
+  "fef418a058021cbf182f5a2f2abc7c52": {
+    "meta": {
+      "hand_written": true,
+      "mode": "classify_method_requirements",
+      "model": "claude-haiku-4-5-20251001",
+      "prompt": "List how this homework question restricts the way it must be answered. Choose on || Prove by mathematical induction that $1 + 3 + \\cdots + (2n - 1) = n^2$.",
+      "prompt_versions": [
+        "method_requirements_classify@v1"
+      ],
+      "recorded_at": 1797562652.923599
+    },
+    "response": {
+      "tags": [
+        {
+          "phrase": "by mathematical induction",
+          "type": "required_method"
+        },
+        {
+          "phrase": "Prove",
+          "type": "show_prove"
+        }
+      ]
+    }
+  }
+}

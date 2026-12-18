@@ -38,11 +38,17 @@ keyword net (wt1000110) so a fresh database backfills identically.
 
 from __future__ import annotations
 
+import asyncio
 import bisect
 import functools
+import logging
 import re
 from collections.abc import Callable
 from typing import Any, Literal, TypedDict
+
+from pydantic import BaseModel, Field, model_validator
+
+from api.core.prompts import load_prompt
 
 TagType = Literal["no_solving", "required_method", "exact_form", "show_prove"]
 TAG_TYPES: tuple[TagType, ...] = ("no_solving", "required_method", "exact_form", "show_prove")
@@ -484,3 +490,214 @@ def normalize_tags(raw: Any, *, source: TagSource | None = None) -> list[MethodT
             continue  # the phrase IS the requirement
         by_type[kind] = MethodTag(type=kind, phrase=phrase, source=src)
     return [by_type[t] for t in TAG_TYPES if t in by_type]
+
+
+class MethodTagIn(BaseModel):
+    """A tag as the teacher sends it from the chips under the question."""
+
+    type: TagType
+    phrase: str = Field(default="", max_length=MAX_PHRASE_CHARS)
+
+    @model_validator(mode="after")
+    def _method_needs_its_phrase(self) -> MethodTagIn:
+        self.phrase = " ".join(self.phrase.split())
+        if self.type == "required_method" and not self.phrase:
+            raise ValueError("A required method needs its wording")
+        return self
+
+
+def teacher_tags(requested: list[MethodTagIn], current: list[Any] | None) -> list[MethodTag]:
+    """The tags a teacher's edit stores. A tag they kept as it was keeps
+    who found it; a new or reworded one is theirs."""
+    found_by = {
+        (t.get("type"), t.get("phrase")): t.get("source")
+        for t in current or [] if isinstance(t, dict)
+    }
+    return normalize_tags([
+        {"type": t.type, "phrase": t.phrase, "source": found_by.get((t.type, t.phrase), "teacher")}
+        for t in requested
+    ])
+
+
+# The definitions, applied to the AI's own words. Measured (Dec 2026, 3
+# Haiku passes over 591 labeled questions): the model tags what the prompt
+# excludes often enough to sink precision ("Explain your reasoning" as
+# show_prove, "Write a two-column proof" or "by graphing" as a method,
+# "using interval notation" as exact form). Its phrase is the question's
+# own wording, so the same definitions the keyword net uses are checked on
+# it, deterministically, before the tag is stored.
+_AI_SHOW_PROVE = re.compile(
+    r"\b(?:prove|proof|disprove|justify|justification|verify|show\s+(?!all\b|your\b)(?!(?:\w+\s+){0,1}(?:work|steps?|calculations?)\b)(?:\w+\s+){0,2}that|"
+    r"demonstrate|confirm|establish|"
+    r"support\s+your|argument|argue|reasons|back\s+up)\b"
+    # checking a result is show_prove (Ben, Dec 17): "check your answer"
+    r"|\bcheck\s+(?:[\w-]+\s+){0,3}(?:answers?|solutions?|results?|roots?)\b",
+    re.IGNORECASE,
+)
+# Only what the photographed work can show is ever a method (Ben, Dec 17):
+# never a physical tool or an unobservable condition.
+_AI_UNOBSERVABLE = re.compile(
+    r"\b(?:compass\w*|straightedge\w*|calculators?|rulers?|protractors?|mental\w*|partners?|"
+    r"minutes?|seconds?|timer|technology|software|spreadsheets?|graphing\s+utilit\w*|manipulatives?|"
+    r"tiles?)\b|\bin\s+your\s+head\b",
+    re.IGNORECASE,
+)
+_AI_NOT_A_METHOD = re.compile(
+    r"\b(?:graph\w*|sketch\w*|plot\w*|draw\w*|shad\w*|any|either|whichever|choice|cho(?:o)?se|neither|"
+    r"data|table|information|given|notation)\b|\bwhich\s+method\b"
+    # a writing format ("in slope-intercept form"), not a form used to work it
+    r"|^\W*in\s+[\w\s-]*\bform\b"
+    r"|\b(?:your|their)\s+(?:answer|value|result)s?\b",
+    re.IGNORECASE,
+)
+# A proof's format ("Write a two-column proof") is not a method; one named
+# inside it ("… using the definition of a midpoint") is.
+_AI_PROOF_FORMAT = re.compile(r"^\W*(?:write|complete|give|provide)\b.*\bproof\b", re.IGNORECASE)
+_AI_NOT_A_FORM = re.compile(
+    r"\b(?:notation|fractions?|decimals?|round\w*|nearest|percent\w*|scientific)\b|\bin\s+the\s+form\b",
+    re.IGNORECASE,
+)
+# … unless the format words say the answer must stay exact: "do not round",
+# "not a decimal approximation", "in radical form".
+_AI_EXACT = re.compile(
+    r"\bexact\w*\b|\bradical\b|\bsimplest\b|\blowest\s+terms\b|\bterms\s+of\b"
+    r"|\b(?:do\s+not|don'?t|not|no|without)\s+(?:\w+\s+){0,2}(?:round\w*|decimals?)\b",
+    re.IGNORECASE,
+)
+
+
+def _flat(text: str) -> str:
+    return " ".join(text.split()).lower()
+
+
+def ai_tag_holds(tag: MethodTag, question: str) -> bool:
+    """Whether an AI tag meets the definitions, judged on its own phrase:
+    an instruction the student must follow (never one inside a hint, a
+    waiver, or an optional sentence), of the kind its type names."""
+    phrase = _flat(tag["phrase"])
+    if not phrase:
+        return False  # a restriction is quoted from the question
+    cleaned = _flat(_clean(question))
+    if phrase in _flat(question) and phrase not in cleaned:
+        return False  # it sits in a hint, a waiver, or an optional sentence
+    kind = tag["type"]
+    spots = [m.start() for m in re.finditer(re.escape(phrase), cleaned)]
+    at = spots[0] if spots else -1
+    if spots and kind in ("show_prove", "required_method") and all(_asked(cleaned, i) for i in spots):
+        return False  # "Is it possible to prove …?" asks; it doesn't require
+    if kind == "show_prove":
+        # Its own words must ask for a proof or a justification: "Explain
+        # your reasoning" alone doesn't; "explain and justify" does, and
+        # "explain why … is not a proof" doesn't (the proof is a noun).
+        if phrase.startswith("explain"):
+            return bool(re.search(r"\b(?:justify|reasons|and\s+(?:prove|verify|show\s+that))\b", phrase))
+        return bool(_AI_SHOW_PROVE.search(phrase))
+    if kind == "required_method":
+        if _AI_PROOF_FORMAT.match(phrase) and not re.search(r"\b(?:using|by|with)\b", phrase):
+            return False
+        if _AI_UNOBSERVABLE.search(phrase):
+            return False  # a tool or a condition the work can't show
+        if re.search(r"\b(?:substitut\w*|plugg?ing)\b", phrase) and at >= 0:
+            start, end = _sentence(cleaned, at)
+            if _CHECKING.search(cleaned[start:end]):
+                return False  # checking by substituting is show_prove
+        return not _AI_NOT_A_METHOD.search(phrase)
+    if kind == "no_solving":
+        # "mentally" / "in your head" alone is a condition, not a rule the
+        # work shows; "without doing any algebra" is.
+        return not (_AI_UNOBSERVABLE.search(phrase) and not re.search(
+            r"\b(?:without|do\s+not|don'?t|rather\s+than|instead\s+of|inspection|looking)\b", phrase))
+    if kind == "exact_form":
+        # Simplifying as the whole task of its sentence or part ("Simplify
+        # completely: …", "(a) Simplify: …", "Directions: Simplify …") is
+        # not a form.
+        # A sentence that is only "Simplify completely." after another task
+        # ("Add 1/3 + 1/6. Simplify completely.") is the answer's form.
+        start, end = _sentence(cleaned, at) if at >= 0 else (0, len(cleaned))
+        lead = cleaned[start:at] if at >= 0 else cleaned
+        rest = cleaned[at + len(phrase):end] if at >= 0 else ""
+        on_its_object = rest.endswith(":") or bool(rest.rstrip(".!?;").strip())
+        task = (
+            bool(re.fullmatch(r"\W*(?:\(?[a-z0-9]{1,2}[).]\s*)?\W*", lead))
+            and bool(re.match(r"(?:completely\s+|fully\s+)?simplify\b", phrase))
+            and on_its_object
+        )
+        if re.search(r"\bexact\s+amount\b|\\?\$\s?\d|\b(?:dollars?|cents?|balance|interest)\b", phrase):
+            return False  # money's "exact amount" is a value, not a form (Ben, Dec 17)
+        return not task and (not _AI_NOT_A_FORM.search(phrase) or bool(_AI_EXACT.search(phrase)))
+    return True
+
+
+def combine_method_requirements(question: str | None, ai_tags: object) -> list[MethodTag]:
+    """The stored tags: the keyword net's, plus each type only the AI found.
+
+    A union, as `combine_requires_drawing` is an OR: a missed tag is
+    invisible (work that ignores the restriction keeps full credit), a
+    wrong one is a visible line the teacher removes in one click. Where
+    both found a type, the net's phrase is kept: it is the question's
+    own wording by construction. An AI tag must meet the definitions on
+    its own phrase (`ai_tag_holds`); one whose phrase isn't in the question
+    still counts (it may quote across a line break or LaTeX), but a
+    required_method needs its phrase, which `normalize_tags` enforces.
+    """
+    keyword = keyword_requirements(question)
+    have = {t["type"] for t in keyword}
+    ai = [
+        t for t in normalize_tags(ai_tags, source="ai")
+        if t["type"] not in have and ai_tag_holds(t, question or "")
+    ]
+    return normalize_tags([*keyword, *ai])
+
+
+# ── The AI call (its tags are added to the keyword net's) ──
+#
+# Like requires_drawing (api/core/drawing_requirement.py): set by AI when a
+# problem is created, and again only when its question TEXT changes and no
+# teacher has edited the tags. Generated and uploaded items get the tags
+# free from the call that wrote or read the question
+# (GENERATE_QUESTIONS_SCHEMA); regeneration from REGENERATE_QA_SCHEMA. Text
+# nobody's AI call produced — a teacher's edit, an accepted Workshop
+# rewrite — goes through this one small call, awaited inside the save and
+# time-boxed; past the box the save keeps the keyword net's tags. Never
+# called while grading: grading only reads the stored column.
+
+logger = logging.getLogger(__name__)
+
+# The drawing classifier's measured p95 was 0.66 s on the same model; this
+# call returns a short list, so the same box applies.
+_CLASSIFY_TIMEOUT_S = 3.0
+
+_CLASSIFY_SYSTEM = load_prompt("method_requirements_classify")
+
+
+async def _llm_method_requirements(question: str, *, user_id: str | None = None) -> list[MethodTag] | None:
+    """One cheap classification call; None when it fails, answers oddly, or
+    runs past the time box (it sits on a teacher's save)."""
+    from api.core.llm_client import MODEL_CLASSIFY, LLMMode, call_claude_json
+    from api.core.llm_schemas import METHOD_REQUIREMENTS_SCHEMA
+
+    try:
+        result = await asyncio.wait_for(call_claude_json(
+            _CLASSIFY_SYSTEM,
+            question,
+            LLMMode.CLASSIFY_METHOD_REQUIREMENTS,
+            tool_schema=METHOD_REQUIREMENTS_SCHEMA,
+            model=MODEL_CLASSIFY,
+            max_tokens=256,
+            temperature=0.0,
+            max_retries=1,
+            user_id=user_id,
+            prompt_ids=("method_requirements_classify",),
+        ), timeout=_CLASSIFY_TIMEOUT_S)
+    except Exception:  # noqa: BLE001 — the keyword net is the fallback
+        logger.warning("method-requirements classification failed; using the keyword net", exc_info=True)
+        return None
+    tags = result.get("tags") if isinstance(result, dict) else None
+    return normalize_tags(tags, source="ai") if isinstance(tags, list) else None
+
+
+async def classify_method_requirements(question: str, *, user_id: str | None = None) -> list[MethodTag]:
+    """The tags for question text no generation call wrote: one
+    time-boxed AI call added to the keyword net, awaited inside the save
+    so the response carries the final tags."""
+    return combine_method_requirements(question, await _llm_method_requirements(question, user_id=user_id))

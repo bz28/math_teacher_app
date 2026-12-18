@@ -3936,6 +3936,32 @@
         "title": "MethodCosts",
         "type": "object"
       },
+      "MethodTagIn": {
+        "description": "A tag as the teacher sends it from the chips under the question.",
+        "properties": {
+          "phrase": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Phrase",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "no_solving",
+              "required_method",
+              "exact_form",
+              "show_prove"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "MethodTagIn",
+        "type": "object"
+      },
       "MfaChallengeResponse": {
         "description": "Returned from /auth/login when the account has MFA enabled.\n\nThe client should hide the password field and prompt for the\n6-digit code sent to the user's email, then POST to\n/auth/login/verify-mfa with the pending_token + code.",
         "properties": {
@@ -8072,6 +8098,21 @@
               }
             ],
             "title": "Final Answer"
+          },
+          "method_requirements": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MethodTagIn"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Requirements"
           },
           "question": {
             "anyOf": [
