@@ -348,7 +348,10 @@ def test_a_deduction_citing_a_tag_the_problem_does_not_have_stays() -> None:
 def test_the_methods_schema_makes_every_deduction_say_which_tag_it_is_about() -> None:
     ded = AI_GRADING_METHODS_SCHEMA["input_schema"]["properties"]["grades"]["items"]["properties"]["deductions"]
     assert "method_tag" in ded["items"]["required"]
-    assert None in ded["items"]["properties"]["method_tag"]["enum"]
+    tag = ded["items"]["properties"]["method_tag"]
+    # A nullable enum as anyOf: the API 400s on an enum inside a type union.
+    assert {"type": "null"} in tag["anyOf"]
+    assert any(b.get("enum") and b.get("type") == "string" for b in tag["anyOf"])
     plain = AI_GRADING_SCHEMA["input_schema"]["properties"]["grades"]["items"]["properties"]["deductions"]
     assert "method_tag" not in plain["items"]["properties"]
 
