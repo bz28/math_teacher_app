@@ -877,6 +877,7 @@ export function ProblemGradeRow({
           stepCount={stepCount}
           onAnchorClick={scrollToStep}
           ruleText={ruleText}
+          methodChecks={entry?.method_checks}
         />
       )}
 

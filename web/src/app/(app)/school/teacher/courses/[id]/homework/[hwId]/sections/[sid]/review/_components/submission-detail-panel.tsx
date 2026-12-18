@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { studentHistoryHref } from "@/lib/student-history-href";
+import { methodReviewReason } from "@/lib/method-tags";
 import { READING_TRUST_COPY, needsReadingCheck } from "@/components/school/teacher/reading-trust";
 import {
   useReportPageContext,
@@ -347,12 +348,15 @@ export function SubmissionDetailPanel({
         const overridden = teacherOverrodeAi(entry, ai);
         // Confident = high-band AI grade that the teacher hasn't moved.
         // A graph item the check couldn't decide is never folded away —
-        // not while it waits on her, nor the moment she decides it.
+        // not while it waits on her, nor the moment she decides it. Nor
+        // is a method the AI found not followed or couldn't tell: that's
+        // why the student is in "Needs your eyes".
         const confident =
           isConfidentAi(ai) &&
           !overridden &&
           entry !== null &&
-          !p.graph?.items.some((it) => it.verdict === "unclear");
+          !p.graph?.items.some((it) => it.verdict === "unclear") &&
+          methodReviewReason(entry.method_checks) === null;
         const collapsed = confident && !manuallyExpandedIds.has(p.bank_item_id);
         return {
           id: p.bank_item_id,

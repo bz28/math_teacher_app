@@ -11,6 +11,7 @@ import {
   type BankItem,
   type BankJob,
   type BankSolutionStep,
+  type MethodTagType,
   type TeacherUnit,
 } from "@/lib/api";
 import { SOLUTION_FAILED_PREFIX, WORKSHOP_UNDO_GRACE_MS } from "@/lib/constants";
@@ -24,6 +25,7 @@ import { PracticeVersionBanner, type PracticeOrigin } from "./_pieces/practice-v
 import { SimilarJobStrip } from "./_pieces/similar-job-strip";
 import { useWorkshopReportContext, WorkshopReportTrigger } from "./_pieces/workshop-report";
 import { isWorkshopShortcut } from "./_pieces/workshop-keys";
+import { MethodTagChips } from "./_pieces/method-tag-chips";
 import { AddStepButton, StepControls, StepDraft } from "./_pieces/step-editing";
 
 // Historical data can contain null entries from an early version of the
@@ -263,10 +265,13 @@ export function WorkshopModal({
 
   // Update the current queue item in place (used after manual edits and
   // chat actions so the same review session sees the latest content).
+  // By id, not by the queue position at call time: a save that resolves
+  // after the teacher has moved on (a chip save in flight while they
+  // approve and advance) updates its own question, never the one now open.
   const replaceLiveItem = (next: BankItem) => {
-    setLiveItem(next);
+    setLiveItem((cur) => (cur && cur.id !== next.id ? cur : next));
     if (isQueueMode) {
-      setQueueState((prev) => prev.map((q, i) => (i === queueIndex ? next : q)));
+      setQueueState((prev) => prev.map((q) => (q.id === next.id ? next : q)));
     }
     onChanged();
   };
@@ -325,20 +330,35 @@ export function WorkshopModal({
       replaceLiveItem(updated);
     });
 
-  // Not lock-gated: the flag is an answer requirement, not question
-  // content, so a teacher can fix it on a published homework. It applies
-  // to grading from then on (and regrades); published grades never move.
-  const saveRequiresDrawing = (next: boolean) =>
-    run(async () => {
-      if (!liveItem) return;
-      if (isProposalPending) {
-        setError("Accept or discard the AI proposal before doing anything else.");
-        return;
-      }
-      if (next === liveItem.requires_drawing) return;
-      const updated = await teacher.updateBankItem(liveItem.id, { requires_drawing: next });
-      replaceLiveItem(updated);
+  // Not lock-gated: the drawing flag and the method tags are answer
+  // requirements, not question content, so a teacher can fix them on a
+  // published homework. They apply to grading from then on; existing
+  // grades change only with Regrade. They throw, so the chips under the
+  // question show their own error.
+  // These saves don't hold the Workshop busy (the chips show their own
+  // state), so the response may land after an approve: it carries over
+  // only the fields it saved, never a stale status.
+  const patchLiveItem = (id: string, fields: Partial<BankItem>) => {
+    setLiveItem((cur) => (cur && cur.id === id ? { ...cur, ...fields } : cur));
+    if (isQueueMode) setQueueState((prev) => prev.map((q) => (q.id === id ? { ...q, ...fields } : q)));
+    onChanged();
+  };
+  const saveRequiresDrawing = async (next: boolean) => {
+    if (!liveItem || next === liveItem.requires_drawing) return;
+    const saved = await teacher.updateBankItem(liveItem.id, { requires_drawing: next });
+    patchLiveItem(saved.id, {
+      requires_drawing: saved.requires_drawing,
+      requires_drawing_teacher_set: saved.requires_drawing_teacher_set,
     });
+  };
+  const saveMethodTags = async (next: { type: MethodTagType; phrase: string }[]) => {
+    if (!liveItem) return;
+    const saved = await teacher.updateBankItem(liveItem.id, { method_requirements: next });
+    patchLiveItem(saved.id, {
+      method_requirements: saved.method_requirements,
+      method_requirements_teacher_set: saved.method_requirements_teacher_set,
+    });
+  };
 
   const saveQuestion = (next: string) =>
     run(async () => {
@@ -923,19 +943,23 @@ export function WorkshopModal({
                   />
                 )}
               </div>
-              <RequiresDrawingToggle
-                value={liveItem.requires_drawing}
-                disabled={busy || isProposalPending}
-                note={
-                  isProposalPending
-                    ? "Accept or discard the AI proposal first"
-                    : isLocked
-                      ? "In a published homework \u2014 a change applies to future grading and regrades, never to published grades."
-                      : null
-                }
-                teacherSet={liveItem.requires_drawing_teacher_set}
-                onChange={saveRequiresDrawing}
-              />
+              <div className="mt-4 border-t border-border-light pt-3">
+                <MethodTagChips
+                  key={liveItem.id}
+                  tags={liveItem.method_requirements ?? []}
+                  requiresDrawing={liveItem.requires_drawing}
+                  onSaveTags={saveMethodTags}
+                  onSetDrawing={saveRequiresDrawing}
+                  disabled={busy || isProposalPending}
+                  note={
+                    isProposalPending
+                      ? "Accept or discard the AI proposal first."
+                      : isLocked
+                        ? "In a published homework \u2014 a change applies to grading from now on. Existing grades change only if you regrade."
+                        : "Grading checks these from now on. Existing grades change only if you regrade."
+                  }
+                />
+              </div>
             </div>
 
             {/* Solution */}
@@ -1811,63 +1835,6 @@ function ChatMessageBubble({
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-/**
- * "Requires a drawing" — whether a graph / sketch / table of values is
- * part of the answer. Set automatically from the question text; the
- * teacher overrides it here. It decides whether the student's drawing
- * is checked and graded. Unlike content edits it is NOT locked on a
- * published homework: it changes grading from then on (and regrades),
- * never a published grade.
- */
-function RequiresDrawingToggle({
-  value,
-  disabled,
-  note,
-  teacherSet,
-  onChange,
-}: {
-  value: boolean;
-  disabled: boolean;
-  note: string | null;
-  /** The teacher set it (vs derived from the question text). */
-  teacherSet: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <div className="mt-4 flex items-center justify-between gap-3 border-t border-border-light pt-3">
-      <div className="min-w-0">
-        <div className="text-xs font-semibold text-text-primary">Requires a drawing</div>
-        <div className="text-[11px] leading-snug text-text-muted">
-          {note ??
-            `${value
-              ? "The student\u2019s graph, sketch or table is checked and graded."
-              : "Drawings are recorded but not graded."} ${teacherSet ? "Set by you." : "Set from the question text."}`}
-        </div>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={value}
-        aria-label="Requires a drawing"
-        disabled={disabled}
-        onClick={() => onChange(!value)}
-        className={[
-          "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-          value ? "border-primary bg-primary" : "border-border-strong bg-bg-subtle",
-        ].join(" ")}
-      >
-        <span
-          aria-hidden
-          className={[
-            "inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-150 ease-out",
-            value ? "translate-x-[18px]" : "translate-x-[2px]",
-          ].join(" ")}
-        />
-      </button>
     </div>
   );
 }

@@ -172,6 +172,10 @@ async def hydrate_assignment_content(
             "solution_steps": item.solution_steps,
             "final_answer": item.final_answer,
             "difficulty": item.difficulty,
+            # How it must be answered: the chips under each problem on
+            # the homework page (teacher views only).
+            "requires_drawing": bool(item.requires_drawing),
+            "method_requirements": list(item.method_requirements or []),
         })
     return {"problems": problems}
 

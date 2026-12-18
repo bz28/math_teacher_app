@@ -2,6 +2,7 @@
 
 import type {
   HomeworkGraphChecklist,
+  MethodTag,
   HomeworkPoints,
   SectionDueDate,
   TeacherAssignment,
@@ -20,7 +21,16 @@ export interface AssignmentProblem {
    *  final_answer to make each problem multiple choice. */
   distractors?: string[] | null;
   difficulty: string;
+  /** How it must be answered (homework, not practice): the drawing flag
+   *  and the method tags, live from the bank item. */
+  requires_drawing?: boolean;
+  method_requirements?: MethodTag[];
 }
+
+/** A change to how a problem must be answered, as the chips send it. */
+export type RequirementsPatch =
+  | { requires_drawing: boolean }
+  | { method_requirements: { type: MethodTag["type"]; phrase: string }[] };
 
 // Inline-editable fields with their own SaveState — a saving units
 // field doesn't block a separate due-date edit. Description is the

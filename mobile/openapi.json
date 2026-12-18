@@ -293,6 +293,20 @@
             ],
             "title": "Feedback"
           },
+          "method_checks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MethodCheckEntry"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method Checks"
+          },
           "percent": {
             "anyOf": [
               {
@@ -3928,6 +3942,46 @@
           "persona"
         ],
         "title": "MarkTourSeenRequest",
+        "type": "object"
+      },
+      "MethodCheckEntry": {
+        "description": "The grader's report on one of the question's method tags.",
+        "properties": {
+          "evidence": {
+            "default": "",
+            "title": "Evidence",
+            "type": "string"
+          },
+          "followed": {
+            "enum": [
+              "yes",
+              "no",
+              "unclear"
+            ],
+            "title": "Followed",
+            "type": "string"
+          },
+          "phrase": {
+            "default": "",
+            "title": "Phrase",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "no_solving",
+              "required_method",
+              "exact_form",
+              "show_prove"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "followed"
+        ],
+        "title": "MethodCheckEntry",
         "type": "object"
       },
       "MethodCosts": {

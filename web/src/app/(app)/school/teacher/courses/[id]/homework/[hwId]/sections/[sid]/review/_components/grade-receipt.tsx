@@ -1,5 +1,6 @@
 import { MathText } from "@/components/shared/math-text";
-import type { GradeDeduction } from "@/lib/api";
+import type { GradeDeduction, MethodCheck } from "@/lib/api";
+import { methodCheckLine } from "@/lib/method-tags";
 import { deductionPoints, earnedPoints, formatPoints } from "@/lib/points";
 import type { GradeStatus } from "../_lib/types";
 import { CONFIDENCE_LOW } from "../_lib/grading";
@@ -28,6 +29,7 @@ export function GradeReceipt({
   stepCount,
   onAnchorClick,
   ruleText,
+  methodChecks,
 }: {
   deductions: GradeDeduction[];
   status: GradeStatus;
@@ -38,9 +40,28 @@ export function GradeReceipt({
   stepCount: number;
   onAnchorClick: (stepRef: number) => void;
   ruleText: Record<string, string>;
+  /** The AI's report on each of the question's method tags. */
+  methodChecks?: MethodCheck[] | null;
 }) {
-  const credits = deductions.filter((d) => d.points_off <= 0);
-  const debits = deductions.filter((d) => d.points_off > 0);
+  // A broken method tag is a debit line even at 0 points (the score was
+  // already under the class's cap): it says what happened, not just
+  // what it cost.
+  const isDebit = (d: GradeDeduction) => d.points_off > 0 || d.source === "method_requirement";
+  const credits = deductions.filter((d) => !isDebit(d));
+  const debits = deductions.filter(isDebit);
+  const methodLines = (methodChecks ?? [])
+    .map(methodCheckLine)
+    .filter((l): l is string => l !== null);
+  const methodNote = methodLines.length > 0 && (
+    <ul className="mt-2 space-y-0.5">
+      {methodLines.map((l) => (
+        <li key={l} className="flex gap-1.5 text-xs leading-snug text-[color:var(--color-warning-dark)]">
+          <span aria-hidden>⚠</span>
+          <span>{l}</span>
+        </li>
+      ))}
+    </ul>
+  );
   const score = Math.round(percent);
   const earned = earnedPoints(percent, worth);
   const debitPoints = deductionPoints(
@@ -56,31 +77,40 @@ export function GradeReceipt({
   if (debits.length === 0) {
     if (status === "full") {
       return (
-        <div className="mt-3 inline-flex items-center gap-2 rounded-[--radius-md] border border-[color:var(--color-success-border)] bg-[color:var(--color-success-light)]/60 px-3 py-2 text-xs font-bold text-[color:var(--color-success)]">
-          <span aria-hidden>✓</span> Full credit
-        </div>
+        <>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-[--radius-md] border border-[color:var(--color-success-border)] bg-[color:var(--color-success-light)]/60 px-3 py-2 text-xs font-bold text-[color:var(--color-success)]">
+            <span aria-hidden>✓</span> Full credit
+          </div>
+          {methodNote}
+        </>
       );
     }
     if (status === "zero") {
       const reason = deductions[0]?.reason ?? null;
       return (
-        <div className="mt-3 inline-flex items-center gap-2 rounded-[--radius-md] border border-[color:var(--color-error-border)] bg-[color:var(--color-error-light)]/60 px-3 py-2 text-xs font-bold text-[color:var(--color-error)]">
-          <span aria-hidden>✗</span> No credit
-          {reason && (
-            <span className="font-semibold">
-              · <MathText text={reason} />
-            </span>
-          )}
-        </div>
+        <>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-[--radius-md] border border-[color:var(--color-error-border)] bg-[color:var(--color-error-light)]/60 px-3 py-2 text-xs font-bold text-[color:var(--color-error)]">
+            <span aria-hidden>✗</span> No credit
+            {reason && (
+              <span className="font-semibold">
+                · <MathText text={reason} />
+              </span>
+            )}
+          </div>
+          {methodNote}
+        </>
       );
     }
     // Partial with no itemized debits (shouldn't normally occur — the grader
     // synthesizes a reconciling entry) — show the score plainly rather than
     // an empty itemized box.
     return (
-      <div className="mt-3 inline-flex items-center gap-2 rounded-[--radius-md] border border-[color:var(--color-warning-dark)]/30 bg-[color:var(--color-warning-bg)]/60 px-3 py-2 text-xs font-bold text-[color:var(--color-warning-dark)]">
-        Partial · {scoreText} · {score}%
-      </div>
+      <>
+        <div className="mt-3 inline-flex items-center gap-2 rounded-[--radius-md] border border-[color:var(--color-warning-dark)]/30 bg-[color:var(--color-warning-bg)]/60 px-3 py-2 text-xs font-bold text-[color:var(--color-warning-dark)]">
+          Partial · {scoreText} · {score}%
+        </div>
+        {methodNote}
+      </>
     );
   }
 
@@ -211,6 +241,15 @@ export function GradeReceipt({
                       Class rule
                     </span>
                   </span>
+                ) : d.source === "method_requirement" ? (
+                  <span className="mt-1 flex">
+                    <span
+                      className="rounded-full border border-[color:var(--color-warning)]/40 bg-[color:var(--color-warning-bg)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--color-warning-dark)]"
+                      title="The question says how to answer it, and the AI found the work didn’t. Sized by your class setting."
+                    >
+                      Method · class setting
+                    </span>
+                  </span>
                 ) : d.source === "graph_checklist" ? (
                   <span className="mt-1 flex">
                     <span
@@ -240,6 +279,7 @@ export function GradeReceipt({
           );
         })}
       </div>
+      {methodNote && <div className="border-t border-dashed border-border px-3 pb-2">{methodNote}</div>}
       <div className="flex items-center justify-between border-t border-dashed border-border bg-surface px-3 py-2">
         <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[color:var(--color-text-secondary)]">
           Score

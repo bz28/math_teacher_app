@@ -10,7 +10,7 @@ import { GenerateQuestionsModal } from "@/components/school/teacher/question-ban
 import { AddFromBankDialog } from "@/components/school/teacher/question-bank/add-from-bank-dialog";
 import { WorkshopModal } from "@/components/school/teacher/workshop-modal";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AssignmentProblem, HomeworkDetail } from "./_lib/types";
+import type { AssignmentProblem, HomeworkDetail, RequirementsPatch } from "./_lib/types";
 import { useGenerationJobs } from "./_lib/use-generation-jobs";
 import { useInlineConfig } from "./_lib/use-inline-config";
 import {
@@ -170,6 +170,30 @@ export default function HomeworkDetailPage({
     }, 8000);
     return () => clearTimeout(t);
   }, [checklistPending, checklistsLookedAgain, refreshChecklists]);
+
+  // A problem's chips (drawing flag, method tags) save straight to its
+  // bank item, published or not, and patch the row in place: a full
+  // reload would flash the page. The drawing flag decides which problems
+  // have a graph checklist, so a flip re-reads those too.
+  const onChangeRequirements = async (bankItemId: string, patch: RequirementsPatch) => {
+    const item = await teacher.updateBankItem(bankItemId, patch);
+    setHw((h) => {
+      if (!h || !h.content || typeof h.content !== "object" || !("problems" in h.content)) return h;
+      const content = h.content as { problems: AssignmentProblem[] };
+      return {
+        ...h,
+        content: {
+          ...content,
+          problems: content.problems.map((p) =>
+            p.bank_item_id === bankItemId
+              ? { ...p, requires_drawing: item.requires_drawing, method_requirements: item.method_requirements }
+              : p,
+          ),
+        },
+      };
+    });
+    if ("requires_drawing" in patch) await refreshChecklists().catch(() => undefined);
+  };
 
   const problems: AssignmentProblem[] =
     hw?.content && typeof hw.content === "object" && "problems" in hw.content
@@ -477,6 +501,7 @@ export default function HomeworkDetailPage({
                 : undefined
             }
             onEditProblem={(id) => void openWorkshopForProblem(id)}
+            onChangeRequirements={onChangeRequirements}
             checklistsLookedAgain={checklistsLookedAgain}
             onChecklistChanged={refreshChecklists}
             reveal={reveal}

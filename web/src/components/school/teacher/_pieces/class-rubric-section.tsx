@@ -8,6 +8,7 @@ import {
   type ClassRubricRuleInput,
 } from "@/lib/api";
 import { CREDIT_DEFAULTS } from "@/lib/rubric";
+import { MethodCostsSection } from "./method-costs-section";
 import {
   InlineSavedHint,
   type SaveState,
@@ -63,6 +64,7 @@ export function ClassRubricSection({
   const [rev, setRev] = useState(0);
   // The class's full/partial credit guidance; null until loaded.
   const [credit, setCredit] = useState<Pick<ClassRubric, "full_credit" | "partial_credit"> | null>(null);
+  const [costs, setCosts] = useState<ClassRubric["method_costs"] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -82,6 +84,7 @@ export function ClassRubricSection({
         setRules(res.rules);
         setRev(res.rev);
         setCredit({ full_credit: res.full_credit, partial_credit: res.partial_credit });
+        setCosts(res.method_costs);
       })
       .catch(() => !cancelled && setLoadError(true));
     return () => {
@@ -315,6 +318,7 @@ export function ClassRubricSection({
           onSaved={setCredit}
         />
       )}
+      {costs && <MethodCostsSection courseId={courseId} costs={costs} onSaved={setCosts} />}
       <p className="mt-2 text-xs text-text-muted">
         Changes apply to homework graded from now on. Grades already given don&apos;t change.
       </p>

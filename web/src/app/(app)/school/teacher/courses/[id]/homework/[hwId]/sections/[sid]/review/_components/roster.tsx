@@ -3,14 +3,16 @@ import {
   ActivityPill,
   RowDispositionPill,
 } from "@/components/school/teacher/_pieces/integrity-pieces";
+import { METHOD_REASON_TEXT } from "@/lib/method-tags";
 import type { RosterEntry, RosterFilter } from "../_lib/types";
 import { needsTeacher } from "../_lib/next-student";
 import {
   isFlagged,
   isAwaitingGrade,
   isAiGrading,
-  hasGraphToCheck,
   hasLowConfidence,
+  methodReason,
+  needsYourEyes,
   classOnly,
   rowStatusLabel,
   reviewMarker,
@@ -123,7 +125,8 @@ function RosterChip({
 
 // ────────────────────────────────────────────────────────────────────
 // Triage roster — groups the (already-filtered) roster into "Needs your
-// eyes" (integrity-flagged OR low-confidence) above "AI confident", with
+// eyes" (integrity-flagged, low-confidence, a graph item to check, or a
+// method not followed / unclear) above "AI confident", with
 // non-submitters last. Within "Needs your eyes" the order is uncertainty-
 // first: flagged before low-confidence, then lowest score first, so the
 // calls most worth the teacher's attention float to the very top.
@@ -160,7 +163,7 @@ export function TriageRoster({
       continue;
     }
     if (!e.submission) notSubmitted.push(e);
-    else if (isFlagged(e) || hasLowConfidence(e) || hasGraphToCheck(e)) needsEyes.push(e);
+    else if (needsYourEyes(e)) needsEyes.push(e);
     // Ungraded gets its own group. It used to fall into "AI confident"
     // — technically true (nothing was flagged) and substantively a lie,
     // because the AI hadn't looked at the work at all. That was almost
@@ -321,6 +324,7 @@ function StudentRow({
         !overview.disposition));
   const showsActivityPill = (overview?.notable_count ?? 0) > 0;
   const hasScore = sub?.final_score != null;
+  const method = methodReason(entry);
   const hasAnyPill = showsDispositionPill || showsActivityPill;
   return (
     <button
@@ -380,6 +384,14 @@ function StudentRow({
           </span>
         )}
       </div>
+      {/* A problem's method the AI found not followed, or couldn't
+       * tell: why the row is in "Needs your eyes". Never blocks Approve. */}
+      {method && (
+        <div className="flex min-w-0 items-center gap-1 text-[11px] font-semibold text-[color:var(--color-warning-dark)]">
+          <span aria-hidden>⚠</span>
+          <span className="truncate">{METHOD_REASON_TEXT[method]}</span>
+        </div>
+      )}
       {/* Approval marker — separates a grade the teacher has explicitly
        * approved from one that's graded but not yet approved. Its own
        * line so it reads as a distinct dimension from the publish-state
