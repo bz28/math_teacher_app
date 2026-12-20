@@ -26,6 +26,7 @@ break the underlying request. Failures are logged and dropped.
 
 import logging
 import uuid
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
@@ -95,17 +96,51 @@ async def log_student_record_access(
     On any failure the row is rolled back and the read proceeds — a
     logging error must not 500 an already-authorized read.
     """
+    await log_student_record_accesses(
+        db,
+        accessor_user_id=accessor_user_id,
+        accessor_role=accessor_role,
+        record_type=record_type,
+        reads=[(target_student_id, school_id, record_id)],
+        request=request,
+    )
+
+
+AccessRead = tuple[uuid.UUID | str | None, uuid.UUID | str | None, uuid.UUID | str | None]
+"""One read: (target student, school of the record, record id)."""
+
+
+async def log_student_record_accesses(
+    db: AsyncSession,
+    *,
+    accessor_user_id: uuid.UUID | str,
+    accessor_role: str,
+    record_type: str,
+    reads: Iterable[AccessRead],
+    request: Request | None = None,
+) -> None:
+    """Record every read one page made, in one commit.
+
+    For a page that shows several students' records (one row each, or
+    one per school): the same contract as `log_student_record_access`,
+    with duplicates dropped. An empty `reads` writes nothing, as a page
+    that showed no student disclosed nothing.
+    """
     try:
-        entry = StudentRecordAccessLog(
-            accessor_user_id=_as_uuid(accessor_user_id),
-            accessor_role=accessor_role,
-            target_student_id=_as_uuid(target_student_id),
-            record_type=record_type,
-            record_id=_as_uuid(record_id),
-            school_id=_as_uuid(school_id),
-            ip_address=client_ip(request),
-        )
-        db.add(entry)
+        unique = {(_as_uuid(t), _as_uuid(s), _as_uuid(r)): None for t, s, r in reads}
+        if not unique:
+            return
+        ip = client_ip(request)
+        for target, school, record in unique:
+            db.add(StudentRecordAccessLog(
+                accessor_user_id=_as_uuid(accessor_user_id),
+                accessor_role=accessor_role,
+                target_student_id=target,
+                record_type=record_type,
+                record_id=record,
+                school_id=school,
+                ip_address=ip,
+            ))
         await db.commit()
     except Exception:
         logger.exception("Failed to log student record access")

@@ -230,6 +230,7 @@ async def test_admin_teacher_submissions_page_is_logged(
     await _get(client, f"/v1/admin/users/{w['teacher_id']}/submissions", w["admin_token"])
     [row] = await _rows(record_type="teacher_submissions")
     assert row.record_id == w["teacher_id"]
+    assert row.target_student_id == w["student_id"]
     assert row.school_id == w["school_id"]
 
 
@@ -249,8 +250,10 @@ async def test_admin_ai_call_browsing_logs_each_student_on_the_page(
     w = school_world
     async with get_session_factory()() as s:
         s.add_all([
-            # Two on the student's submission (one student, one row).
-            _call(submission_id=w["submission_id"], user_id=w["student_id"], school_id=w["school_id"]),
+            # Two on the student's submission (one student, one row). The
+            # call stamp is the caller's school when it ran, not the
+            # course's: an unstamped call still lands in the course's school.
+            _call(submission_id=w["submission_id"], user_id=w["student_id"], school_id=None),
             _call(submission_id=w["submission_id"], user_id=w["student_id"], school_id=w["school_id"]),
             # Made for the other student directly (their tutoring).
             _call(function="tutor", user_id=w["outsider_id"]),
@@ -275,8 +278,10 @@ async def test_admin_problem_reports_about_a_student_are_logged(
     logs that student. A report about no student logs nothing."""
     w = school_world
     async with get_session_factory()() as s:
+        # Filed by a teacher whose own account has no school: the read
+        # belongs to the school of the course the student's work is in.
         about = TeacherReport(
-            teacher_id=w["teacher_id"], school_id=w["school_id"], kind="wrong_grade",
+            teacher_id=w["teacher_id"], school_id=None, course_id=w["course_id"], kind="wrong_grade",
             student_id=w["student_id"], student_name="S", submission_id=w["submission_id"],
             ai_grade={"score": 2}, teacher_grade={"score": 4},
         )
@@ -339,3 +344,21 @@ async def test_admin_teacher_submissions_logs_the_courses_school_not_the_teacher
     await _get(client, f"/v1/admin/users/{w['teacher_id']}/submissions", w["admin_token"])
     [row] = await _rows(record_type="teacher_submissions")
     assert row.school_id == w["school_id"]
+
+
+async def test_admin_school_page_is_a_school_wide_read(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    """Its roster carries each named student's average score."""
+    w = school_world
+    await _get(client, f"/v1/admin/schools/{w['school_id']}", w["admin_token"])
+    [row] = await _rows(record_type="school_roster_grades")
+    assert (row.target_student_id, row.school_id, row.record_id) == (None, w["school_id"], w["school_id"])
+
+
+async def test_admin_teacher_submissions_page_with_nothing_shown_logs_nothing(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    w = school_world
+    await _get(client, f"/v1/admin/users/{w['teacher_id']}/submissions", w["admin_token"], overridden_only="true")
+    assert await _rows(record_type="teacher_submissions") == []

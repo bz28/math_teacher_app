@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.audit_log import log_student_record_access
+from api.core.audit_log import log_student_record_access, log_student_record_accesses
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.assignment import Assignment
@@ -202,6 +202,20 @@ def _serialize_detail(r: TeacherReport, page_label: str | None = None) -> dict[s
     return {**_serialize(r, page_label), "workshop_snapshot": r.workshop_snapshot}
 
 
+async def _record_schools(db: AsyncSession, reports: list[TeacherReport]) -> dict[uuid.UUID, uuid.UUID | None]:
+    """The school of the course each report's student record belongs to.
+
+    Not `TeacherReport.school_id`: that is the reporting teacher's own
+    school at filing time, and the access row must land in the report of
+    the district whose student it is.
+    """
+    course_ids = {r.course_id for r in reports if r.course_id}
+    by_course: dict[uuid.UUID, uuid.UUID | None] = dict(
+        (await db.execute(select(Course.id, Course.school_id).where(Course.id.in_(course_ids)))).tuples().all()
+    ) if course_ids else {}
+    return {r.id: by_course.get(r.course_id) if r.course_id else r.school_id for r in reports}
+
+
 @router.get("/reports")
 async def list_reports(
     request: Request,
@@ -232,18 +246,17 @@ async def list_reports(
     }
     # FERPA: a report about a student's work carries their name and the AI
     # and teacher grades. One access row per student (and school) on the
-    # list, computed before any write and logged last (see
-    # `admin_students._log_read`).
-    for student_id, report_school in {(r.student_id, r.school_id): None for r in rows if r.student_id}:
-        await log_student_record_access(
-            db,
-            accessor_user_id=current_user.user_id,
-            accessor_role=current_user.role,
-            target_student_id=student_id,
-            record_type="problem_report",
-            school_id=report_school,
-            request=request,
-        )
+    # list, logged last (see `admin_students._log_read`).
+    about = [r for r in rows if r.student_id]
+    schools = await _record_schools(db, about)
+    await log_student_record_accesses(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        record_type="problem_report",
+        reads=[(r.student_id, schools[r.id], None) for r in about],
+        request=request,
+    )
     return out
 
 
@@ -261,13 +274,15 @@ async def get_report(
     # FERPA: the detail adds the Workshop snapshot, the student's question
     # and its AI chat. Logged last (see `admin_students._log_read`).
     if r.student_id:
+        student_id = r.student_id
+        school_id = (await _record_schools(db, [r]))[r.id]
         await log_student_record_access(
             db,
             accessor_user_id=current_user.user_id,
             accessor_role=current_user.role,
-            target_student_id=r.student_id,
+            target_student_id=student_id,
             record_type="problem_report",
-            school_id=r.school_id,
+            school_id=school_id,
             record_id=report_id,
             request=request,
         )

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.audit_log import log_student_record_access
+from api.core.audit_log import log_student_record_accesses
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.assignment import Assignment, Submission, SubmissionGrade
@@ -101,6 +101,8 @@ async def teacher_submissions(
             Submission.status,
             Submission.submitted_at,
             Submission.is_late,
+            Submission.student_id,
+            Course.school_id.label("course_school_id"),
             User.name.label("student_name"),
             Assignment.title.label("assignment_title"),
             Assignment.type.label("assignment_type"),
@@ -116,6 +118,7 @@ async def teacher_submissions(
             func.coalesce(calls_sq.c.failed_count, 0).label("failed_count"),
         )
         .join(Assignment, Assignment.id == Submission.assignment_id)
+        .join(Course, Course.id == Assignment.course_id)
         .outerjoin(User, User.id == Submission.student_id)
         .outerjoin(SubmissionGrade, SubmissionGrade.submission_id == Submission.id)
         .outerjoin(
@@ -171,24 +174,14 @@ async def teacher_submissions(
 
     out = {"total": int(total), "submissions": [_row(r) for r in rows]}
     # FERPA: every row names a student with their scores and check
-    # outcome, so the page is a read of this teacher's students' records:
-    # one access row per school of the courses the work was handed in to.
-    # Logged last (see `admin_students._log_read`).
-    schools = (await db.execute(
-        select(Course.school_id)
-        .join(Assignment, Assignment.course_id == Course.id)
-        .where(Assignment.teacher_id == teacher_id)
-        .distinct()
-    )).scalars().all()
-    for school_id in list(schools) or [None]:
-        await log_student_record_access(
-            db,
-            accessor_user_id=current_user.user_id,
-            accessor_role=current_user.role,
-            target_student_id=None,
-            record_type="teacher_submissions",
-            school_id=school_id,
-            record_id=teacher_id,
-            request=request,
-        )
+    # outcome: one access row per student shown, under the school of the
+    # course they handed in to. Logged last (see `admin_students._log_read`).
+    await log_student_record_accesses(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        record_type="teacher_submissions",
+        reads=[(r.student_id, r.course_school_id, teacher_id) for r in rows],
+        request=request,
+    )
     return out

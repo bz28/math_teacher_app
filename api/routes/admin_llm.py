@@ -10,11 +10,12 @@ from sqlalchemy import Date, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from api.core.audit_log import log_student_record_access, school_of_submission
+from api.core.audit_log import log_student_record_access, log_student_record_accesses, school_of_submission
 from api.core.llm_attribution import calls_of, is_deleted_submission_call, school_calls
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.assignment import Assignment, Submission, SubmissionGrade
+from api.models.course import Course
 from api.models.integrity_check import IntegrityCheckSubmission
 from api.models.llm_call import LLMCall
 from api.models.llm_payload import LLMPayload
@@ -231,14 +232,17 @@ def _students_on_page(calls: Sequence[Any]) -> list[tuple[uuid_lib.UUID, uuid_li
 
     A call is a student's when it was made on their submission, or made
     for them directly (their tutoring, practice). Teacher and system
-    calls are not student records.
+    calls are not student records. The school is the submission's
+    course's; the call's own stamp is the caller's school when it ran,
+    so it is used only for a call with no submission.
     """
     seen: dict[tuple[uuid_lib.UUID, uuid_lib.UUID | None], None] = {}
     for row in calls:
         c = row[0]
-        student_id = row.submission_student_id or (c.user_id if row.user_role == "student" else None)
-        if student_id is not None:
-            seen[(student_id, c.school_id)] = None
+        if row.submission_student_id is not None:
+            seen[(row.submission_student_id, row.course_school_id)] = None
+        elif c.user_id is not None and row.user_role == "student":
+            seen[(c.user_id, c.school_id)] = None
     return list(seen)
 
 
@@ -308,12 +312,14 @@ async def llm_calls(
             teacher.name.label("teacher_name"),
             student.id.label("submission_student_id"),
             User.role.label("user_role"),
+            Course.school_id.label("course_school_id"),
         )
         .outerjoin(User, User.id == LLMCall.user_id)
         .outerjoin(School, School.id == LLMCall.school_id)
         .outerjoin(Submission, Submission.id == LLMCall.submission_id)
         .outerjoin(student, student.id == Submission.student_id)
         .outerjoin(Assignment, Assignment.id == Submission.assignment_id)
+        .outerjoin(Course, Course.id == Assignment.course_id)
         .outerjoin(teacher, teacher.id == Assignment.teacher_id)
         .where(*base_filters)
     )
@@ -588,16 +594,14 @@ async def llm_calls(
             record_id=traced,
             request=request,
         )
-    for student_id, school_id in page_students:
-        await log_student_record_access(
-            db,
-            accessor_user_id=current_user.user_id,
-            accessor_role=current_user.role,
-            target_student_id=student_id,
-            record_type="ai_call_text",
-            school_id=school_id,
-            request=request,
-        )
+    await log_student_record_accesses(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        record_type="ai_call_text",
+        reads=[(student_id, school_id, None) for student_id, school_id in page_students],
+        request=request,
+    )
     return response
 
 

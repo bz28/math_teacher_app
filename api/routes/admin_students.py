@@ -42,7 +42,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.audit_log import log_student_record_access, schools_of_student
+from api.core.audit_log import log_student_record_accesses, schools_of_student
 from api.core.submission_stage import (
     STAGE_ORDER,
     has_content_expr,
@@ -118,16 +118,14 @@ async def _log_read(
     Logging last also means a handler that dies before returning logs
     nothing — correct, because nothing was disclosed.
     """
-    for school_id in await schools_of_student(db, student_id):
-        await log_student_record_access(
-            db,
-            accessor_user_id=current_user.user_id,
-            accessor_role=current_user.role,
-            target_student_id=student_id,
-            record_type=record_type,
-            school_id=school_id,
-            request=request,
-        )
+    await log_student_record_accesses(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        record_type=record_type,
+        reads=[(student_id, school, None) for school in await schools_of_student(db, student_id)],
+        request=request,
+    )
 
 
 def _stage_columns() -> list[Any]:

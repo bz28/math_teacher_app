@@ -22,6 +22,7 @@ LOGGED = {
     "/v1/admin/extraction-quality/{submission_id}",
     "/v1/admin/llm-calls",
     "/v1/admin/reports",
+    "/v1/admin/schools/{school_id}",
     "/v1/admin/reports/{report_id}",
     "/v1/admin/students/{student_id}",
     "/v1/admin/students/{student_id}/submissions",
@@ -57,7 +58,6 @@ NOT_A_STUDENT_RECORD = {
     "/v1/admin/llm-calls/summary": "call counts and cost",
     "/v1/admin/llm-payloads/{payload_id}": "a shared system prompt or tool schema, not one student's",
     "/v1/admin/schools": "school list",
-    "/v1/admin/schools/{school_id}": "school settings and roster counts",
     "/v1/admin/schools/{school_id}/overview": "school usage counts",
     "/v1/admin/spend": "AI spend",
     "/v1/admin/unit-economics": "AI cost per unit",
@@ -85,7 +85,11 @@ NOT_A_STUDENT_RECORD = {
     "/v1/teacher/courses/{course_id}/units": "the course's units",
     "/v1/teacher/courses/{course_id}/visibility": "what students can see",
     "/v1/teacher/drafts": "the teacher's unpublished homework",
-    "/v1/teacher/needs-attention": "the teacher's to-do list: which work waits on them, no grades or work",
+    # Ben's call (open): each row names a student and whether their work
+    # waits on the teacher, including "the understanding check is worth a
+    # look". Not logged for now: it is the home page and carries no grade,
+    # work or transcript.
+    "/v1/teacher/needs-attention": "the teacher's to-do list: which work waits on them, no grades, work or transcripts",
     "/v1/teacher/rubric-sources": "the teacher's other classes' rules",
 }
 
