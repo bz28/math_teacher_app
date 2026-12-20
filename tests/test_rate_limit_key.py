@@ -1,0 +1,65 @@
+"""Who a rate limit counts: the signed-in user, else the client's real
+address behind Railway's proxies (api/middleware/rate_limit.py, setup.py)."""
+
+import pytest
+from fastapi import FastAPI, Request
+from httpx import ASGITransport, AsyncClient
+from starlette.requests import Request as StarletteRequest
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
+
+from api.core.auth import create_access_token
+from api.middleware.rate_limit import rate_limit_key
+from api.middleware.setup import TRUSTED_PROXIES
+
+
+def _request(headers: dict[str, str], client: str = "203.0.113.9") -> StarletteRequest:
+    return StarletteRequest({
+        "type": "http",
+        "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()],
+        "client": (client, 1234),
+    })
+
+
+def test_signed_in_request_is_counted_per_user() -> None:
+    token = create_access_token("6f1c2f0e-0000-4000-8000-000000000001", "student")
+    key = rate_limit_key(_request({"Authorization": f"Bearer {token}"}))
+    assert key == "user:6f1c2f0e-0000-4000-8000-000000000001"
+
+
+def test_bad_token_falls_back_to_the_address() -> None:
+    assert rate_limit_key(_request({"Authorization": "Bearer nonsense"})) == "ip:203.0.113.9"
+    assert rate_limit_key(_request({})) == "ip:203.0.113.9"
+
+
+def _echo_app() -> FastAPI:
+    app = FastAPI()
+
+    @app.get("/who")
+    async def who(request: Request) -> dict[str, str]:
+        return {"key": rate_limit_key(request)}
+
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=TRUSTED_PROXIES)
+    return app
+
+
+async def _key_via(proxy: str, forwarded_for: str) -> str:
+    transport = ASGITransport(app=_echo_app(), client=(proxy, 4321))
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        resp = await ac.get("/who", headers={"X-Forwarded-For": forwarded_for})
+    return str(resp.json()["key"])
+
+
+@pytest.mark.asyncio
+async def test_railway_proxy_hop_gives_the_clients_address() -> None:
+    assert await _key_via("100.64.0.27", "198.51.100.7") == "ip:198.51.100.7"
+
+
+@pytest.mark.asyncio
+async def test_client_cannot_pick_its_own_address() -> None:
+    # A client-sent X-Forwarded-For sits left of the address Railway appends.
+    assert await _key_via("100.64.0.27", "6.6.6.6, 198.51.100.7") == "ip:198.51.100.7"
+
+
+@pytest.mark.asyncio
+async def test_untrusted_peer_header_is_ignored() -> None:
+    assert await _key_via("198.51.100.50", "6.6.6.6") == "ip:198.51.100.50"

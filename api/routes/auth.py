@@ -85,8 +85,14 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+# Per address, and room for a class: a school's students sign up together
+# from one address. The answer says whether an email has an account, so it
+# stays limited.
 @router.post("/check-email")
-async def check_email(body: CheckEmailRequest, db: AsyncSession = Depends(get_db)) -> dict[str, bool]:
+@limiter.limit("30/minute")
+async def check_email(
+    request: Request, body: CheckEmailRequest, db: AsyncSession = Depends(get_db),
+) -> dict[str, bool]:
     existing = await db.execute(select(User).where(User.email == body.email))
     # Return 200 with availability rather than raising 409. The clients
     # surface "already registered" by inspecting `available`; a 409 would
@@ -132,8 +138,11 @@ async def validate_section_invite(token: str, db: AsyncSession = Depends(get_db)
     }
 
 
+# Per address: a class joins with its code together, from the school's one
+# address, so the limit leaves room for a class. Guessing a join code at
+# that rate (32^6 codes) gets nowhere.
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-@limiter.limit("3/minute")
+@limiter.limit("30/minute")
 async def register(
     request: Request,
     body: RegisterRequest,
@@ -146,10 +155,6 @@ async def register(
         body.enforce_invite_only_signup()
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-
-    existing = await db.execute(select(User).where(User.email == body.email))
-    if existing.scalar_one_or_none():
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
     # Handle teacher invite flow
     school_id = None
@@ -238,6 +243,12 @@ async def register(
         # with a leaked join code to escalate into a teacher attached
         # to that school. Mirrors the section_invite override above.
         role = "student"
+
+    # Only once the invite or join code holds up: checked earlier, any
+    # made-up code would answer whether an email has an account.
+    existing = await db.execute(select(User).where(User.email == body.email))
+    if existing.scalar_one_or_none():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
     user = User(
         email=body.email,
@@ -416,8 +427,11 @@ async def _load_section_invite(
     return invite, section, course, school
 
 
+# Per address, with room for a class signing in at the start of a period.
+# Password guessing on one account is stopped by the lockout
+# (MAX_FAILED_ATTEMPTS), not by this.
 @router.post("/login")
-@limiter.limit("5/minute")
+@limiter.limit("30/minute")
 async def login(
     request: Request,
     body: LoginRequest,
