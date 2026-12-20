@@ -3,7 +3,7 @@ const HANDLED = [
   "FERPA Data Processing Agreement on request",
   "State-specific addenda (NY 2-d, CA SOPIPA, IL SOPPA, etc.)",
   "District-custom riders, redlined and returned within 5 business days",
-  "Data retention policy and security program summary on request",
+  "Data retention policy, published in our Privacy Policy; security program summary on request",
 ];
 
 /**

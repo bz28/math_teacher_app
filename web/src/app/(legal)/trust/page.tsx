@@ -25,7 +25,7 @@ const sections = [
         <li><strong>No AI is trained on student data.</strong> We never train, fine-tune or improve any AI model with student work, conversations or grades. Our AI provider, Anthropic, does not train on our data either, and under our zero data retention agreement it keeps none of what we send it.</li>
         <li><strong>No advertising.</strong> There are no ads in Veradic, no ad tracking, no selling of data and no profiling of students.</li>
         <li><strong>A clear list of who can see student data:</strong> the student, their own teachers, and Veradic staff who support the school (see below).</li>
-        <li><strong>If Veradic is sold, the buyer keeps these promises.</strong> Any company that acquires Veradic or its student data must honor our Privacy Policy and each school's agreement, or stronger protections. Schools are told in writing within 60 days and can have their data deleted instead.</li>
+        <li><strong>If Veradic is sold, the buyer keeps these promises.</strong> Any company that acquires Veradic or its student data must honor our Privacy Policy and each school's agreement, or stronger protections. The buyer must agree in writing first, schools are told in writing at least 30 days before closing where the law allows, and any school can have its data deleted instead.</li>
         <li><strong>Your district owns its data.</strong> We export it on request and delete it within 60 days of a request or the end of a contract, with a written record of what was deleted.</li>
         <li><strong>A teacher makes every grading decision.</strong> No AI grade reaches a student without a teacher's approval, and the understanding check never marks a student as cheating on its own.</li>
       </ul>
@@ -77,7 +77,7 @@ const sections = [
     content: `
       <ul>
         <li><strong>Coursework, grades, comments, conversations and photos</strong> are kept while the school uses Veradic, and deleted within 60 days of the school's request or the end of its contract.</li>
-        <li><strong>Our internal AI request log</strong> is de-identified after 60 days: every link to a student, teacher, class and school is removed, along with names, emails and phone numbers. We may keep the de-identified copies to check Veradic's accuracy, never try to re-identify them, and never use them to train any AI. A school can ask for its log text to be deleted outright after a shorter period, and it is deleted when the school's data is.</li>
+        <li><strong>Our internal AI request log</strong> is de-identified after 60 days: every link to a student, teacher, class and school is removed, along with names, emails and phone numbers. We may keep the de-identified copies to check Veradic's accuracy, never try to re-identify them, and never use them to train any AI. A school can ask for its log text to be deleted outright after a shorter period, and text that still carries the school is deleted when the school's data is.</li>
         <li><strong>Exports:</strong> a school can request all of its students' data, or one student's, and receives it within 30 days.</li>
         <li><strong>Student accounts created through a school</strong> belong to the school. A student can request deletion in the app, and one of their teachers approves or declines it; the school can also ask us directly.</li>
       </ul>
@@ -137,10 +137,9 @@ const sections = [
     id: "documents",
     title: "Documents for your review",
     content: `
-      <p>Email ${mail} for any of these:</p>
+      <p>Our written data retention policy is published in the <a href="/privacy#retention" class="text-primary hover:underline">Privacy Policy</a>. Email ${mail} for any of these:</p>
       <ul>
         <li>Pennsylvania or National Data Privacy Agreement, ready to sign</li>
-        <li>Data retention policy</li>
         <li>Information security program summary</li>
         <li>Incident response plan</li>
         <li>Accessibility statement and VPAT</li>

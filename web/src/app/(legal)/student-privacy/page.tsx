@@ -39,7 +39,7 @@ const sections = [
     content: `
       <p>Veradic uses AI to read your handwriting, suggest a grade, and ask you questions about your work. <strong>Your teacher decides your grade, not the AI.</strong> The AI never decides on its own that you cheated.</p>
       <p>We never use your work to train an AI, and the company that runs the AI does not keep your work after it answers.</p>
-      <p>After 60 days, we may keep a copy of your homework and the AI's answers with your name and anything else that points to you taken out, so we can check that Veradic still grades correctly. Nobody tries to work out whose it was.</p>
+      <p>After 60 days, we may keep a copy of your homework and the AI's answers with your name and the other details we know of that point to you taken out, so we can check that Veradic still grades correctly. Nobody tries to work out whose it was.</p>
     `,
   },
   {
