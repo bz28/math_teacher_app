@@ -29,6 +29,7 @@ const sections = [
       <ul>
         <li><strong>Your school or district owns its data.</strong> We use it only to provide Veradic to that school.</li>
         <li><strong>No AI model is trained on student data,</strong> neither ours nor our AI provider's. Our AI provider keeps none of what we send it.</li>
+        <li><strong>We keep only de-identified AI request copies after 60 days,</strong> to check Veradic's accuracy, and we never try to re-identify them.</li>
         <li><strong>There is no advertising,</strong> no selling of data and no profiling of students.</li>
         <li><strong>We say who can see student data:</strong> the student, their teachers, and Veradic staff who support the school.</li>
         <li><strong>A school can export or delete its data,</strong> and we delete it within 60 days of the school's request or the end of its contract.</li>
@@ -83,7 +84,7 @@ const sections = [
         <li>guiding a student through a practice problem step by step, without giving them the answer;</li>
         <li>helping teachers write practice problems, which are checked before students see them.</li>
       </ul>
-      <p><strong>No AI model is trained on student data.</strong> We do not train, fine-tune or improve any AI model with student work, conversations or grades. Anthropic does not use data sent through its commercial service to train its models, and we have a <strong>zero data retention agreement</strong> with Anthropic, so it keeps none of the data we send it once it has returned its answer.</p>
+      <p><strong>No AI model is trained on student data.</strong> Student data is never used to train, fine-tune or improve any AI model, including Anthropic's. Our agreement with Anthropic prohibits it, and under our <strong>zero data retention agreement</strong> Anthropic keeps nothing after it answers. Claude is a general model trained by Anthropic; Veradic and our users' data do not contribute to its training.</p>
       <p><strong>A teacher makes every grading decision.</strong> An AI-suggested grade is never shown to a student until a teacher approves it. An understanding check never marks a student as cheating; it can only point out to the teacher that a conversation is worth a closer look.</p>
       <p>A teacher decides, for each assignment, whether AI grading and understanding checks are used. A district decides whether to use Veradic at all through its agreement with us.</p>
     `,
@@ -100,7 +101,8 @@ const sections = [
         <li>remind a student to finish a step on homework they already turned in (for example, checking that we read their work correctly). These reminders contain no grades or student work;</li>
         <li>meet our legal obligations.</li>
       </ul>
-      <p>We do not use student data for any other purpose. We never build a profile of a student except what the school's own use of Veradic needs, such as the teacher's view of which problems a student found hard.</p>
+      <p>We do not use student data for any other purpose, except for the de-identified copies described next. We never build a profile of a student except what the school's own use of Veradic needs, such as the teacher's view of which problems a student found hard.</p>
+      <p><strong>De-identified copies, to check Veradic's accuracy.</strong> We may keep de-identified copies of AI requests and responses to test and improve the accuracy of Veradic's grading and tutoring (for example, checking that a change to Veradic still reads handwriting correctly). De-identified means we remove every link to a student, teacher, class and school, and remove names, email addresses and other identifiers we know of, following U.S. Department of Education and NIST guidance, so that the data cannot reasonably be used to identify anyone. We will never try to re-identify it, never sell or share it outside the service providers listed here, never use it for advertising or profiling, and never use it to train any AI model, ours or anyone else's. When a school's data is deleted, its AI request text is deleted too, not de-identified.</p>
     `,
   },
   {
@@ -111,7 +113,7 @@ const sections = [
         <li><strong>The student</strong> can see their own work, grades and feedback.</li>
         <li><strong>The student's teachers</strong> can see the work, grades, understanding checks and practice of the students enrolled in their own classes, and no one else's.</li>
         <li><strong>The school or district</strong> can ask us for an export of all of its students' data at any time (see section 10).</li>
-        <li><strong>Veradic staff</strong> can see student data only to support the school, fix a problem, or keep Veradic secure. Staff access requires a separate administrator account with its own sign-in, and staff actions that export or delete data, and views of individual student records in our admin tools, are recorded in an audit log.</li>
+        <li><strong>Veradic staff</strong> can see student data only to support the school, fix a problem, or keep Veradic secure. Staff access requires a separate administrator account with its own sign-in, and staff actions that export or delete data, and staff views of individual student records and of students' AI requests in our admin tools, are recorded in an audit log.</li>
         <li><strong>The service providers in section 7</strong> process data only to run Veradic for us.</li>
       </ul>
       <p>Other students, other schools and the public cannot see a student's data. We will only disclose student data to anyone else if the law requires it, for example under a court order, and in that case we will tell the school first unless the law forbids it.</p>
@@ -131,19 +133,18 @@ const sections = [
           <tr><td>Resend</td><td>Sends account emails and homework reminders</td><td>The recipient's email address and the email's content.</td></tr>
           <tr><td>Sentry</td><td>Tells us when something breaks</td><td>Error reports with technical details only. They never include request contents or student work.</td></tr>
           <tr><td>Stripe</td><td>Billing, for teachers who pay for a plan themselves</td><td>The teacher's email address and subscription status. Never student data.</td></tr>
-          <tr><td>RevenueCat</td><td>Subscriptions for individual plans, in the mobile app and on our website</td><td>The user's Veradic account ID (a random identifier, with no name or email) and subscription status. For a plan bought on our website, also the email address on the user's Veradic account, which we pass to its checkout, and the payment details entered there. Never student work.</td></tr>
+          <tr><td>RevenueCat</td><td>Subscriptions for individual plans, in the mobile app and on our website</td><td>The user's Veradic account ID (a random identifier, with no name or email) and subscription status. For a plan bought on our website, also the email address on the user's Veradic account, which we pass to its checkout, and the payment details entered there. Never student work, and never anything about an account that belongs to a school: those accounts are not sent to RevenueCat at all.</td></tr>
           <tr><td>Apple and Google</td><td>In-app purchases in the mobile app</td><td>The purchase, made through the user's own App Store or Google Play account. We receive only whether it succeeded.</td></tr>
-          <tr><td>Google Analytics (only if turned on)</td><td>Counts visits to our public marketing pages</td><td>Visits to marketing pages only. On every page that students and teachers use, it is turned off with Google's own switch and records nothing, though the browser may still download its script from Google.</td></tr>
         </tbody>
       </table>
-      <p>We will tell schools at least 30 days before we add a new provider that receives student data, so they can raise any concerns. The current list is always on this page and in our <a href="/trust#service-providers" class="text-primary hover:underline">Trust &amp; Security</a> page.</p>
+      <p>We will tell schools at least 30 days before we add a new provider that receives student data. Schools can subscribe to these notices by emailing ${mail}. A school may object within 30 days; if we can't resolve the objection, the school may end its agreement and have its data deleted. The current list is always on this page and in our <a href="/trust#service-providers" class="text-primary hover:underline">Trust &amp; Security</a> page.</p>
     `,
   },
   {
     id: "advertising",
     title: "Advertising and selling data",
     content: `
-      <p>Veradic shows no advertising of any kind. We never sell or rent personal information, never use student data to target advertising, and never let anyone else track students for advertising. There are no advertising tools anywhere in Veradic.</p>
+      <p>Veradic shows no advertising of any kind. We never sell or rent personal information, never use student data to target advertising, and never let anyone else track students for advertising. There are no advertising tools anywhere in Veradic, and we never use student data to recommend products to students.</p>
     `,
   },
   {
@@ -151,7 +152,7 @@ const sections = [
     title: "Cookies and similar technology",
     content: `
       <p>Inside the Veradic app we use only what is needed to keep you signed in and the app working. We store your sign-in session in your browser or on your device. We do not use advertising or tracking cookies in the app.</p>
-      <p>On our public marketing pages only (such as the home page and this page), we use Vercel Web Analytics, which does not use cookies, to count visits. If Google Analytics is turned on for the marketing pages, it records nothing on any page that students and teachers use: it is turned off there with Google's own switch, though the browser may still download its script from Google.</p>
+      <p>On our public marketing pages only (such as the home page and this page), we use Vercel Web Analytics, which does not use cookies, to count visits. We use no other analytics anywhere.</p>
     `,
   },
   {
@@ -162,15 +163,16 @@ const sections = [
         <thead><tr><th>Data</th><th>How long we keep it</th></tr></thead>
         <tbody>
           <tr><td>Student and teacher accounts, homework, photos, grades, comments, understanding checks and practice</td><td>While the school uses Veradic, so teachers keep their gradebook for the year. Deleted within 60 days of the school's request or the end of its contract.</td></tr>
-          <tr><td>Our internal log of AI requests (used to fix problems and track costs)</td><td>Cut loose from students after 60 days: every link to a student is removed and students' names are replaced. Before that, each day's cost is added to a daily total that names no student, so we can still track costs. A school can ask for its log text to be deleted outright after a shorter period, and it is deleted when the school's data is deleted.</td></tr>
-          <tr><td>A teacher's account, if the teacher deletes it</td><td>Deleted immediately, along with their tutoring conversations. Their AI request log is de-identified at the same time.</td></tr>
-          <tr><td>A student's account, when their teacher approves their request, or the school asks us</td><td>Deleted immediately, with their homework, photos, grades, understanding checks and tutoring conversations in every class. Their AI request log is de-identified at the same time.</td></tr>
-          <tr><td>Database backups</td><td>Kept only so we can recover from a disaster, and overwritten on our hosting provider's rolling schedule. We never restore deleted data from a backup except to recover from a disaster, and if we ever do, we delete it again.</td></tr>
+          <tr><td>Our internal log of AI requests (used to fix problems, track costs and check accuracy)</td><td>De-identified after 60 days: every link to a student, teacher, class and school is removed, along with names, email addresses and phone numbers in the text. The de-identified copies may be kept to check Veradic's accuracy (section 5). Before that, each day's cost is added to a daily total that names no student, so we can still track costs. A school can ask for its log text to be deleted outright after a shorter period, and the text is deleted when the school's data is deleted.</td></tr>
+          <tr><td>The instructions Veradic sends the AI with each request (which can include a teacher's rubric notes)</td><td>Deleted once every request that used them has been de-identified, so no later than 60 days after their last use.</td></tr>
+          <tr><td>A teacher's account, if the teacher deletes it</td><td>Deleted immediately, along with their tutoring conversations. Their AI request log is de-identified at the same time and may be kept in that form (section 5).</td></tr>
+          <tr><td>A student's account, when their teacher approves their request, or the school asks us</td><td>Deleted immediately, with their homework, photos, grades, understanding checks and tutoring conversations in every class. Their AI request log is de-identified at the same time and may be kept in that form (section 5).</td></tr>
+          <tr><td>Database backups</td><td>Kept only so we can recover from a disaster, and overwritten within [TODO for Ben: backup window] days. We never restore deleted data from a backup except to recover from a disaster, and if we ever do, we delete it again.</td></tr>
         </tbody>
       </table>
-      <p>We never keep student data longer than the school's educational purpose needs. Our full written retention policy is available on request.</p>
-      <p><strong>Exporting data.</strong> A school can ask us for a complete copy of its students' data, or one student's data, at any time, and we will provide it within 30 days. A parent or eligible student who wants to see or correct their data should ask the school, which can ask us. If a parent contacts us directly, we will pass the request to the school.</p>
-      <p><strong>Deleting data.</strong> A school can ask us to delete one student or all of its data, and we will do so within 60 days and send the school a written record of what was deleted. When a school's contract ends, we delete its data within 60 days unless the school asks us to return it first.</p>
+      <p>We never keep student data longer than the school's educational purpose needs. This section is our written data retention policy: the table above says how long we keep each kind of data, and the paragraphs below say how a school exports or deletes it. We review it at least once a year.</p>
+      <p><strong>Exporting data.</strong> A school can ask us for a complete copy of its students' data, or one student's data, at any time, and we will provide it within 30 days. A parent or eligible student who wants to see or correct their data should ask the school, which can ask us. If a parent contacts us directly, we forward the request to the school within 5 business days and help the school respond within 30 days.</p>
+      <p><strong>Deleting data.</strong> A school can ask us to delete one student or all of its data, and we will do so within 60 days and send the school a written record of what was deleted, with written certification of the deletion on request. When a school's contract ends, we delete its data within 60 days unless the school asks us to return it first.</p>
       <p>To make any of these requests, email ${mail}.</p>
     `,
   },
@@ -185,7 +187,7 @@ const sections = [
         <li>Homework photos are stored privately and shown only through links that expire after one hour.</li>
         <li>We follow a written information security program, with a named security lead, a risk assessment at least once a year, and staff confidentiality obligations.</li>
       </ul>
-      <p><strong>If something goes wrong.</strong> If we confirm a security breach that affects a school's data, we will tell the school within 72 hours, describing what happened, what data was involved and what we are doing about it, so that the school can meet its own duties to notify families. We will also meet any notice duties of our own under state law, including Pennsylvania's Breach of Personal Information Notification Act.</p>
+      <p><strong>If something goes wrong.</strong> If we confirm a security breach that affects a school's data, we will tell the school within 72 hours of confirming it (or sooner where state law or the school's agreement requires, including within 7 calendar days of discovery under New York Education Law 2-d), describing what happened, what data was involved and what we are doing about it, so that the school can meet its own duties to notify families. Where Pennsylvania's Breach of Personal Information Notification Act applies to us directly, we will also notify the Attorney General when required.</p>
     `,
   },
   {
@@ -193,7 +195,7 @@ const sections = [
     title: "Children under 13",
     content: `
       <p>Veradic is used by schools. When a school uses Veradic with students under 13, the school gives consent on the parents' behalf for educational use, as the Children's Online Privacy Protection Act (COPPA) allows. We use data from those students only for the school's educational purposes and for no commercial purpose.</p>
-      <p>We give schools the information about our data practices that COPPA requires, and a school can review, export or delete a student's data, or stop further collection, at any time (see section 10). Parents can ask their school to do any of these things. We do not ask the school to take on our own COPPA responsibilities.</p>
+      <p>We give schools the information about our data practices that COPPA requires, and a school can review, export or delete a student's data, or stop further collection, at any time (see section 10). Parents can ask their school to do any of these things. We do not ask the school to take on our own COPPA responsibilities. Before a class's first student can join, the teacher confirms in Veradic that their school has authorized them to use it with students, and we keep a record of that confirmation.</p>
       <p>If you believe we have collected information from a child under 13 without the right consent, email ${mail} and we will look into it and delete it if necessary.</p>
     `,
   },
@@ -205,7 +207,13 @@ const sections = [
         <li><strong>FERPA:</strong> we act as a school official under the school's direction (section 3).</li>
         <li><strong>COPPA:</strong> school consent for students under 13 (section 12).</li>
         <li><strong>PPRA:</strong> the understanding check asks only about the student's own math work, never about beliefs, family, income or other protected topics.</li>
-        <li><strong>State laws:</strong> we sign state student data privacy agreements, including the Pennsylvania and National Data Privacy Agreements of the Student Data Privacy Consortium, and state addenda such as New York Education Law 2-d, California SOPIPA and Illinois SOPPA.</li>
+      </ul>
+      <p><strong>State laws.</strong></p>
+      <ul>
+        <li><strong>Pennsylvania:</strong> we sign the Pennsylvania student data privacy agreement and offer its Exhibit E to every Pennsylvania district.</li>
+        <li><strong>New York:</strong> Education Law 2-d, with the district's Parents' Bill of Rights and supplemental information attached, and alignment with the NIST Cybersecurity Framework.</li>
+        <li><strong>California:</strong> SOPIPA and Education Code 49073.1; pupil records stay the district's property.</li>
+        <li><strong>Illinois:</strong> SOPPA, with breach notice within 30 days and our subcontractor list published on this page.</li>
       </ul>
     `,
   },
@@ -213,7 +221,7 @@ const sections = [
     id: "change-of-control",
     title: "If Veradic is sold or merges",
     content: `
-      <p>If Veradic is acquired, merges with another company, or sells its assets, any company that receives student data must keep every commitment in this policy and in each school's data privacy agreement, or protections at least as strong. We will tell each school in writing within 60 days of the change, and any school that does not want its data to move can ask us to delete it first. Student data will never be sold as a separate asset, including in a bankruptcy.</p>
+      <p>Before any merger, acquisition or sale of assets closes, the company receiving student data must agree in writing to assume this policy and every school's data privacy agreement. We will notify each school in writing at least 30 days before closing where the law allows, and no later than 30 days after. Any school may have its data deleted instead of transferred. Student data will never be sold as a separate asset, including in a bankruptcy.</p>
     `,
   },
   {

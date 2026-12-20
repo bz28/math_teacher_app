@@ -4,7 +4,7 @@
 **Owner:** Veradic LLC
 **Effective:** December 1, 2026
 
-This is Veradic's written data retention policy, as the amended COPPA Rule (16 CFR 312.10) requires and as Pennsylvania and National Data Privacy Agreements expect. The public summary is in section 10 of the Privacy Policy (https://veradicai.com/privacy#retention). The code that carries it out is cited for each item so the two can be checked against each other.
+This is Veradic's written data retention policy, as the amended COPPA Rule (16 CFR 312.10) requires and as Pennsylvania and National Data Privacy Agreements expect. It is published in full in the Privacy Policy's retention section (https://veradicai.com/privacy#retention); this file is its source with the code references.
 
 ---
 
@@ -21,13 +21,13 @@ We keep student data only as long as the school's educational purpose needs it, 
 | Grades, teacher comments, rubric breakdowns | The teacher's gradebook | Same as accounts | Same as above | |
 | Understanding-check conversations and activity signals | Teacher review | Same as accounts | Same as above | |
 | Tutoring and practice sessions | Student practice, teacher insight | Same as accounts | Deleted with the account (`erase_user_content`) | `api/core/deidentify.py` |
-| Internal AI call log (`llm_calls` text) | Debugging, cost accounting | De-identified 60 days after the call: every link to a student (user, session, submission) cleared and the school's student names and emails replaced; a teacher's or admin's own link kept | Daily job; text deleted at school erase; a school may opt in to text deletion after N days | `api/core/ai_log_retention.py` |
+| Internal AI call log (`llm_calls` text) | Debugging, cost accounting, checking accuracy (evals) | De-identified 60 days after the call to the NDPA 4.5 / NIST bar: every link to a student, teacher, class or school cleared (user, session, submission, school, generation job, ids in `call_metadata`), and names of everyone in the school, emails and phone numbers replaced in the text. The de-identified text may be kept for evals; never re-identified, shared or used for training. A school that opted in has its text deleted after its window, and no later than 60 days | Daily job; text deleted at school erase | `api/core/ai_log_retention.py` |
 | AI call cost rows (model, tokens, cost) | Spend reporting | Kept, linked to no student | Not student data once de-identified | |
 | Daily AI cost rollup (`llm_cost_daily`) | Spend charts past 60 days | Kept; per day, school, teacher, call type and model, with no student column | Filled by the daily job before the strip; a deleted teacher's link is cleared | `api/core/llm_cost_rollup.py` |
 | Teacher problem reports and earlier homework attempts (retakes, reopens) | Product support; the teacher's history | Same as accounts | Deleted at school erase; attempts also with their submission | `api/core/school_data.py` |
-| Stored system prompts (`llm_payloads`) | Debugging | Kept | **Open item:** may contain teacher rubric notes; to be reviewed (see `docs/legal/compliance.md`, known risks) | `api/models/llm_payload.py` |
+| Stored system prompts (`llm_payloads`) | Debugging | Until every call that used it is de-identified (no later than 60 days after its last use); they can carry a teacher's rubric notes | Deleted by the daily job | `api/core/ai_log_retention.py` |
 | Audit and activity logs | Accountability | Kept; they identify staff actions, not student content | | `api/core/audit_log.py` |
-| Database backups | Disaster recovery | Our hosting provider's (Railway) rolling backup window | Overwritten on schedule; never used to restore deleted data except in disaster recovery, after which deleted data is deleted again. **To confirm:** Railway's exact window, in writing | |
+| Database backups | Disaster recovery | **[TODO for Ben: the Railway backup window, in days]** | Overwritten on schedule; never used to restore deleted data except in disaster recovery, after which deleted data is deleted again | |
 | Error reports (Sentry) | Fixing failures | The provider's retention window | Contain no request bodies or student work | `api/main.py` |
 
 ## 3. Requests
@@ -35,7 +35,7 @@ We keep student data only as long as the school's educational purpose needs it, 
 - **Export:** a school's or one student's data, delivered within 30 days (`GET /admin/schools/{id}/export`).
 - **Deletion:** within 60 days of a school's request, with a written deletion record (`POST /admin/schools/{id}/erase`, or admin user delete).
 - **Students in a school** cannot delete their own accounts (`DELETE /auth/account` refuses a student with a school). Their records belong to the school, so they request deletion in the app and one of their teachers approves or declines (`api/routes/deletion_requests.py`), or the school asks us. A student with no school can delete their own account.
-- **Parents** who contact Veradic directly are referred to their school within 10 business days.
+- **Parents** who contact Veradic directly: we forward the request to their school within 5 business days and help the school respond within 30 days.
 
 ## 4. Review
 

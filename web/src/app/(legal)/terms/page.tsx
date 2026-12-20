@@ -34,7 +34,9 @@ const sections = [
     content: `
       <p><strong>A district's agreement comes first.</strong> When a school or district signs a data privacy agreement or other written agreement with Veradic, that agreement controls wherever it differs from these Terms or our <a href="/privacy" class="text-primary hover:underline">Privacy Policy</a>.</p>
       <p><strong>Student data belongs to the school.</strong> Veradic handles student data as a school official under the school's direction, uses it only to provide Veradic to that school, and never uses it to train AI models, to advertise, or for any other commercial purpose. The <a href="/privacy" class="text-primary hover:underline">Privacy Policy</a> explains this in full.</p>
-      <p><strong>Teachers need their school's permission.</strong> A teacher may add students to Veradic only with the authorization of their school or district.</p>
+      <p><strong>Teachers need their school's permission.</strong> A teacher may add students to Veradic only with the authorization of their school or district, and confirms that authorization in Veradic before their first student joins.</p>
+      <p><strong>Disputes, for schools and students.</strong> If you use Veradic through a school, the school's agreement with us governs disputes, and the "Indemnification" and "Dispute Resolution and Arbitration" sections below do not apply to you or to students.</p>
+      <p><strong>Ending a school's access.</strong> Veradic will give a school at least 30 days' written notice, and the chance to export its data, before ending its access or the accounts of its teachers and students, except to stop abuse or a security threat.</p>
       <p><strong>Students under 13.</strong> A school that uses Veradic with students under 13 consents on their parents' behalf for educational use, as COPPA allows. Veradic remains responsible for its own obligations under COPPA; these Terms do not shift them to the school.</p>
       <p><strong>Student accounts.</strong> A student account created through a school belongs to that school. Such a student cannot delete their own account. They may request deletion in the app, which one of their teachers approves or declines, or the school may ask Veradic to delete it, and Veradic does so within 60 days.</p>
       <p><strong>If Veradic is sold.</strong> Any company that acquires Veradic or its student data must keep the commitments in the Privacy Policy and in each school's agreement, as described in the Privacy Policy.</p>
@@ -51,7 +53,7 @@ const sections = [
         <li>Notify Veradic immediately if you suspect unauthorized access to your account</li>
         <li>Accept responsibility for all activity that occurs under your Veradic account</li>
       </ul>
-      <p>Veradic reserves the right to suspend or terminate accounts that violate these Terms or for any other reason at our sole discretion, with or without notice.</p>
+      <p>Veradic may suspend or terminate an account that violates these Terms. For an account that belongs to a school, the notice and export described in "Schools, Districts and Student Data" apply, except to stop abuse or a security threat.</p>
     `,
   },
   {
@@ -142,6 +144,7 @@ const sections = [
     id: "indemnification",
     title: "Indemnification",
     content: `
+      <p>This section does not apply to students or to anyone using Veradic through a school (see "Schools, Districts and Student Data").</p>
       <p>You agree to indemnify, defend, and hold harmless Veradic, its officers, directors, employees, agents, and affiliates from and against any and all claims, damages, losses, liabilities, costs, and expenses (including reasonable attorneys' fees) arising from or related to:</p>
       <ul>
         <li>Your use of the Veradic Service</li>
@@ -157,6 +160,7 @@ const sections = [
     title: "Dispute Resolution and Arbitration",
     content: `
       <p><strong>PLEASE READ THIS SECTION CAREFULLY — IT AFFECTS YOUR LEGAL RIGHTS, INCLUDING YOUR RIGHT TO FILE A LAWSUIT IN COURT.</strong></p>
+      <p>This section does not apply to students or to anyone using Veradic through a school: the school's agreement with us governs those disputes (see "Schools, Districts and Student Data").</p>
       <p><strong>Binding Arbitration</strong></p>
       <p>You and Veradic agree that any dispute, claim, or controversy arising out of or relating to these Terms or the use of the Veradic Service ("Dispute") shall be resolved exclusively through final and binding individual arbitration, rather than in court, except that either party may bring an individual action in small claims court if the claim qualifies.</p>
       <p><strong>Class Action Waiver</strong></p>
@@ -173,7 +177,7 @@ const sections = [
     id: "termination",
     title: "Termination",
     content: `
-      <p>You may stop using Veradic at any time. Teachers may delete their own account; a student's account is deleted when their teacher approves their request, or at their school's request (see "Schools, Districts and Student Data"). Veradic may suspend or terminate your access at any time, for any reason, at our sole discretion, including but not limited to violation of these Terms or conduct that Veradic determines is harmful to other users or the Service. Veradic may also discontinue the Service entirely with 30 days notice.</p>
+      <p>You may stop using Veradic at any time. Teachers may delete their own account; a student's account is deleted when their teacher approves their request, or at their school's request (see "Schools, Districts and Student Data"). Veradic may suspend or terminate your access for violation of these Terms or conduct that Veradic determines is harmful to other users or the Service; an account that belongs to a school gets the 30 days' notice and export described in "Schools, Districts and Student Data", except to stop abuse or a security threat. Veradic may also discontinue the Service entirely with 30 days notice.</p>
       <p>Upon termination, your right to use Veradic ceases immediately. Veradic will handle your data in accordance with our <a href="/privacy" class="text-primary hover:underline">Privacy Policy</a>. Sections that by their nature should survive termination (including Disclaimers, Limitation of Liability, Indemnification, Arbitration, and Governing Law) shall survive.</p>
     `,
   },
@@ -188,7 +192,7 @@ const sections = [
     id: "governing-law",
     title: "Governing Law",
     content: `
-      <p>These Terms are governed by and construed in accordance with the laws of the state in which Veradic LLC is organized, without regard to conflict of law principles. Subject to the arbitration agreement above, any legal action not subject to arbitration shall be brought in the courts located in the jurisdiction where Veradic LLC is organized.</p>
+      <p>These Terms are governed by and construed in accordance with the laws of the State of [TODO for Ben: Veradic LLC's state], without regard to conflict of law principles. Subject to the arbitration agreement above, any legal action not subject to arbitration shall be brought in the courts located in [TODO for Ben: the same state]. For a school, its agreement with us decides the governing law and courts.</p>
     `,
   },
   {

@@ -99,14 +99,14 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 | 17 | Error reports carry no request bodies or user details | 1E SHR1; Pledge 10 | ✅ Already on main: Sentry sends no request bodies and no local variables | `api/main.py` |
 | 18 | Written agreements with every subprocessor, at least as strict as ours | NDPA 2.3; COPPA 312.8(c); Pledge 12 | ⏳ Collect each vendor's DPA (Anthropic, Railway, Vercel, Resend, Sentry, Stripe, RevenueCat) | — |
 | 19 | Tell districts before a subprocessor changes | 1E SHR5; NDPA Exh. B | 📄 PR 7: 30 days' notice (privacy policy section 7, `subprocessors.md`) | privacy policy |
-| 20 | Log staff access to student records | NDPA 4.3; Pledge 10 | ✅ Partly: 8 access points logged. ⚠️ Teacher submission views and admin AI-call browsing are not logged yet. 🔜 | `api/core/audit_log.py` |
+| 20 | Log staff access to student records | NDPA 4.3 | ✅ The student case file, submission case, extraction review and (PR 4) the AI call inspector write `student_record_access_log`, one row per student shown. ⚠️ Teacher-side views are logged where listed in `api/core/audit_log.py`. | `api/core/audit_log.py` |
 
 ### Retention, deletion and export
 
 | # | Requirement | Source | Status | Where |
 |---|---|---|---|---|
 | 21 | Deleting an account deletes everything about that person | 1E DC4; NDPA 4.6 | 🟡 PR 3: tutoring chats deleted; AI calls unlinked from the person, with their name and email replaced in the logged text (cost figures kept) | `api/core/deidentify.py` |
-| 22 | State a retention period of 60 days or less; never keep data indefinitely | 1E DC5; COPPA 312.10; Pledge 6 | 🟡 PR 4: a daily job de-identifies AI call logs older than 60 days (every link to a student cleared, the school's student names replaced; teachers' own links kept), after adding each day's cost to a rollup with no student in it, which the admin cost charts read for those days; a school can opt in to having log text deleted after N days. Product data is never on a timer. PR 7 publishes the retention table. | `api/core/ai_log_retention.py` |
+| 22 | State a retention period of 60 days or less; never keep data indefinitely; de-identified data only to NIST/ED standards | 1E DC5; COPPA 312.10; NDPA 4.5 | 🟡 PR 4: a daily job rolls each day's cost up (school and teacher totals, no student), then de-identifies AI calls older than 60 days for evals: every student, teacher, class and school link cleared (including `call_metadata` ids such as the integrity check), names, emails and phone numbers scrubbed, stored system prompts deleted. The problem, work, AI output and grade stay. Policy wording A (no re-identification, no sharing, no training). | `api/core/ai_log_retention.py` |
 | 23 | Written data-retention policy, published | COPPA 312.10, 312.4(d) | 🟡 PR 7: `docs/legal/retention-policy.md`, summarized in privacy policy section 10 | — |
 | 24 | Delete or return a district's data within 60 days of a request or contract end, with written confirmation | NDPA 4.6, Exh. D; FERPA | 🟡 PR 5: "Erase data" on the admin school page deletes every course, submission (with its earlier attempts), grade, conversation, teacher report and photo in the school, and the accounts of everyone who belongs only to it (read from its courses, not the account's school stamp); someone also in another school's course keeps their account and loses only this school's work. It produces a deletion record for the district that counts photos only once storage confirms them and says how many AI log rows remain. A second erase with nothing left is refused. A single student is deleted with the admin user delete (PR 3). | `api/core/school_data.py` |
 | 25 | District access to and export of its data; respond within 30 days; parents go through the school | NDPA 2.2; Pledge 9; COPPA | 🟡 PR 5: "Export data" downloads a ZIP of the school's student data (students, grades, submissions and their earlier attempts, understanding-check conversations, tutoring sessions, teacher reports, photos), or one student's via `?student_id=` | `api/core/school_data.py` |
@@ -119,7 +119,7 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 |---|---|---|---|---|
 | 28 | Users agree to the terms and privacy policy at signup, and we record which version and when | Radnor (review before student accounts); Pledge 5 | 🟡 PR 6: a required checkbox on web and mobile signup; the version agreed to and the time are stored on the user. Mobile builds from before the checkbox still sign up, with nothing recorded. **They have no agreement screen either**, so those users are asked only once they update the app or sign in on the web. Nothing on the server blocks them meanwhile | `api/core/terms.py` |
 | 29 | Prominent notice and a fresh agreement before material policy changes | 1E General; Pledge 5 | 🟡 PR 6: anyone on an older or missing version sees a one-time agreement screen (web) or prompt (mobile); bump `TERMS_VERSION` with any material change. PR 7 states the 30-day notice. | `api/core/terms.py` |
-| 30 | COPPA school consent for under-13 students; terms must not shift COPPA responsibility onto the school | COPPA; FTC FAQ N | 🟡 PR 7: privacy policy section 12 and the terms' new "Schools, Districts and Student Data" section. Most Radnor High School students are 13 or older. | terms |
+| 30 | COPPA school consent for under-13 students; terms must not shift COPPA responsibility onto the school | COPPA; FTC FAQ N | 🟡 PR 6: a teacher confirms their school authorized Veradic before a class's first student joins (recorded on `users.school_authorized_at` plus an activity row). PR 7: privacy policy and terms. | `api/core/school_authorization.py` |
 | 31 | The understanding-check chat never asks about PPRA-protected topics (beliefs, family, income, etc.) | PPRA | ✅ The chat only asks about the student's math work | `api/core/integrity_pipeline.py` |
 
 ### Security and incidents
@@ -137,7 +137,7 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 
 | # | Requirement | Source | Status | Where |
 |---|---|---|---|---|
-| 38 | Acquisition clause: any buyer is bound by the same terms; written notice within 60 days | Radnor; Pledge 13; NDPA Successors Bound | 🟡 PR 7: privacy policy section 14 (60-day written notice, delete-instead option, no sale in bankruptcy) and terms | privacy policy, terms |
+| 38 | Acquisition clause: the buyer assumes this policy and every school's agreement in writing; notice at least 30 days before closing where the law allows | Radnor; NDPA Successors Bound | 🟡 PR 7: privacy policy (wording C) | privacy policy |
 | 39 | A district data agreement overrides our terms | NDPA | 🟡 PR 7: terms, "Schools, Districts and Student Data" and "Entire Agreement" | terms |
 | 40 | PA data agreement signed | Radnor; SDPC | ⏳ | `docs/legal/dpa-template.md` |
 | 41 | 1EdTech vetting / TrustEd Apps privacy seal | Radnor | ⏳ After PR 7 is live | — |
