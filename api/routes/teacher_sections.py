@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from api.config import settings
 from api.core import photo_store
 from api.core.email import send_email
+from api.core.school_status import INACTIVE_SCHOOL_DETAIL, school_is_inactive
 from api.database import get_db
 from api.middleware.auth import CurrentUser, get_current_user, require_teacher
 from api.middleware.rate_limit import limiter
@@ -474,6 +475,11 @@ async def join_section(
             detail="This class is closed to new students right now. "
                    "Ask your teacher to reopen it or send you an invite.",
         )
+    course_school_id = (await db.execute(
+        select(Course.school_id).where(Course.id == section.course_id)
+    )).scalar_one_or_none()
+    if await school_is_inactive(db, course_school_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=INACTIVE_SCHOOL_DETAIL)
     already_in_section = (await db.execute(
         select(SectionEnrollment.id).where(
             SectionEnrollment.section_id == section.id,

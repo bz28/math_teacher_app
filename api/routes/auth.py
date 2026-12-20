@@ -50,6 +50,7 @@ from api.core.mfa import (
     send_mfa_code_email,
     verify_code,
 )
+from api.core.school_status import INACTIVE_SCHOOL_DETAIL, school_is_inactive
 from api.database import get_db
 from api.middleware.auth import get_current_user_full
 from api.middleware.rate_limit import limiter
@@ -224,13 +225,9 @@ async def register(
         if join_course and join_course.school_id is not None:
             # Same rule as the class-invite path (_load_section_invite): a
             # deactivated school's codes stop admitting new students.
-            join_school = (await db.execute(
-                select(School).where(School.id == join_course.school_id)
-            )).scalar_one_or_none()
-            if join_school is not None and not join_school.is_active:
+            if await school_is_inactive(db, join_course.school_id):
                 raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="This class's school is no longer active on Veradic.",
+                    status_code=status.HTTP_400_BAD_REQUEST, detail=INACTIVE_SCHOOL_DETAIL,
                 )
             school_id = join_course.school_id
         # Join codes are a student-only enrollment path. Force the role
