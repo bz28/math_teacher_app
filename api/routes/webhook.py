@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.config import settings
 from api.database import get_db
-from api.middleware.rate_limit import limiter
+from api.middleware.rate_limit import address_key, limiter
 from api.models.user import User
 
 router = APIRouter(tags=["webhooks"])
@@ -54,7 +54,7 @@ def _verify_webhook_secret(authorization: str | None) -> None:
 
 
 @router.post("/webhooks/revenuecat", status_code=200)
-@limiter.limit("30/minute")
+@limiter.limit("30/minute", key_func=address_key)
 async def revenuecat_webhook(
     request: Request,
     db: AsyncSession = Depends(get_db),
@@ -228,7 +228,7 @@ def _is_active_subscription(user: User, event_sub_id: str | None) -> bool:
 
 
 @router.post("/webhooks/stripe", status_code=200)
-@limiter.limit("60/minute")
+@limiter.limit("60/minute", key_func=address_key)
 async def stripe_webhook(
     request: Request,
     db: AsyncSession = Depends(get_db),

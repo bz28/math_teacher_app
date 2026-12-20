@@ -25,7 +25,9 @@ from api.core.auth import decode_access_token
 
 
 def address_key(request: Request) -> str:
-    """For the signed-out routes (login, signup, password reset, contact).
+    """For the signed-out routes (login, signup, password reset, contact,
+    webhooks); a new one must pass key_func=address_key and join the list in
+    tests/test_rate_limit_key.py.
     They must count by address even when a token is sent, or a caller with a
     few accounts' tokens would get a fresh allowance per account."""
     return f"ip:{get_remote_address(request)}"

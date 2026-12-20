@@ -44,15 +44,14 @@ logger = logging.getLogger(__name__)
 
 
 def client_ip(request: Request | None) -> str | None:
-    """Best-effort client IP. Falls back through X-Forwarded-For when
-    we're behind a proxy (Railway / Vercel set this) to the direct
-    connection address. Truncated to 45 chars for IPv6 column width.
+    """The client's address, truncated to 45 chars for the IPv6 column.
+
+    request.client is already the real client: ProxyHeadersMiddleware (see
+    api/middleware/setup.py) reads it from Railway's X-Forwarded-For. Don't
+    read that header here, as its first entry is whatever the client sent.
     """
     if request is None:
         return None
-    xff = request.headers.get("x-forwarded-for")
-    if xff:
-        return xff.split(",")[0].strip()[:45]
     if request.client and request.client.host:
         return request.client.host[:45]
     return None

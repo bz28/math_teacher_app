@@ -5,11 +5,10 @@ import pytest
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request as StarletteRequest
-from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from api.core.auth import create_access_token
 from api.middleware.rate_limit import rate_limit_key
-from api.middleware.setup import TRUSTED_PROXIES
+from api.middleware.setup import configure_middleware
 
 
 def _request(headers: dict[str, str], client: str = "203.0.113.9") -> StarletteRequest:
@@ -38,7 +37,9 @@ def _echo_app() -> FastAPI:
     async def who(request: Request) -> dict[str, str]:
         return {"key": rate_limit_key(request)}
 
-    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=TRUSTED_PROXIES)
+    # The app's own middleware stack, so dropping the proxy middleware
+    # from setup.py fails these tests.
+    configure_middleware(app)
     return app
 
 
@@ -76,7 +77,15 @@ def test_signed_out_routes_count_by_address_even_with_a_token() -> None:
         "api.routes.auth.login", "api.routes.auth.login_verify_mfa",
         "api.routes.auth.forgot_password", "api.routes.auth.set_password",
         "api.routes.contact.submit_contact_form", "api.routes.contact.submit_lead_outcome",
+        "api.routes.webhook.revenuecat_webhook", "api.routes.webhook.stripe_webhook",
     }
     for name in signed_out:
         limits = limiter._route_limits[name]
         assert limits and all(lim.key_func is address_key for lim in limits), name
+
+
+def test_audit_log_records_the_real_client_not_the_header() -> None:
+    from api.core.audit_log import client_ip
+
+    req = _request({"X-Forwarded-For": "6.6.6.6"}, client="198.51.100.7")
+    assert client_ip(req) == "198.51.100.7"
