@@ -65,6 +65,27 @@ def _staff() -> Select[tuple[uuid.UUID]]:
     return select(User.id).where(User.role != "student")
 
 
+# Names per regex. Postgres compiles each pattern into one automaton, and a
+# whole school's roster in one (3,000 students, ~200 KB of alternatives)
+# fails with "invalid memory alloc request". A few hundred compile in
+# milliseconds; the batches are applied one after another in one UPDATE.
+NAMES_PER_PATTERN = 200
+
+
+def name_patterns(names: Iterable[str | None]) -> list[str]:
+    """`name_pattern` over `names` in batches of NAMES_PER_PATTERN. A name's
+    parts stay in its own batch, so the whole name still wins over them."""
+    given = [n for n in names if n and n.strip()]
+    batches = (given[i:i + NAMES_PER_PATTERN] for i in range(0, len(given), NAMES_PER_PATTERN))
+    return [p for batch in batches if (p := name_pattern(batch))]
+
+
+def _scrubbed(column: Any, patterns: list[str]) -> Any:
+    for pattern in patterns:
+        column = func.regexp_replace(column, pattern, NAME_PLACEHOLDER, "gi")
+    return column
+
+
 async def deidentify_llm_calls(
     db: AsyncSession,
     condition: ColumnElement[bool],
@@ -96,10 +117,10 @@ async def deidentify_llm_calls(
             ), LLMCall.session_id),
             else_=None,
         )
-    pattern = name_pattern(names)
-    if pattern:
-        values["input_text"] = func.regexp_replace(LLMCall.input_text, pattern, NAME_PLACEHOLDER, "gi")
-        values["output_text"] = func.regexp_replace(LLMCall.output_text, pattern, NAME_PLACEHOLDER, "gi")
+    patterns = name_patterns(names)
+    if patterns:
+        values["input_text"] = _scrubbed(LLMCall.input_text, patterns)
+        values["output_text"] = _scrubbed(LLMCall.output_text, patterns)
     result = await db.execute(
         update(LLMCall)
         .where(condition)

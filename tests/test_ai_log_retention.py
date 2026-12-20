@@ -186,3 +186,34 @@ async def test_admin_sets_and_clears_the_school_setting(client: AsyncClient, wor
     assert (await client.get(url, headers=headers)).json()["ai_log_retention_days"] == 365
     assert (await client.patch(url, headers=headers, json={"ai_log_retention_days": None})).status_code == 200
     assert (await client.get(url, headers=headers)).json()["ai_log_retention_days"] is None
+
+
+async def test_a_3000_student_school_is_scrubbed(world: dict[str, Any]) -> None:
+    # One regex over a whole roster this size fails in Postgres ("invalid
+    # memory alloc request"); the names go in batches instead.
+    from sqlalchemy import insert
+
+    async with get_session_factory()() as s:
+        school = School(name="Big High", contact_name="C", contact_email="c@big.org")
+        s.add(school)
+        await s.flush()
+        await s.execute(insert(User), [
+            {"email": f"kid{i}@big.org", "password_hash": "x", "grade_level": 9, "role": "student",
+             "name": f"Kid{i:04d} Family{i:04d}", "school_id": school.id}
+            for i in range(3000)
+        ])
+        call = _call(OLD, "Kid0000 and Kid2999 Family2999 (kid1500@big.org) swapped work",
+                     user_id=world["teacher_id"], school_id=school.id)
+        s.add(call)
+        await s.commit()
+        call_id = call.id
+
+    await run_retention_now()
+    row = await _call_row(call_id)
+    assert row.input_text == f"{NAME_PLACEHOLDER} and {NAME_PLACEHOLDER} ({NAME_PLACEHOLDER}) swapped work"
+    assert row.deidentified_at is not None
+
+
+async def run_retention_now() -> dict[str, int]:
+    async with get_session_factory()() as s:
+        return await run_retention(s, now=NOW)
