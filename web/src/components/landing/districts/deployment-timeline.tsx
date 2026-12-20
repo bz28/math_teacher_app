@@ -7,15 +7,15 @@ const STEPS: Step[] = [
   },
   {
     title: "Teachers receive invites.",
-    desc: "Each teacher gets a single email and a 5-minute setup. They organize their courses and sections.",
+    desc: "Each teacher gets a single email and a short setup. They organize their courses and sections.",
   },
   {
     title: "Students join with a 6-character code.",
-    desc: "No student emails required. No district SSO integration required. Teachers share a code, students enter it.",
+    desc: "Students sign up with an email address and the code. No roster upload and no district SSO integration. Teachers share a code, students enter it.",
   },
   {
     title: "The first homework goes out.",
-    desc: "Most teachers send their first checked assignment within a week, some the same day.",
+    desc: "A teacher can send their first checked assignment as soon as students have joined, even the same day.",
   },
   {
     title: "Pilot a single classroom first, if you like.",
@@ -34,7 +34,7 @@ export function DeploymentTimeline() {
       className="mx-auto flex max-w-[1200px] flex-wrap gap-x-[72px] gap-y-10 px-4 py-20 md:px-8 md:py-24"
     >
       <div className="min-w-0 flex-[1_1_360px]">
-        <h2 className="site-h2">Live with students in a week.</h2>
+        <h2 className="site-h2">Live with students on your schedule.</h2>
         <p className="m-0 mt-5 text-lg leading-[1.6] text-ink-soft md:text-[19px]">
           Students join with a class code, so there&rsquo;s nothing for IT to set up.
         </p>
