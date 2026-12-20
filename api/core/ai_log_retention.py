@@ -38,13 +38,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, delete, or_, select, update
+from sqlalchemy import and_, delete, exists, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.deidentify import deidentify_llm_calls
+from api.core.deidentify import deidentify_llm_calls, still_linked
 from api.core.llm_cost_rollup import day_start, roll_up_before
-from api.models.assignment import Submission
-from api.models.course import Course
+from api.models.assignment import Assignment, Submission
+from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall
 from api.models.llm_payload import LLMPayload
 from api.models.school import School
@@ -87,21 +87,28 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
         await db.commit()
 
     opted_ids = {school_id for school_id, _ in opted_in}
-    pending = and_(LLMCall.created_at < cutoff, LLMCall.deidentified_at.is_(None))
+    pending = and_(LLMCall.created_at < cutoff, still_linked())
 
     # 1a. Calls that belong to a school: scrub everyone in its roster.
     school_ids = (await db.execute(
         select(LLMCall.school_id).where(pending, LLMCall.school_id.is_not(None)).distinct()
     )).scalars().all()
     for school_id in school_ids:
+        courses = select(Course.id).where(Course.school_id == school_id)
+        # Everyone the school's calls can mention: stamped with it, in or
+        # teaching its courses, or with homework in them (who left).
         roster = (await db.execute(
             select(User.name, User.email).where(or_(
                 User.school_id == school_id,
-                User.id.in_(select(SectionEnrollment.student_id).where(
-                    SectionEnrollment.course_id.in_(select(Course.id).where(Course.school_id == school_id)))),
+                User.id.in_(select(SectionEnrollment.student_id).where(SectionEnrollment.course_id.in_(courses))),
+                User.id.in_(select(CourseTeacher.teacher_id).where(CourseTeacher.course_id.in_(courses))),
+                User.id.in_(select(Submission.student_id).join(Assignment, Assignment.id == Submission.assignment_id)
+                            .where(Assignment.course_id.in_(courses))),
             ))
         )).all()
         names = [value for row in roster for value in row]
+        phrases = [*(await db.execute(select(Course.name).where(Course.school_id == school_id))).scalars(),
+                   *(await db.execute(select(School.name).where(School.id == school_id))).scalars()]
         if school_id in opted_ids:
             await db.execute(
                 update(LLMCall).where(pending, LLMCall.school_id == school_id)
@@ -109,7 +116,7 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
                 .execution_options(synchronize_session=False)
             )
         counts["deidentified"] += await deidentify_llm_calls(
-            db, and_(pending, LLMCall.school_id == school_id), names, for_evals=True,
+            db, and_(pending, LLMCall.school_id == school_id), names, for_evals=True, phrases=phrases,
         )
         await db.commit()
 
@@ -146,10 +153,12 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
 async def _delete_unused_system_prompts(db: AsyncSession) -> int:
     """System prompts only de-identified calls point at. Tool schemas are
     the output contracts from our code and hold no one's data, so they stay."""
-    live = select(LLMCall.system_prompt_id).where(
-        LLMCall.deidentified_at.is_(None), LLMCall.system_prompt_id.is_not(None))
+    # NOT EXISTS, not NOT IN: an anti-join, where NOT IN over 60 days of
+    # calls degrades to a rescan per row.
+    live = select(LLMCall.id).where(
+        LLMCall.system_prompt_id == LLMPayload.id, LLMCall.deidentified_at.is_(None))
     result = await db.execute(
-        delete(LLMPayload).where(LLMPayload.kind == "system_prompt", LLMPayload.id.not_in(live))
+        delete(LLMPayload).where(LLMPayload.kind == "system_prompt", ~exists(live))
         .execution_options(synchronize_session=False)
     )
     return int(result.rowcount or 0)  # type: ignore[attr-defined]

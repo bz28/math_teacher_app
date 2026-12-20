@@ -262,3 +262,26 @@ async def test_an_opted_in_school_with_a_long_window_loses_text_at_60_days(world
     old = await _call_row(ids["student_old"])
     assert old.input_text is None and old.school_id is None
     assert (await _call_row(ids["student_recent"])).input_text == "Ava says x=2"
+
+
+async def test_calls_an_account_delete_already_scrubbed_still_get_the_60_day_pass(world: dict[str, Any]) -> None:
+    """Account deletion de-identifies a person's calls but keeps their school
+    for cost reporting; at 60 days they get the full pass like any other."""
+    from api.models.course import Course
+
+    ids = await _seed(world)
+    async with get_session_factory()() as s:
+        s.add(Course(name="Lincoln HS Algebra P3", subject="math", school_id=ids["school_id"]))
+        call = _call(OLD, "Ava's note: ask lee.ava@lincolnsd.org, see Lincoln HS Algebra P3",
+                     school_id=ids["school_id"], deidentified_at=OLD,
+                     call_metadata={"check_id": "c1", "generation_job_id": "j1", "phase": "grade"})
+        s.add(call)
+        await s.commit()
+        call_id = call.id
+    async with get_session_factory()() as s:
+        await run_retention(s, now=NOW)
+    row = await _call_row(call_id)
+    assert row.school_id is None and row.call_metadata == {"phase": "grade"}
+    assert row.input_text == f"{NAME_PLACEHOLDER}'s note: ask {NAME_PLACEHOLDER}, see {NAME_PLACEHOLDER}"
+    async with get_session_factory()() as s:
+        assert (await run_retention(s, now=NOW))["deidentified"] == 0

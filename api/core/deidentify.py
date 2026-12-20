@@ -90,12 +90,34 @@ def _scrubbed(column: Any, patterns: list[str]) -> Any:
 EMAIL_PATTERN = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
 PHONE_PATTERN = r"(\+?1[ .-]?)?\(?\y[0-9]{3}\)?[ .-][0-9]{3}[ .-][0-9]{4}\y"
 
-# call_metadata keys that point at a person, a class or a school.
+# call_metadata keys that point at a person, a class or a school (a
+# generation job and a bank item lead to a course and its teacher; an
+# attached file's name can name a class or a student).
 LINK_KEYS = (
-    "assignment_id", "check_id", "course_id", "practice_assignment_id", "school_id",
-    "section_id", "session_id", "source_homework_id", "student_id", "submission_id",
-    "teacher_id", "user_id",
+    "assignment_id", "attached_doc_filenames", "bank_item_id", "check_id", "course_id",
+    "generation_job_id", "practice_assignment_id", "school_id", "section_id", "session_id",
+    "source_homework_id", "student_id", "submission_id", "teacher_id", "user_id",
 )
+
+
+def still_linked() -> ColumnElement[bool]:
+    """A call the 60-day pass hasn't de-identified for evals: one an account
+    delete de-identified still carries its school, job and metadata ids."""
+    return or_(
+        LLMCall.deidentified_at.is_(None),
+        LLMCall.school_id.is_not(None),
+        LLMCall.generation_job_id.is_not(None),
+        LLMCall.call_metadata.op("?|")(cast(array(LINK_KEYS), ARRAY(Text))),
+    )
+
+
+def exact_pattern(phrases: Iterable[str | None]) -> str | None:
+    """Whole phrases only (a course or school name), never their words:
+    "Algebra" alone is math, "Lincoln HS Algebra P3" is a class."""
+    given = sorted({p.strip() for p in phrases if p and len(p.strip()) >= 4}, key=len, reverse=True)
+    if not given:
+        return None
+    return r"\y(" + "|".join(re.escape(p) for p in given) + r")\y"
 
 
 async def deidentify_llm_calls(
@@ -104,11 +126,15 @@ async def deidentify_llm_calls(
     names: Iterable[str | None] = (),
     *,
     for_evals: bool = False,
+    phrases: Iterable[str | None] = (),
 ) -> int:
     """Cut the matching AI calls loose from people. Returns rows changed.
 
     Clears user, session and submission links and replaces `names` in the
     logged input and output. The school link, model, tokens and cost stay.
+
+    `phrases` (with for_evals) are replaced only whole: course and school
+    names.
 
     `for_evals` (the 60-day pass) de-identifies to the NDPA 4.5 / NIST bar
     so the text can be kept to test Veradic's grading and tutoring: it also
@@ -128,7 +154,10 @@ async def deidentify_llm_calls(
         values["school_id"] = None
         values["generation_job_id"] = None
         values["call_metadata"] = LLMCall.call_metadata.op("-")(cast(array(LINK_KEYS), ARRAY(Text)))
-        patterns += [EMAIL_PATTERN, PHONE_PATTERN]
+        # Emails and phones first: a name scrubbed inside an address
+        # ("lee.[name]@lincolnsd.org") would hide the rest of it.
+        exact = exact_pattern(phrases)
+        patterns = [EMAIL_PATTERN, PHONE_PATTERN, *([exact] if exact else []), *patterns]
     if patterns:
         values["input_text"] = _scrubbed(LLMCall.input_text, patterns)
         values["output_text"] = _scrubbed(LLMCall.output_text, patterns)
