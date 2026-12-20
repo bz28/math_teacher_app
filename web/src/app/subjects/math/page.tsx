@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SubjectPage } from "@/components/landing/subject-page";
 import { SITE_URL } from "@/lib/seo";
+import { siteOpenGraph, siteTwitter } from "@/lib/share-metadata";
 
 // The root layout's title template adds "| Veradic AI".
 const TITLE = "AI Math for Classrooms: Pre-Algebra to AP Calculus";
@@ -23,11 +24,12 @@ export const metadata: Metadata = {
     "veradic math",
   ],
   openGraph: {
+    ...siteOpenGraph,
     title: `${TITLE} | Veradic AI`,
     description: DESCRIPTION,
-    url: `${SITE_URL}/subjects/math`,
   },
   twitter: {
+    ...siteTwitter,
     title: `${TITLE} | Veradic AI`,
     description: DESCRIPTION,
   },

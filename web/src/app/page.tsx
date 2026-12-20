@@ -3,6 +3,7 @@ import { SkipToMainLink } from "@/components/shared/skip-to-main-link";
 import s from "@/components/landing/board/home.module.css";
 import { Footer } from "@/components/landing/footer";
 import { Navbar } from "@/components/landing/navbar";
+import { siteOpenGraph, siteTwitter } from "@/lib/share-metadata";
 import {
   Close,
   Faq,
@@ -18,11 +19,25 @@ import {
   WhyNow,
 } from "@/components/landing/board/sections";
 
+const SHARE_TITLE = "Veradic AI: Built for your classroom";
+const SHARE_DESCRIPTION =
+  "Measures what students understand. Grades their homework. Gives every student endless practice.";
+
 export const metadata: Metadata = {
   title: { absolute: "Veradic AI: AI that helps students understand their math homework" },
   description:
     "AI can give students the answer. Veradic helps them understand it. Students explain their own steps, teachers get every grade drafted by their rules, and see who still needs them.",
   alternates: { canonical: "https://veradicai.com" },
+  openGraph: {
+    ...siteOpenGraph,
+    title: SHARE_TITLE,
+    description: SHARE_DESCRIPTION,
+  },
+  twitter: {
+    ...siteTwitter,
+    title: SHARE_TITLE,
+    description: SHARE_DESCRIPTION,
+  },
 };
 
 /**

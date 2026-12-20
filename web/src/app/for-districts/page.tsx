@@ -11,6 +11,7 @@ import { DeploymentTimeline } from "@/components/landing/districts/deployment-ti
 import { PaperworkBlock } from "@/components/landing/districts/paperwork-block";
 import { DistrictFaq } from "@/components/landing/districts/district-faq";
 import { districtFaqs, faqJsonLd, SITE_URL } from "@/lib/seo";
+import { siteOpenGraph, siteTwitter } from "@/lib/share-metadata";
 
 export const metadata: Metadata = {
   title: "For school districts — Veradic AI",
@@ -29,11 +30,12 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/for-districts`,
   },
   openGraph: {
+    ...siteOpenGraph,
     title: "Veradic AI for school districts",
     description:
       "Compliance, paperwork, and pilot path for superintendents and curriculum directors.",
-    url: `${SITE_URL}/for-districts`,
   },
+  twitter: siteTwitter,
 };
 
 /**
