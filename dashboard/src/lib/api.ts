@@ -1041,12 +1041,15 @@ export interface SchoolErasureRecord {
   erased_by: string;
   students_deleted: number;
   teachers_deleted: number;
+  accounts_kept: number;
   courses_deleted: number;
   submissions_deleted: number;
   earlier_attempts_deleted: number;
   teacher_reports_deleted: number;
   photos_deleted: number;
+  photos_not_deleted: number;
   ai_log_entries_scrubbed: number;
+  ai_log_rows_remaining: number;
   statement: string;
 }
 

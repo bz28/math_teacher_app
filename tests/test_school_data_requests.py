@@ -278,3 +278,113 @@ async def test_erase_covers_retakes_and_teacher_reports(client: AsyncClient, loc
         assert (await s.execute(select(SubmissionAttempt))).first() is None
         [left] = (await s.execute(select(TeacherReport))).scalars().all()
         assert left.note == "other school"
+
+
+async def _also_at(a: dict, b: dict) -> dict:
+    """Put school A's student in school B's section too, with homework, a
+    photo and a tutoring session at each school."""
+    from api.models.section import Section
+    from api.models.section_enrollment import SectionEnrollment
+    from api.models.session import Session
+
+    async with get_session_factory()() as s:
+        b_course = (await s.execute(select(Course).where(Course.school_id == b["school_id"]))).scalar_one()
+        b_section = (await s.execute(select(Section).where(Section.course_id == b_course.id))).scalar_one()
+        a_section = (await s.execute(select(Section).join(Course, Course.id == Section.course_id)
+                                     .where(Course.school_id == a["school_id"]))).scalar_one()
+        b_hw = (await s.execute(select(Submission.assignment_id)
+                                .where(Submission.student_id == b["student_id"]))).scalar_one()
+        s.add(SectionEnrollment(section_id=b_section.id, course_id=b_course.id, student_id=a["student_id"]))
+        b_sub = Submission(assignment_id=b_hw, student_id=a["student_id"], section_id=b_section.id)
+        s.add(b_sub)
+        await s.flush()
+        b_sub.files = await photo_store.store_pages(b_sub.id, [{"data": PAGE_PNG, "media_type": "image/png"}])
+        a_chat = Session(user_id=a["student_id"], problem="p", problem_type="t", exchanges=[],
+                         section_id=a_section.id)
+        b_chat = Session(user_id=a["student_id"], problem="q", problem_type="t", exchanges=[],
+                         section_id=b_section.id)
+        s.add_all([a_chat, b_chat])
+        await s.commit()
+        return {"b_sub": b_sub.id, "a_chat": a_chat.id, "b_chat": b_chat.id}
+
+
+async def test_a_student_also_at_another_school_keeps_their_account(
+    client: AsyncClient, local_photos: Path,
+) -> None:
+    from api.models.session import Session
+
+    a, b = await _seed_two_schools()
+    both = await _also_at(a, b)
+    r = await client.post(f"/v1/admin/schools/{a['school_id']}/erase",
+                          json={"confirm_name": "Erase Me High"}, headers=auth_headers(str(a["token"])))
+    assert r.status_code == 200, r.text
+    record = r.json()
+    assert record["students_deleted"] == 0 and record["teachers_deleted"] == 1
+    assert record["accounts_kept"] == 1 and "also used at another school" in record["statement"]
+    assert record["submissions_deleted"] == 1 and record["photos_deleted"] == 1
+
+    async with get_session_factory()() as s:
+        student = await s.get(User, a["student_id"])
+        assert student is not None and student.school_id == b["school_id"]  # moved to the school she's still in
+        assert await s.get(Submission, both["b_sub"]) is not None  # school B's homework stays hers
+        assert await s.get(Session, both["b_chat"]) is not None
+        assert await s.get(Session, both["a_chat"]) is None
+        assert (await s.execute(select(Submission).where(Submission.student_id == a["student_id"]))
+                ).scalars().all() == [await s.get(Submission, both["b_sub"])]
+    assert len([p for p in local_photos.rglob("*") if p.is_file()]) == 1  # B's photo
+
+
+async def test_export_scopes_a_two_school_student_to_this_schools_work(
+    client: AsyncClient, local_photos: Path,
+) -> None:
+    a, b = await _seed_two_schools()
+    both = await _also_at(a, b)
+    headers = auth_headers(str(a["token"]))
+    # School B's export includes her (she's enrolled there, though her
+    # account is stamped with A), but only B's homework and session.
+    r = await client.get(f"/v1/admin/schools/{b['school_id']}/export",
+                         params={"student_id": str(a["student_id"])}, headers=headers)
+    assert r.status_code == 200, r.text
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    [sub] = json.loads(z.read("submissions.json"))
+    assert sub["submission_id"] == str(both["b_sub"])
+    [chat] = json.loads(z.read("tutoring_sessions.json"))
+    assert chat["problem"] == "q"
+    # And A's export leaves B's work out.
+    r = await client.get(f"/v1/admin/schools/{a['school_id']}/export", headers=headers)
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    assert str(both["b_sub"]) not in z.read("submissions.json").decode()
+    assert [c["problem"] for c in json.loads(z.read("tutoring_sessions.json"))] == ["p"]
+
+
+async def test_a_photo_storage_wont_delete_is_not_counted(
+    client: AsyncClient, local_photos: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    a, _ = await _seed_two_schools()
+    monkeypatch.setattr(photo_store.backend(), "delete_many", lambda keys: list(keys))
+    r = await client.post(f"/v1/admin/schools/{a['school_id']}/erase",
+                          json={"confirm_name": "Erase Me High"}, headers=auth_headers(str(a["token"])))
+    record = r.json()
+    assert record["photos_deleted"] == 0 and record["photos_not_deleted"] == 1
+    assert "could not be confirmed deleted" in record["statement"]
+
+
+async def test_the_record_says_what_is_left_of_the_ai_log(client: AsyncClient, local_photos: Path) -> None:
+    a, _ = await _seed_two_schools()
+    r = await client.post(f"/v1/admin/schools/{a['school_id']}/erase",
+                          json={"confirm_name": "Erase Me High"}, headers=auth_headers(str(a["token"])))
+    record = r.json()
+    assert record["ai_log_entries_scrubbed"] == 1 and record["ai_log_rows_remaining"] == 1
+    assert "1 AI call log row stamped with the school remain" in record["statement"]
+
+
+async def test_a_second_erase_writes_no_empty_record(client: AsyncClient, local_photos: Path) -> None:
+    a, _ = await _seed_two_schools()
+    url, body = f"/v1/admin/schools/{a['school_id']}/erase", {"confirm_name": "Erase Me High"}
+    headers = auth_headers(str(a["token"]))
+    assert (await client.post(url, json=body, headers=headers)).status_code == 200
+    r = await client.post(url, json=body, headers=headers)
+    assert r.status_code == 409
+    async with get_session_factory()() as s:
+        logged = (await s.execute(select(ActivityLog).where(ActivityLog.action == "school.erase"))).scalars().all()
+    assert len(logged) == 1

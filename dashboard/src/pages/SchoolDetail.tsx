@@ -1277,7 +1277,9 @@ function EraseSchoolPanel({
           <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 16px" }}>
             {record.students_deleted} students · {record.teachers_deleted} teachers · {record.courses_deleted} courses ·{" "}
             {record.submissions_deleted} submissions · {record.earlier_attempts_deleted} earlier attempts ·{" "}
-            {record.teacher_reports_deleted} teacher reports · {record.photos_deleted} photos · erased by {record.erased_by}
+            {record.teacher_reports_deleted} teacher reports · {record.photos_deleted} photos
+            {record.photos_not_deleted > 0 && ` (${record.photos_not_deleted} not confirmed)`} ·{" "}
+            {record.accounts_kept} accounts kept (also at another school) · erased by {record.erased_by}
           </p>
           <div style={{ display: "flex", gap: 8 }}>
             <button onClick={downloadRecord} style={btnPrimary}>Download deletion record</button>

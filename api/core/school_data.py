@@ -6,13 +6,20 @@ when a district asks:
 
 * **Export** (`build_export`): a ZIP of a school's student data, or one
   student's (a parent's request reaches us through the school).
-* **Erase** (`erase_school`): delete every student and teacher account in
-  the school, every course and everything under it (sections, homework,
-  submissions with their earlier attempts, grades, understanding checks),
-  their homework photos, the teachers' problem reports, and the text of
-  the school's AI call log. The school record itself is kept,
-  deactivated, as the customer record and for cost history; the existing
-  "Delete school" button removes it.
+* **Erase** (`erase_school`): delete every course and everything under it
+  (sections, homework, submissions with their earlier attempts, grades,
+  understanding checks), its homework photos, tutoring sessions, the
+  teachers' problem reports, the text of the school's AI call log, and
+  the accounts of the people who belong only to this school. The school
+  record itself is kept, deactivated, as the customer record and for cost
+  history; the existing "Delete school" button removes it.
+
+**Who belongs to a school** is read from its courses, not `users.school_id`
+(which is stamped once, at the first join): a student enrolled in one of
+its sections, a teacher on one of its courses, and anyone stamped with the
+school who isn't in another school's course. Someone who is also in
+another school's course keeps their account; they lose only this school's
+work, and the other school's stays theirs.
 
 Erase is not the existing school delete, which deliberately *detaches*
 (students, courses and grades survive with no school). This is the
@@ -30,24 +37,100 @@ import tempfile
 import uuid
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
 from api.core import photo_store
 from api.core.deidentify import deidentify_llm_calls, erase_user_content
 from api.models.assignment import Assignment, Submission, SubmissionAttempt, SubmissionGrade
-from api.models.course import Course
+from api.models.course import Course, CourseTeacher
 from api.models.integrity_check import IntegrityCheckSubmission, IntegrityConversationTurn
 from api.models.llm_call import LLMCall
 from api.models.school import School
+from api.models.section import Section
+from api.models.section_enrollment import SectionEnrollment
 from api.models.session import Session
 from api.models.teacher_invite import TeacherInvite
 from api.models.teacher_report import TeacherReport
 from api.models.user import User
+
+
+class NothingToEraseError(Exception):
+    """The school has no people, coursework, reports or AI log text left."""
+
+
+@dataclass
+class Members:
+    """The school's people, from its courses. `only_here` lose their
+    accounts in an erase; `shared` (also in another school's course) keep
+    theirs."""
+
+    only_here: list[User]
+    shared: list[User]
+
+    @property
+    def everyone(self) -> list[User]:
+        return [*self.only_here, *self.shared]
+
+    def students(self) -> list[User]:
+        return [u for u in self.everyone if u.role == "student"]
+
+
+def _courses(school: School) -> Any:
+    return select(Course.id).where(Course.school_id == school.id)
+
+
+def _sections(school: School) -> Any:
+    return select(Section.id).where(Section.course_id.in_(_courses(school)))
+
+
+def _assignments(school: School) -> Any:
+    return select(Assignment.id).where(Assignment.course_id.in_(_courses(school)))
+
+
+async def school_members(db: AsyncSession, school: School) -> Members:
+    courses = _courses(school)
+    enrolled_here = select(SectionEnrollment.student_id).where(SectionEnrollment.course_id.in_(courses))
+    teaching_here = select(CourseTeacher.teacher_id).where(CourseTeacher.course_id.in_(courses))
+    elsewhere_courses = select(Course.id).where(Course.school_id.is_distinct_from(school.id))
+    enrolled_elsewhere = select(SectionEnrollment.student_id).where(
+        SectionEnrollment.course_id.in_(elsewhere_courses))
+    teaching_elsewhere = select(CourseTeacher.teacher_id).where(
+        CourseTeacher.course_id.in_(elsewhere_courses))
+
+    students = (await db.execute(
+        select(User).where(
+            User.role == "student",
+            # A teacher's preview "student" is the teacher's own sandbox.
+            User.preview_owner_id.is_(None),
+            or_(User.id.in_(enrolled_here), User.school_id == school.id),
+        ).order_by(User.name)
+    )).scalars().all()
+    teachers = (await db.execute(
+        select(User).where(
+            User.role == "teacher",
+            or_(User.id.in_(teaching_here), User.school_id == school.id),
+        ).order_by(User.name)
+    )).scalars().all()
+    shared_ids = set((await db.execute(
+        select(User.id).where(
+            User.id.in_([u.id for u in [*students, *teachers]]),
+            or_(
+                User.id.in_(enrolled_elsewhere), User.id.in_(teaching_elsewhere),
+                and_(User.school_id.is_not(None), User.school_id != school.id),
+            ),
+        )
+    )).scalars())
+    people = [*students, *teachers]
+    return Members(
+        only_here=[u for u in people if u.id not in shared_ids],
+        shared=[u for u in people if u.id in shared_ids],
+    )
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -75,19 +158,19 @@ async def build_export(
     full conversations), tutoring_sessions.json, teacher_reports.json (the
     teachers' "report a problem" notes about this school's work) and photos/.
     """
-    # A teacher's preview "student" is the teacher's own sandbox, not a student.
-    student_filter = [User.school_id == school.id, User.role == "student", User.preview_owner_id.is_(None)]
-    if student_id is not None:
-        student_filter.append(User.id == student_id)
-    students = (await db.execute(select(User).where(*student_filter).order_by(User.name))).scalars().all()
+    members = await school_members(db, school)
+    students = [u for u in members.students() if student_id is None or u.id == student_id]
     names = {s.id: s.name for s in students}
     ids = list(names)
+    only_here = [u.id for u in members.only_here if u.id in names]
 
     rows = (await db.execute(
         select(Submission, Assignment.title, SubmissionGrade)
         .join(Assignment, Assignment.id == Submission.assignment_id)
         .outerjoin(SubmissionGrade, SubmissionGrade.submission_id == Submission.id)
-        .where(Submission.student_id.in_(ids))
+        # This school's homework only: a student also at another school
+        # has work there that isn't this school's to hand over.
+        .where(Submission.student_id.in_(ids), Submission.assignment_id.in_(_assignments(school)))
         .options(undefer(Submission.files))  # deferred + raiseload on the model
         .order_by(Submission.submitted_at)
     )).all()
@@ -102,7 +185,7 @@ async def build_export(
         .order_by(IntegrityConversationTurn.ordinal)
     )).scalars().all()
     sessions = (await db.execute(
-        select(Session).where(Session.user_id.in_(ids)).order_by(Session.created_at)
+        select(Session).where(_sessions_of(school, ids, only_here)).order_by(Session.created_at)
     )).scalars().all()
     attempts = (await db.execute(
         select(SubmissionAttempt)
@@ -112,7 +195,7 @@ async def build_export(
         .order_by(SubmissionAttempt.submission_id, SubmissionAttempt.number)
     )).scalars().all()
     reports = (await db.execute(
-        select(TeacherReport).where(_reports_of(school, ids, student_id is None))
+        select(TeacherReport).where(_reports_of(school, members, ids, student_id is None))
         .order_by(TeacherReport.created_at)
     )).scalars().all()
 
@@ -216,19 +299,29 @@ async def build_export(
     return await asyncio.to_thread(_write_zip, files, photos, header)
 
 
-def _reports_of(school: School, student_ids: list[uuid.UUID], whole_school: bool) -> Any:
-    """The teacher reports that are this school's data. For one student,
-    only the reports about them; for the school, also every report filed
-    from it, by its teachers, or on its courses. Export and erase both read
-    this, so nothing is erased that the school wasn't handed."""
+def _sessions_of(school: School, student_ids: list[uuid.UUID], only_here: list[uuid.UUID]) -> Any:
+    """Tutoring sessions that are this school's: in one of its sections, or
+    unsectioned ones of a student who belongs to no other school."""
+    return or_(
+        and_(Session.user_id.in_(student_ids), Session.section_id.in_(_sections(school))),
+        and_(Session.user_id.in_(only_here), Session.section_id.is_(None)),
+    )
+
+
+def _reports_of(school: School, members: Members, student_ids: list[uuid.UUID], whole_school: bool) -> Any:
+    """The teacher reports that are this school's data: filed from it or on
+    its courses, and any about (or, for the school, by) someone who
+    belongs only to it. Export and erase both read this, so nothing is
+    erased that the school wasn't handed."""
+    only_here = [u.id for u in members.only_here]
+    here = or_(TeacherReport.school_id == school.id, TeacherReport.course_id.in_(_courses(school)))
     about = TeacherReport.student_id.in_(student_ids)
     if not whole_school:
-        return about
-    teachers = select(User.id).where(User.school_id == school.id)
-    courses = select(Course.id).where(Course.school_id == school.id)
+        return and_(about, or_(here, TeacherReport.student_id.in_(only_here)))
     return or_(
-        about, TeacherReport.school_id == school.id,
-        TeacherReport.teacher_id.in_(teachers), TeacherReport.course_id.in_(courses),
+        here,
+        TeacherReport.student_id.in_(only_here),
+        TeacherReport.teacher_id.in_(only_here),
     )
 
 
@@ -270,67 +363,131 @@ def _write_zip(files: dict[str, str], photos: list[tuple[str, dict[str, Any]]], 
 
 
 async def erase_school(db: AsyncSession, school: School, erased_by: str) -> dict[str, Any]:
-    """Delete all of a school's people and coursework. Returns the deletion
-    record to send the district. Commits; photos go after the commit."""
-    people = (await db.execute(select(User).where(User.school_id == school.id))).scalars().all()
-    people_ids = [p.id for p in people]
-    course_ids = select(Course.id).where(Course.school_id == school.id)
+    """Delete the school's coursework and the people who belong only to it.
+    Returns the deletion record to send the district. Commits; photos go
+    after the commit and are counted only as storage confirms them.
+    Raises NothingToEraseError when there is nothing left, so a second erase
+    doesn't write an empty record."""
+    members = await school_members(db, school)
+    only_here = [u.id for u in members.only_here]
+    shared_students = [u.id for u in members.shared if u.role == "student"]
     in_school = or_(
-        Submission.student_id.in_(people_ids),
-        Submission.assignment_id.in_(select(Assignment.id).where(Assignment.course_id.in_(course_ids))),
+        Submission.assignment_id.in_(_assignments(school)),
+        Submission.student_id.in_(only_here),
     )
-    submissions = (await db.execute(select(func.count()).select_from(Submission).where(in_school))).scalar_one()
-    attempts = (await db.execute(
-        select(func.count()).select_from(SubmissionAttempt)
-        .where(SubmissionAttempt.submission_id.in_(select(Submission.id).where(in_school)))
-    )).scalar_one()
-    pages = await photo_store.pages_of_submissions(db, in_school)
-    for person_id in people_ids:
-        pages += await photo_store.pages_of_user(db, person_id)
-    courses = (await db.execute(select(func.count()).select_from(Course).where(Course.school_id == school.id))
-               ).scalar_one()
+    school_subs = select(Submission.id).where(in_school)
+    school_sessions = select(Session.id).where(
+        or_(Session.section_id.in_(_sections(school)), Session.user_id.in_(only_here)))
+    # The AI log rows that are this school's: stamped with it, on its
+    # homework or sessions, or made by someone who belongs only to it.
+    school_calls = or_(
+        LLMCall.school_id == school.id,
+        LLMCall.submission_id.in_(school_subs),
+        LLMCall.session_id.in_(school_sessions),
+        LLMCall.user_id.in_(only_here),
+    )
+    reports_here = _reports_of(school, members, [u.id for u in members.students()], whole_school=True)
 
-    for person in people:
-        await erase_user_content(db, person)
-    # The school's AI log: links cleared (above, per person) and the text deleted.
-    await deidentify_llm_calls(db, LLMCall.school_id == school.id)
-    calls = await db.execute(
-        update(LLMCall).where(LLMCall.school_id == school.id)
+    async def count(model: Any, *where: Any) -> int:
+        return int((await db.execute(select(func.count()).select_from(model).where(*where))).scalar_one())
+
+    courses = await count(Course, Course.school_id == school.id)
+    submissions = await count(Submission, in_school)
+    attempts = await count(SubmissionAttempt, SubmissionAttempt.submission_id.in_(school_subs))
+    calls_left = await count(LLMCall, school_calls, or_(
+        LLMCall.input_text.is_not(None), LLMCall.output_text.is_not(None),
+        LLMCall.user_id.is_not(None), LLMCall.session_id.is_not(None), LLMCall.submission_id.is_not(None),
+    ))
+    reports_left = await count(TeacherReport, reports_here)
+    if not (members.everyone or courses or submissions or calls_left or reports_left):
+        raise NothingToEraseError
+
+    pages = await photo_store.pages_of_submissions(db, in_school)
+    for person_id in only_here:
+        pages += await photo_store.pages_of_user(db, person_id)
+
+    # The AI log first, while its links still say whose rows they are: the
+    # text deleted, then every link to a person cleared.
+    await db.execute(
+        update(LLMCall).where(school_calls)
         .values(input_text=None, output_text=None)
         .execution_options(synchronize_session=False)
     )
+    await deidentify_llm_calls(db, school_calls)
+    for person in members.only_here:
+        await erase_user_content(db, person)
+    # Someone who stays loses this school's tutoring sessions only.
+    await db.execute(delete(Session).where(
+        Session.user_id.in_(shared_students), Session.section_id.in_(_sections(school))))
     # Reports only detach from what they point at, and carry names and
     # grades in their snapshot, so they go explicitly.
-    reports = await db.execute(
-        delete(TeacherReport).where(_reports_of(school, people_ids, whole_school=True))
-    )
+    reports = await db.execute(delete(TeacherReport).where(reports_here))
+    # Courses cascade to sections, enrollments, homework, submissions,
+    # their attempts, grades and understanding checks.
     await db.execute(delete(Course).where(Course.school_id == school.id))
     await db.execute(delete(TeacherInvite).where(TeacherInvite.school_id == school.id))
-    await db.execute(delete(User).where(User.id.in_(people_ids)))
+    await db.execute(delete(User).where(User.id.in_(only_here)))
+    # A kept account stamped with this school moves to the school of one of
+    # its other courses (or none).
+    for person in members.shared:
+        if person.school_id == school.id:
+            person.school_id = (await db.execute(
+                select(Course.school_id).where(Course.school_id.is_not(None), Course.id.in_(
+                    select(SectionEnrollment.course_id).where(SectionEnrollment.student_id == person.id)
+                    .union(select(CourseTeacher.course_id).where(CourseTeacher.teacher_id == person.id))
+                )).limit(1)
+            )).scalar_one_or_none()
     school.is_active = False
+    remaining_calls = await count(LLMCall, LLMCall.school_id == school.id)
 
     erased_at = datetime.now(UTC)
+    await db.commit()
+    keys = list({p["key"]: p for p in pages}.values())
+    photos_deleted = await photo_store.delete_pages(keys)
+
+    kept = len(members.shared)
     record = {
         "school": school.name,
         "school_id": str(school.id),
         "erased_at": erased_at.isoformat(),
         "erased_by": erased_by,
-        "students_deleted": sum(1 for p in people if p.role == "student"),
-        "teachers_deleted": sum(1 for p in people if p.role != "student"),
+        "students_deleted": sum(1 for p in members.only_here if p.role == "student"),
+        "teachers_deleted": sum(1 for p in members.only_here if p.role != "student"),
+        "accounts_kept": kept,
         "courses_deleted": courses,
         "submissions_deleted": submissions,
         "earlier_attempts_deleted": attempts,
         "teacher_reports_deleted": int(reports.rowcount or 0),  # type: ignore[attr-defined]
-        "photos_deleted": len({p["key"] for p in pages}),
-        "ai_log_entries_scrubbed": int(calls.rowcount or 0),  # type: ignore[attr-defined]
-        "statement": (
-            f"On {erased_at:%B %d, %Y}, Veradic permanently deleted all student and teacher accounts, "
-            f"coursework, submissions and their earlier attempts (retakes and reopened homework), grades, "
-            f"understanding-check conversations, tutoring sessions, teachers' problem reports and "
-            f"homework photos belonging to {school.name}, and deleted the text of its AI call log. "
-            "Remaining AI call log rows hold only model, token and cost figures, linked to no person."
-        ),
+        "photos_deleted": photos_deleted,
+        "photos_not_deleted": len(keys) - photos_deleted,
+        "ai_log_entries_scrubbed": calls_left,
+        "ai_log_rows_remaining": remaining_calls,
+        "statement": _statement(school.name, erased_at, kept, len(keys) - photos_deleted, remaining_calls),
     }
-    await db.commit()
-    await photo_store.delete_pages(list({p["key"]: p for p in pages}.values()))
     return record
+
+
+def _statement(name: str, erased_at: datetime, kept: int, photos_left: int, calls_left: int) -> str:
+    parts = [
+        f"On {erased_at:%B %d, %Y}, Veradic permanently deleted {name}'s courses, homework, "
+        "submissions and their earlier attempts (retakes and reopened homework), grades, "
+        "understanding-check conversations, tutoring sessions, teachers' problem reports and "
+        "homework photos, and the accounts of every student and teacher who belonged only to it."
+    ]
+    if kept:
+        parts.append(
+            f"{kept} account{'s' if kept != 1 else ''} also used at another school "
+            f"{'were' if kept != 1 else 'was'} kept, with this school's work removed from "
+            f"{'them' if kept != 1 else 'it'}."
+        )
+    if photos_left:
+        parts.append(
+            f"{photos_left} homework photo{'s' if photos_left != 1 else ''} could not be confirmed "
+            "deleted from storage; Veradic will retry and confirm in writing."
+        )
+    parts.append(
+        f"{calls_left} AI call log row{'s' if calls_left != 1 else ''} stamped with the school remain, "
+        "holding only the model, token counts and cost: their text is deleted and they link to no person."
+        if calls_left else "No AI call log rows stamped with the school remain."
+    )
+    return " ".join(parts)

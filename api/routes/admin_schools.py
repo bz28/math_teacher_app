@@ -21,7 +21,7 @@ from api.config import settings
 from api.core.audit_log import log_student_record_access, record_activity
 from api.core.email import send_email
 from api.core.llm_attribution import call_owners, not_preview
-from api.core.school_data import build_export, erase_school
+from api.core.school_data import NothingToEraseError, build_export, erase_school, school_members
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.activity_log import ActivityLog
@@ -667,12 +667,10 @@ async def export_school_data(
     school = (await db.execute(select(School).where(School.id == school_id))).scalar_one_or_none()
     if not school:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="School not found")
-    if student_id is not None:
-        owner = (await db.execute(select(User.school_id).where(
-            User.id == student_id, User.role == "student", User.preview_owner_id.is_(None),
-        ))).scalar_one_or_none()
-        if owner != school.id:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not in this school")
+    if student_id is not None and student_id not in {
+        u.id for u in (await school_members(db, school)).students()
+    }:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not in this school")
     path = await build_export(db, school, student_id)
     try:
         await record_activity(
@@ -723,7 +721,13 @@ async def erase_school_data(
         db, current_user, "school.erase", "school", school.id, {"name": school.name},
         request=request, school_id=school.id,
     )
-    record = await erase_school(db, school, erased_by=current_user.name or str(current_user.user_id))
+    try:
+        record = await erase_school(db, school, erased_by=current_user.name or str(current_user.user_id))
+    except NothingToEraseError:
+        # Rolled back with the request: no activity row, no empty record.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="This school has nothing left to erase.",
+        ) from None
     logger.info("AUDIT: admin=%s erased school=%s: %s", current_user.user_id, school_id, record)
     return record
 
