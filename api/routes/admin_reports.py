@@ -21,11 +21,12 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import ParseResult, parse_qs, urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.audit_log import log_student_record_access
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.assignment import Assignment
@@ -203,10 +204,11 @@ def _serialize_detail(r: TeacherReport, page_label: str | None = None) -> dict[s
 
 @router.get("/reports")
 async def list_reports(
+    request: Request,
     status_filter: str = Query(default=REPORT_STATUS_OPEN, alias="status"),
     limit: int = Query(default=100, ge=1, le=500),
     school_id: uuid.UUID | None = Query(default=None),
-    _: CurrentUser = Depends(require_admin),
+    current_user: CurrentUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     if status_filter not in (*REPORT_STATUSES, "all"):
@@ -224,22 +226,52 @@ async def list_reports(
         )).all()
     }
     labels = await _page_labels(db, list(rows))
-    return {
+    out = {
         "reports": [_serialize(r, labels[r.id]) for r in rows],
         "counts": {s: int(counts.get(s, 0)) for s in REPORT_STATUSES},
     }
+    # FERPA: a report about a student's work carries their name and the AI
+    # and teacher grades. One access row per student (and school) on the
+    # list, computed before any write and logged last (see
+    # `admin_students._log_read`).
+    for student_id, report_school in {(r.student_id, r.school_id): None for r in rows if r.student_id}:
+        await log_student_record_access(
+            db,
+            accessor_user_id=current_user.user_id,
+            accessor_role=current_user.role,
+            target_student_id=student_id,
+            record_type="problem_report",
+            school_id=report_school,
+            request=request,
+        )
+    return out
 
 
 @router.get("/reports/{report_id}")
 async def get_report(
     report_id: uuid.UUID,
-    _: CurrentUser = Depends(require_admin),
+    request: Request,
+    current_user: CurrentUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     r = (await db.execute(select(TeacherReport).where(TeacherReport.id == report_id))).scalar_one_or_none()
     if not r:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
-    return _serialize_detail(r, (await _page_labels(db, [r]))[r.id])
+    out = _serialize_detail(r, (await _page_labels(db, [r]))[r.id])
+    # FERPA: the detail adds the Workshop snapshot, the student's question
+    # and its AI chat. Logged last (see `admin_students._log_read`).
+    if r.student_id:
+        await log_student_record_access(
+            db,
+            accessor_user_id=current_user.user_id,
+            accessor_role=current_user.role,
+            target_student_id=r.student_id,
+            record_type="problem_report",
+            school_id=r.school_id,
+            record_id=report_id,
+            request=request,
+        )
+    return out
 
 
 @router.patch("/reports/{report_id}")

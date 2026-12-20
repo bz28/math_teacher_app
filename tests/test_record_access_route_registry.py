@@ -21,6 +21,8 @@ from api.main import app
 LOGGED = {
     "/v1/admin/extraction-quality/{submission_id}",
     "/v1/admin/llm-calls",
+    "/v1/admin/reports",
+    "/v1/admin/reports/{report_id}",
     "/v1/admin/students/{student_id}",
     "/v1/admin/students/{student_id}/submissions",
     "/v1/admin/submissions/{submission_id}/case",
@@ -54,8 +56,6 @@ NOT_A_STUDENT_RECORD = {
     "/v1/admin/llm-calls/attention": "failed-call counts and error messages",
     "/v1/admin/llm-calls/summary": "call counts and cost",
     "/v1/admin/llm-payloads/{payload_id}": "a shared system prompt or tool schema, not one student's",
-    "/v1/admin/reports": "problem reports filed by teachers and students",
-    "/v1/admin/reports/{report_id}": "one filed problem report",
     "/v1/admin/schools": "school list",
     "/v1/admin/schools/{school_id}": "school settings and roster counts",
     "/v1/admin/schools/{school_id}/overview": "school usage counts",

@@ -31,6 +31,7 @@ from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.student_record_access_log import StudentRecordAccessLog
+from api.models.teacher_report import TeacherReport
 from api.models.user import User
 from api.routes.school_student_practice import drain_integrity_background_tasks
 from tests.conftest import PAGE_PNG, auth_headers
@@ -264,3 +265,31 @@ async def test_admin_ai_call_browsing_logs_each_student_on_the_page(
         [(w["student_id"], w["school_id"]), (w["outsider_id"], None)], key=str,
     )
     assert all(r.accessor_user_id == w["admin_id"] for r in rows)
+
+
+async def test_admin_problem_reports_about_a_student_are_logged(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    """A report on a student's grade carries their name, both grades and
+    the Workshop chat. The inbox logs each student on it; opening one
+    logs that student. A report about no student logs nothing."""
+    w = school_world
+    async with get_session_factory()() as s:
+        about = TeacherReport(
+            teacher_id=w["teacher_id"], school_id=w["school_id"], kind="wrong_grade",
+            student_id=w["student_id"], student_name="S", submission_id=w["submission_id"],
+            ai_grade={"score": 2}, teacher_grade={"score": 4},
+        )
+        s.add_all([about, TeacherReport(teacher_id=w["teacher_id"], school_id=w["school_id"], kind="bug")])
+        await s.commit()
+        report_id = about.id
+
+    await _get(client, "/v1/admin/reports", w["admin_token"], status="all")
+    [listed] = await _rows(record_type="problem_report")
+    assert (listed.target_student_id, listed.school_id, listed.record_id) == (w["student_id"], w["school_id"], None)
+
+    await _get(client, f"/v1/admin/reports/{report_id}", w["admin_token"])
+    rows = await _rows(record_type="problem_report")
+    assert len(rows) == 2
+    assert rows[1].record_id == report_id
+    assert rows[1].target_student_id == w["student_id"]
