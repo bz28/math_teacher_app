@@ -30,6 +30,7 @@ from api.models.llm_call import LLMCall
 from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
+from api.models.session import Session
 from api.models.student_record_access_log import StudentRecordAccessLog
 from api.models.teacher_report import TeacherReport
 from api.models.user import User
@@ -362,3 +363,24 @@ async def test_admin_teacher_submissions_page_with_nothing_shown_logs_nothing(
     w = school_world
     await _get(client, f"/v1/admin/users/{w['teacher_id']}/submissions", w["admin_token"], overridden_only="true")
     assert await _rows(record_type="teacher_submissions") == []
+
+
+async def test_tutoring_call_text_lands_in_the_class_schools_report(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    """A call stamped with the student's first school, made in a tutoring
+    session in another school's class, is that class's school's record."""
+    w = school_world
+    first_school = await _school("First School")
+    async with get_session_factory()() as s:
+        section_id = (await s.execute(
+            select(Section.id).where(Section.course_id == w["course_id"])
+        )).scalar_one()
+        sess = Session(user_id=w["student_id"], problem="p", problem_type="algebra", section_id=section_id)
+        s.add(sess)
+        await s.flush()
+        s.add(_call(function="tutor", user_id=w["student_id"], session_id=sess.id, school_id=first_school))
+        await s.commit()
+    await _get(client, "/v1/admin/llm-calls", w["admin_token"], function="tutor")
+    [row] = await _rows(record_type="ai_call_text")
+    assert (row.target_student_id, row.school_id) == (w["student_id"], w["school_id"])

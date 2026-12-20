@@ -119,7 +119,7 @@ async def log_student_record_accesses(
     reads: Iterable[AccessRead],
     request: Request | None = None,
 ) -> None:
-    """Record every read one page made, in one commit.
+    """Record every read of one record type that a page made, in one commit.
 
     For a page that shows several students' records (one row each, or
     one per school): the same contract as `log_student_record_access`,
