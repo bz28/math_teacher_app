@@ -287,7 +287,7 @@ async def get_section_gradebook(
         target_student_id=None,
         record_type="gradebook",
         record_id=section_id,
-        accessor_school_id=course.school_id,
+        school_id=course.school_id,
         request=request,
     )
 
@@ -456,7 +456,7 @@ async def get_student_grades(
         accessor_role=current_user.role,
         target_student_id=student_id,
         record_type="grades",
-        accessor_school_id=course.school_id,
+        school_id=course.school_id,
         request=request,
     )
 
@@ -676,7 +676,7 @@ async def export_course_grades_csv(
         accessor_role=current_user.role,
         target_student_id=None,
         record_type="grades_export",
-        accessor_school_id=course.school_id,
+        school_id=course.school_id,
         request=request,
     )
 

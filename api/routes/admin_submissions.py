@@ -32,7 +32,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.audit_log import log_student_record_access
+from api.core.audit_log import log_student_record_access, school_of_submission
 from api.core.extraction_edits import apply_extraction_edits
 from api.core.integrity_pipeline import (
     DIAGNOSIS_KIND_BLANK,
@@ -711,6 +711,7 @@ async def submission_case(
         accessor_role=current_user.role,
         target_student_id=sub.student_id,
         record_type="submission_case",
+        school_id=await school_of_submission(db, submission_id),
         record_id=submission_id,
         request=request,
     )

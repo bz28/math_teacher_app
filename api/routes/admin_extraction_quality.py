@@ -72,7 +72,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
 from api.core import photo_store
-from api.core.audit_log import log_student_record_access
+from api.core.audit_log import log_student_record_access, school_of_submission
 from api.core.extraction_edits import _final_key, _step_key
 from api.core.submission_stage import (
     extraction_is_empty,
@@ -625,7 +625,8 @@ async def extraction_detail(
         accessor_role=current_user.role,
         target_student_id=sub.student_id,
         record_type="extraction_quality_drill_in",
-        record_id=sub.id,
+        school_id=await school_of_submission(db, submission_id),
+        record_id=submission_id,
         request=request,
     )
     return payload

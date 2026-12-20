@@ -42,7 +42,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.audit_log import log_student_record_access
+from api.core.audit_log import log_student_record_access, schools_of_student
 from api.core.submission_stage import (
     STAGE_ORDER,
     has_content_expr,
@@ -100,6 +100,9 @@ async def _log_read(
     teacher reading their own roster, so it is logged at least as
     carefully.
 
+    One row per school the student is in, so each district's report
+    shows the read (see `schools_of_student`).
+
     Authorization is already settled by `require_admin` and
     `_load_student`.
 
@@ -115,14 +118,16 @@ async def _log_read(
     Logging last also means a handler that dies before returning logs
     nothing — correct, because nothing was disclosed.
     """
-    await log_student_record_access(
-        db,
-        accessor_user_id=current_user.user_id,
-        accessor_role=current_user.role,
-        target_student_id=student_id,
-        record_type=record_type,
-        request=request,
-    )
+    for school_id in await schools_of_student(db, student_id):
+        await log_student_record_access(
+            db,
+            accessor_user_id=current_user.user_id,
+            accessor_role=current_user.role,
+            target_student_id=student_id,
+            record_type=record_type,
+            school_id=school_id,
+            request=request,
+        )
 
 
 def _stage_columns() -> list[Any]:

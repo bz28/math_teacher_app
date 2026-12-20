@@ -26,7 +26,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.audit_log import log_student_record_access
+from api.core.audit_log import log_student_record_access, school_of_submission
 from api.core.integrity_pipeline import (
     DISENGAGED_NOT_TRYING_STREAK,
     MAX_STUDENT_TURNS,
@@ -1017,6 +1017,7 @@ async def teacher_get_integrity_detail(
         accessor_role=current_user.role,
         target_student_id=sub.student_id,
         record_type="integrity_submission",
+        school_id=await school_of_submission(db, submission_id),
         record_id=submission_id,
         request=request,
     )

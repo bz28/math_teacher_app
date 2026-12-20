@@ -33,6 +33,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.models.activity_log import ActivityLog
+from api.models.assignment import Assignment, Submission
+from api.models.course import Course
+from api.models.section import Section
+from api.models.section_enrollment import SectionEnrollment
 from api.models.student_record_access_log import StudentRecordAccessLog
 from api.models.user import User
 
@@ -73,11 +77,19 @@ async def log_student_record_access(
     accessor_role: str,
     target_student_id: uuid.UUID | str | None,
     record_type: str,
+    school_id: uuid.UUID | str | None,
     record_id: uuid.UUID | str | None = None,
-    accessor_school_id: uuid.UUID | str | None = None,
     request: Request | None = None,
 ) -> None:
     """Record one teacher/admin read of a student record.
+
+    `school_id` is the school whose record was read, and it is required
+    because it is what a district's report filters on (the timeline and
+    its CSV export scope by it). It is the school of the course the
+    record belongs to, not the reader's: a Veradic admin has no school,
+    and their reads of a district's students must still be in that
+    district's report. Pass None only when the record has no school.
+    Use `school_of_submission` / `schools_of_student` to find it.
 
     Commits its own row (the calling GET handler has no other write).
     On any failure the row is rolled back and the read proceeds — a
@@ -90,7 +102,7 @@ async def log_student_record_access(
             target_student_id=_as_uuid(target_student_id),
             record_type=record_type,
             record_id=_as_uuid(record_id),
-            school_id=_as_uuid(accessor_school_id),
+            school_id=_as_uuid(school_id),
             ip_address=client_ip(request),
         )
         db.add(entry)
@@ -98,6 +110,39 @@ async def log_student_record_access(
     except Exception:
         logger.exception("Failed to log student record access")
         await db.rollback()
+
+
+async def school_of_submission(
+    db: AsyncSession, submission_id: uuid.UUID
+) -> uuid.UUID | None:
+    """The school of the course a submission was handed in to."""
+    return (await db.execute(
+        select(Course.school_id)
+        .join(Assignment, Assignment.course_id == Course.id)
+        .join(Submission, Submission.assignment_id == Assignment.id)
+        .where(Submission.id == submission_id)
+    )).scalar_one_or_none()
+
+
+async def schools_of_student(
+    db: AsyncSession, student_id: uuid.UUID
+) -> list[uuid.UUID | None]:
+    """Every school a student is enrolled in through a class, or [None].
+
+    Students have no `users.school_id` (it is a teachers-only column);
+    they belong to a school through their sections' courses. A whole-
+    student read discloses every school's part of the record, so it is
+    logged once per school. [None] when the student has no class, so
+    the read is still logged.
+    """
+    rows = (await db.execute(
+        select(Course.school_id)
+        .join(Section, Section.course_id == Course.id)
+        .join(SectionEnrollment, SectionEnrollment.section_id == Section.id)
+        .where(SectionEnrollment.student_id == student_id)
+        .distinct()
+    )).scalars().all()
+    return list(rows) or [None]
 
 
 async def record_activity(

@@ -233,7 +233,7 @@ async def get_section_insights(
         target_student_id=None,
         record_type="insights_roster",
         record_id=section_id,
-        accessor_school_id=course.school_id,
+        school_id=course.school_id,
         request=request,
     )
 

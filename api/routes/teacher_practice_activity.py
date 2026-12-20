@@ -141,7 +141,7 @@ async def get_student_practice_activity(
         accessor_role=current_user.role,
         target_student_id=student_id,
         record_type="practice_activity",
-        accessor_school_id=course.school_id,
+        school_id=course.school_id,
         request=request,
     )
 
@@ -287,7 +287,7 @@ async def get_set_practiced(
         target_student_id=None,
         record_type="practice_roster",
         record_id=practice_id,
-        accessor_school_id=school_id,
+        school_id=school_id,
         request=request,
     )
 
