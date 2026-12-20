@@ -623,6 +623,6 @@ def _send_invite_email(
                 html=body_html,
             )
         except Exception:
-            logger.exception("Failed to send invite email to %s", email)
+            logger.exception("Failed to send a section invite email")
 
     asyncio.create_task(_send_with_logging())
