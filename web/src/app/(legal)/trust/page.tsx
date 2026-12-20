@@ -113,7 +113,7 @@ const sections = [
         <li><strong>FERPA:</strong> we act as a school official under the district's direction.</li>
         <li><strong>COPPA:</strong> for students under 13, the school consents on parents' behalf for educational use only.</li>
         <li><strong>PPRA:</strong> the understanding check asks only about the student's math work.</li>
-        <li><strong>Data privacy agreements:</strong> we sign the Student Data Privacy Consortium's Pennsylvania and National Data Privacy Agreements, and state addenda such as New York Education Law 2-d, California SOPIPA and Illinois SOPPA.</li>
+        <li><strong>Data privacy agreements:</strong> we work through any data privacy agreement or state addendum your district sends us, including the Student Data Privacy Consortium's Pennsylvania and National Data Privacy Agreements, New York Education Law 2-d, California SOPIPA and Illinois SOPPA.</li>
         <li><strong>Pennsylvania:</strong> we support schools' duties under the Breach of Personal Information Notification Act.</li>
       </ul>
     `,

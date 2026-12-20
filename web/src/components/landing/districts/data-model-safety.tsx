@@ -9,7 +9,7 @@ const TOPICS: Topic[] = [
     bullets: [
       "Student and school data is stored in encrypted databases hosted in United States data centers. Backups are encrypted at rest.",
       "Schools can request a full data export (delivered within 30 days) or deletion (done within 60 days, with a written record) at any time.",
-      "When a contract ends, the school's data is deleted within 60 days. Our internal AI request log is de-identified after 60 days, and its text is deleted with the school's data.",
+      "When a contract ends, the school's data is deleted within 60 days. Our internal AI request log is de-identified after 60 days (every link to a student, teacher, class and school removed) and may be kept that way to check Veradic's accuracy; text from the last 60 days is deleted with the school's data.",
       "We don’t build advertising profiles. We don’t sell data. Identifiable student data isn’t shared with third parties beyond the infrastructure providers needed to operate the service.",
     ],
   },

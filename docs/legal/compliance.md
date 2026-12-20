@@ -99,7 +99,7 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 | 17 | Error reports carry no request bodies or user details | 1E SHR1; Pledge 10 | ✅ Already on main: Sentry sends no request bodies and no local variables | `api/main.py` |
 | 18 | Written agreements with every subprocessor, at least as strict as ours | NDPA 2.3; COPPA 312.8(c); Pledge 12 | ⏳ Collect each vendor's DPA (Anthropic, Railway, Vercel, Resend, Sentry, Stripe, RevenueCat) | — |
 | 19 | Tell districts before a subprocessor changes | 1E SHR5; NDPA Exh. B | 📄 PR 7: 30 days' notice (privacy policy section 7, `subprocessors.md`) | privacy policy |
-| 20 | Log staff access to student records | NDPA 4.3 | ✅ The student case file, submission case, extraction review and (PR 4) the AI call inspector write `student_record_access_log`, one row per student shown. ⚠️ Teacher-side views are logged where listed in `api/core/audit_log.py`. | `api/core/audit_log.py` |
+| 20 | Log staff access to student records | NDPA 4.3 | ⏳ #1146 logs every student-record read, admin views included, under the school whose record was read. Mark ✅ when #1146 merges; the privacy policy's audit-log line relies on it. | `api/core/audit_log.py` (#1146) |
 
 ### Retention, deletion and export
 
@@ -148,8 +148,8 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 ## Known risks
 
 - **Students can type anything into their own work.** De-identifying AI logs removes the links to the student and the names we know, but a student could still write a classmate's name in their homework. That is why the policy says "de-identified," not "anonymized."
-- **Some student-record views are not logged** (row 20).
-- **Stored system prompts (`llm_payloads`) are not on the retention schedule.** They are shared across calls and can include a teacher's rubric notes, which could name a student. Kept for now; review before the 1EdTech submission.
+- **Student-record views are logged only once #1146 merges** (row 20).
+- **Stored system prompts (`llm_payloads`)** can include a teacher's rubric notes. Covered: PR 4's daily job deletes each one once every call that used it is de-identified, so no later than 60 days after its last use (row 22).
 - **The GitHub repo is public.** The debug tool that sent AI calls there is gone (#1099); any future tool that sends data to GitHub must not carry student data.
 - **Until PR 7 is live, the website still makes the old, partly untrue claims** (for example deletion "within 30 days", and analytics "not used on student-facing routes"). Don't point a district at the trust page until the stack is merged and deployed.
 - **Backup retention isn't confirmed.** The policy describes Railway's rolling backups without a number of days. Get Railway's window in writing and add it to the retention policy.

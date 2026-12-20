@@ -1,5 +1,5 @@
 const HANDLED = [
-  "Standard NDPA template, signed and countersigned",
+  "Standard NDPA template: send your filled version and we countersign",
   "FERPA Data Processing Agreement on request",
   "State-specific addenda (NY 2-d, CA SOPIPA, IL SOPPA, etc.)",
   "District-custom riders, redlined and returned within 5 business days",
