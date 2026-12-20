@@ -198,12 +198,6 @@ export default function RootLayout({
                 "@type": "EducationalAudience",
                 educationalRole: ["teacher", "student", "school administrator"],
               },
-              offers: {
-                "@type": "Offer",
-                price: "0",
-                priceCurrency: "USD",
-                description: "Free tier available",
-              },
             }),
           }}
         />
