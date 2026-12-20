@@ -8654,6 +8654,18 @@
             "title": "School Access Ended",
             "type": "boolean"
           },
+          "school_authorized_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Authorized At"
+          },
           "school_id": {
             "anyOf": [
               {
@@ -21187,6 +21199,26 @@
           }
         ],
         "summary": "List Rubric Sources",
+        "tags": [
+          "teacher"
+        ]
+      }
+    },
+    "/v1/teacher/school-authorization": {
+      "post": {
+        "description": "The teacher confirms their school authorized them to use Veradic with\nstudents. Needed before a class's first student joins\n(api/core/school_authorization.py); recorded once, with an activity row.",
+        "operationId": "confirm_school_authorization_v1_teacher_school_authorization_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm School Authorization",
         "tags": [
           "teacher"
         ]

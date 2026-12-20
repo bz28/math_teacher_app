@@ -1,7 +1,7 @@
 import pytest
 from httpx import AsyncClient
 
-from .conftest import make_join_code, make_teacher_invite
+from .conftest import add_course_teacher, make_join_code, make_teacher_invite
 
 REGISTER_URL = "/v1/auth/register"
 LOGIN_URL = "/v1/auth/login"
@@ -308,6 +308,7 @@ async def test_join_code_with_teacher_role_forces_student(client: AsyncClient) -
         course = Course(name=f"Algebra {tag}", subject="math")
         s.add(course)
         await s.flush()
+        await add_course_teacher(s, course)
         section = Section(
             course_id=course.id,
             name="Period 1",

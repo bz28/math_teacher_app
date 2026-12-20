@@ -356,6 +356,11 @@ export const ACTIVITY_ACTIONS: Record<ActivityFamily, ActivityAction[]> = {
       detail: () => "Declined a student's request to delete their account",
     },
     {
+      action: "teacher.school_authorization",
+      label: "Confirmed school authorization",
+      detail: () => "Confirmed their school authorized them to use Veradic with students",
+    },
+    {
       // District data requests (api/core/school_data.py).
       action: "school.export",
       label: "Exported school data",

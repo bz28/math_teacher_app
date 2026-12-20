@@ -50,6 +50,7 @@ from api.core.mfa import (
     send_mfa_code_email,
     verify_code,
 )
+from api.core.school_authorization import require_authorized_class
 from api.core.school_status import INACTIVE_SCHOOL_DETAIL, school_is_inactive
 from api.core.terms import TERMS_VERSION
 from api.database import get_db
@@ -205,6 +206,8 @@ async def register(
                 detail="Email does not match invite",
             )
         role = "student"
+        if section_course is not None:
+            await require_authorized_class(db, section_course.id)
         if section_course and section_course.school_id is not None:
             school_id = section_course.school_id
 
@@ -240,6 +243,7 @@ async def register(
             )
         if join_course and join_course.school_id is not None:
             school_id = join_course.school_id
+        await require_authorized_class(db, join_section_obj.course_id)
         # Join codes are a student-only enrollment path. Force the role
         # to student so a malicious caller can't combine role=teacher
         # with a leaked join code to escalate into a teacher attached
@@ -366,6 +370,7 @@ async def claim_section_invite(
         )
     )).scalar_one_or_none()
     if not already_enrolled:
+        await require_authorized_class(db, course.id)
         # Block if the student is in a different section of this course.
         other_section = (await db.execute(
             select(Section.name)
@@ -665,6 +670,7 @@ async def me(
         # Preview "students" are a teacher's own shadow account, not a person.
         needs_terms_acceptance=not user.is_preview and user.terms_version != TERMS_VERSION,
         deletion_requested_at=user.deletion_requested_at,
+        school_authorized_at=user.school_authorized_at,
     )
 
 

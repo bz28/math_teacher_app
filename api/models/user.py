@@ -95,6 +95,10 @@ class User(Base):
     # record); they ask, and one of their teachers approves or declines
     # (api/routes/deletion_requests.py). Null = no open request.
     deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When this teacher confirmed their school authorized them to use
+    # Veradic with students. A class needs one of its teachers to have
+    # confirmed before its first student joins (api/core/school_authorization.py).
+    school_authorized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     tours_seen: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=list, server_default="[]"
     )

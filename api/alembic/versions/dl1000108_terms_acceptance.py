@@ -13,6 +13,12 @@ screen at the next sign-in (api/core/terms.py).
 `users.deletion_requested_at` is also null for every row: no student
 could ask for deletion before this. It's when a school's student asked
 for their account to be deleted, for one of their teachers to approve.
+
+`users.school_authorized_at` is null for every row too, and that's true:
+no teacher has been asked yet. It's when a teacher confirmed their school
+authorized them to use Veradic with students (COPPA's school-consent
+basis), which a class needs before its first student joins. Classes that
+already have students aren't held up by it.
 """
 
 import sqlalchemy as sa
@@ -28,9 +34,11 @@ def upgrade() -> None:
     op.add_column("users", sa.Column("terms_version", sa.String(length=20), nullable=True))
     op.add_column("users", sa.Column("terms_accepted_at", sa.DateTime(timezone=True), nullable=True))
     op.add_column("users", sa.Column("deletion_requested_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column("users", sa.Column("school_authorized_at", sa.DateTime(timezone=True), nullable=True))
 
 
 def downgrade() -> None:
+    op.drop_column("users", "school_authorized_at")
     op.drop_column("users", "deletion_requested_at")
     op.drop_column("users", "terms_accepted_at")
     op.drop_column("users", "terms_version")

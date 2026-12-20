@@ -4077,6 +4077,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teacher/school-authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm School Authorization
+         * @description The teacher confirms their school authorized them to use Veradic with
+         *     students. Needed before a class's first student joins
+         *     (api/core/school_authorization.py); recorded once, with an activity row.
+         */
+        post: operations["confirm_school_authorization_v1_teacher_school_authorization_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/teacher/submissions/{submission_id}": {
         parameters: {
             query?: never;
@@ -7681,6 +7703,8 @@ export interface components {
              * @default false
              */
             school_access_ended: boolean;
+            /** School Authorized At */
+            school_authorized_at?: string | null;
             /** School Id */
             school_id?: string | null;
             /** School Name */
@@ -14546,6 +14570,24 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    confirm_school_authorization_v1_teacher_school_authorization_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -154,6 +154,7 @@ class UserResponse(BaseModel):
     # When this student asked for their account to be deleted, while
     # their teachers haven't decided yet. Null = no open request.
     deletion_requested_at: datetime | None = None
+    school_authorized_at: datetime | None = None
 
 
 # Keys for a first-run onboarding tour the frontend marks "seen" once.

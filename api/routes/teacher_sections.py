@@ -16,7 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.config import settings
 from api.core import photo_store
+from api.core.audit_log import record_activity
 from api.core.email import send_email
+from api.core.school_authorization import TEACHER_DETAIL, require_authorized_class
 from api.core.school_status import INACTIVE_SCHOOL_DETAIL, school_is_inactive
 from api.database import get_db
 from api.middleware.auth import CurrentUser, get_current_user, require_teacher
@@ -234,6 +236,7 @@ async def invite_student(
     # emailed invite's claim would be refused anyway.
     if await school_is_inactive(db, course.school_id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=INACTIVE_SCHOOL_DETAIL)
+    await require_authorized_class(db, course_id, detail=TEACHER_DETAIL)
     email = body.email.lower()
 
     existing_user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
@@ -514,6 +517,7 @@ async def join_section(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"You're already enrolled in {other_section_name} for this class.",
         )
+    await require_authorized_class(db, section.course_id)
     db.add(SectionEnrollment(
         section_id=section.id,
         course_id=section.course_id,
@@ -626,3 +630,20 @@ def _send_invite_email(
             logger.exception("Failed to send a section invite email")
 
     asyncio.create_task(_send_with_logging())
+
+
+@router.post("/school-authorization", status_code=status.HTTP_204_NO_CONTENT)
+async def confirm_school_authorization(
+    request: Request,
+    current_user: CurrentUser = Depends(require_teacher),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """The teacher confirms their school authorized them to use Veradic with
+    students. Needed before a class's first student joins
+    (api/core/school_authorization.py); recorded once, with an activity row."""
+    teacher = await db.get(User, current_user.user_id)
+    if teacher is None or teacher.school_authorized_at is not None:
+        return
+    teacher.school_authorized_at = datetime.now(UTC)
+    await record_activity(db, current_user, "teacher.school_authorization", "user", teacher.id, request=request)
+    await db.commit()

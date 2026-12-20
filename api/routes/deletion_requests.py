@@ -140,7 +140,7 @@ async def approve_deletion(
     # row outlives the account it describes.
     await record_activity(
         db, current_user, "account.deletion_approve", "user", student.id,
-        {"email": student.email, "role": student.role},
+        {"role": student.role},  # not the email: it leaves with the account
         request=request, school_id=student.school_id,
     )
     pages = await photo_store.pages_of_user(db, student.id)
