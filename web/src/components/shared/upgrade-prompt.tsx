@@ -24,14 +24,14 @@ const FEATURE_LABELS: Record<string, { title: string; description: string }> = {
   generate_problem: {
     title: "You've hit today's free limit",
     description:
-      "Independent teacher accounts can generate 10 AI problems per day. Upgrade to Teacher Pro for unlimited generation.",
+      "Independent teacher accounts can generate 10 AI problems per day. School accounts have no daily limit.",
   },
 };
 
-// Entitlements that belong to the teacher tier — the upgrade CTA
-// routes to /pricing?view=teacher so the teacher card is selected
-// on arrival. Everything else (student-facing entitlements) stays on
-// the default /pricing entry.
+// Entitlements that belong to the teacher tier. Veradic is sold to
+// schools (no self-serve plans; /pricing redirects to the portal), so
+// their CTA books a demo. The student entitlements belong to the hidden
+// self-study app and get no CTA.
 const TEACHER_ENTITLEMENTS = new Set(["generate_problem"]);
 
 const DEFAULT_FEATURE = {
@@ -49,8 +49,6 @@ interface UpgradePromptProps {
 export function UpgradePrompt({ open, onClose, entitlement, message }: UpgradePromptProps) {
   const feature = entitlement ? FEATURE_LABELS[entitlement] ?? DEFAULT_FEATURE : DEFAULT_FEATURE;
   const isTeacherTier = entitlement ? TEACHER_ENTITLEMENTS.has(entitlement) : false;
-  const ctaHref = isTeacherTier ? "/pricing?view=teacher" : "/pricing";
-  const ctaLabel = isTeacherTier ? "Upgrade — $19/mo" : "Upgrade to Pro";
 
   return (
     // outerClassName: z-[80] so the upgrade prompt paints above a host
@@ -75,15 +73,17 @@ export function UpgradePrompt({ open, onClose, entitlement, message }: UpgradePr
             onClick={onClose}
             className="flex-1 rounded-[--radius-pill] border border-border-light py-2.5 text-sm font-bold text-text-secondary transition-colors hover:bg-primary-bg"
           >
-            Maybe Later
+            {isTeacherTier ? "Maybe Later" : "Close"}
           </button>
-          <Link
-            href={ctaHref}
-            onClick={onClose}
-            className="flex-1 rounded-[--radius-pill] bg-primary py-2.5 text-center text-sm font-bold text-white transition-colors hover:bg-primary-dark"
-          >
-            {ctaLabel}
-          </Link>
+          {isTeacherTier && (
+            <Link
+              href="/demo"
+              onClick={onClose}
+              className="flex-1 rounded-[--radius-pill] bg-primary py-2.5 text-center text-sm font-bold text-white transition-colors hover:bg-primary-dark"
+            >
+              Book a demo
+            </Link>
+          )}
         </div>
       </div>
     </Modal>

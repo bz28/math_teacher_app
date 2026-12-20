@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useAuthStore } from "@/stores/auth";
@@ -280,24 +279,6 @@ export default function AccountPage() {
             <UsageBar label="Chats" used={dailyChatsUsed} limit={dailyChatsLimit} icon={<ChatIcon />} />
           </div>
         </motion.section>
-      )}
-
-      {/* Upgrade button — personal free users only. School-linked
-          users (including previews) have nothing to upgrade. */}
-      {!isPro && !isSchoolAffiliated && (
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <Link
-            href="/pricing"
-            className="flex items-center justify-center gap-2 rounded-[--radius-xl] bg-gradient-to-r from-primary to-primary-light py-3.5 text-sm font-bold text-white shadow-sm transition-shadow hover:shadow-md"
-          >
-            <StarIcon />
-            Upgrade to Pro
-          </Link>
-        </motion.div>
       )}
 
       {/* Two-factor authentication — teachers and admins only. Email-
