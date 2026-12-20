@@ -61,7 +61,7 @@ export default function PricingPage() {
     setLoading(plan.id);
     setError(null);
     try {
-      const purchased = await purchasePlan(plan.id, user.id, user.email);
+      const purchased = await purchasePlan(plan.id, user);
       if (purchased) {
         await useEntitlementStore.getState().fetchEntitlements();
         await useAuthStore.getState().loadUser();
@@ -194,7 +194,7 @@ function ActiveSubscription() {
     setLoading(true);
     setError(null);
     try {
-      const url = await getManagementUrl(user.id);
+      const url = await getManagementUrl(user);
       if (!url) {
         setError("Couldn't open the management portal. Please try again later.");
         return;

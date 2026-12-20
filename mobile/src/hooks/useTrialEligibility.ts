@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getEligibleProductIds, getOfferings } from "../services/revenuecat";
+import { getEligibleProductIds, getOfferings, isRevenueCatOff } from "../services/revenuecat";
 import { useEntitlementStore } from "../stores/entitlements";
 
 /**
@@ -31,6 +31,12 @@ class ProbeError extends Error {}
 async function probeEligibility(): Promise<boolean> {
   if (inFlight) return inFlight;
   inFlight = (async () => {
+    // A school account has no subscriptions and RevenueCat is off for it.
+    if (isRevenueCatOff()) {
+      cachedEligible = false;
+      inFlight = null;
+      return false;
+    }
     try {
       const offerings = await getOfferings();
       const productIds = [

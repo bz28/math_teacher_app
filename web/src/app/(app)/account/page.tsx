@@ -128,7 +128,7 @@ export default function AccountPage() {
     setPortalLoading(true);
     setPortalError(null);
     try {
-      const url = await getManagementUrl(user.id);
+      const url = await getManagementUrl(user);
       if (!url) {
         setPortalError("Couldn't open the management portal. Please try again later.");
         return;

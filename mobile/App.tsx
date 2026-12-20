@@ -29,7 +29,7 @@ import { SessionScreen } from "./src/components/SessionScreen";
 import { SolveScreen } from "./src/components/SolveScreen";
 import { TeacherGateScreen } from "./src/components/TeacherGateScreen";
 import { useColors } from "./src/theme";
-import { clearAuth, fetchMe, getUserId, getUserRole, loadStoredAuth, setOnSessionExpired } from "./src/services/api";
+import { clearAuth, fetchMe, getUserId, getUserRole, getUserSchoolId, loadStoredAuth, setOnSessionExpired } from "./src/services/api";
 import { decideLanding } from "./src/utils/routing";
 import { initRevenueCat } from "./src/services/revenuecat";
 import { useEntitlementStore } from "./src/stores/entitlements";
@@ -126,7 +126,7 @@ function AppRoot() {
       }
       const userId = getUserId();
       if (userId) {
-        await initRevenueCat(userId).catch(() => {});
+        await initRevenueCat(userId, getUserSchoolId()).catch(() => {});
       }
       fetchEntitlements().catch(() => {});
       setIsSchoolStudent(true);
@@ -177,10 +177,11 @@ function AppRoot() {
             // Now $79.99/yr" while the hero still says "Start your free
             // trial". For existing logins we don't need to block.
             if (userId) {
+              const schoolId = me?.school_id ?? getUserSchoolId();
               if (justRegistered) {
-                await initRevenueCat(userId).catch(() => {});
+                await initRevenueCat(userId, schoolId).catch(() => {});
               } else {
-                initRevenueCat(userId).catch(() => {});
+                initRevenueCat(userId, schoolId).catch(() => {});
               }
             }
             fetchEntitlements().catch(() => {});

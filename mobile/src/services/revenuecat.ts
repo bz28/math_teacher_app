@@ -9,8 +9,23 @@ import Purchases, {
 const REVENUECAT_IOS_KEY = "appl_eWnxtAHCMBerWjeemxhxlVcCdFu";
 const REVENUECAT_ANDROID_KEY = "goog_XXXXXXXX"; // TODO: set real Android API key
 
+// A school's account is the school's record: its user is never identified
+// to RevenueCat (no appUserID, no purchase calls). Set by initRevenueCat.
+let schoolAccount = false;
+
+/** True once initRevenueCat saw a school account and left RevenueCat off. */
+export function isRevenueCatOff(): boolean {
+  return schoolAccount;
+}
+
+function refuseForSchoolAccount(): void {
+  if (schoolAccount) throw new Error("Subscriptions aren't available for school accounts");
+}
+
 /**
  * Initialise RevenueCat SDK. Call once after the user authenticates.
+ * Does nothing for a school's account (`schoolId` set), so RevenueCat
+ * never learns who its students are.
  * Skips initialisation when API keys are still placeholders (dev mode).
  *
  * In Expo Go the `react-native-purchases` native module isn't bundled, so
@@ -18,7 +33,9 @@ const REVENUECAT_ANDROID_KEY = "goog_XXXXXXXX"; // TODO: set real Android API ke
  * later calls. We swallow that here and let each consumer method below
  * fall back to its dev stub. Real builds always succeed.
  */
-export async function initRevenueCat(userId: string): Promise<void> {
+export async function initRevenueCat(userId: string, schoolId: string | null): Promise<void> {
+  schoolAccount = Boolean(schoolId);
+  if (schoolAccount) return;
   const apiKey = Platform.OS === "ios" ? REVENUECAT_IOS_KEY : REVENUECAT_ANDROID_KEY;
   if (apiKey.includes("XXXXXXXX") || !apiKey) {
     if (__DEV__) console.warn("[RevenueCat] Skipping init — API key is a placeholder");
@@ -35,6 +52,7 @@ export async function initRevenueCat(userId: string): Promise<void> {
  * Fetch available subscription offerings (weekly + annual packages).
  */
 export async function getOfferings(): Promise<PurchasesOfferings> {
+  refuseForSchoolAccount();
   try {
     return await Purchases.getOfferings();
   } catch (err) {
@@ -52,6 +70,7 @@ export async function getOfferings(): Promise<PurchasesOfferings> {
  * no-op rather than an error.
  */
 export async function purchasePackage(pkg: PurchasesPackage): Promise<CustomerInfo | null> {
+  refuseForSchoolAccount();
   try {
     const { customerInfo } = await Purchases.purchasePackage(pkg);
     return customerInfo;
@@ -72,6 +91,7 @@ export async function purchasePackage(pkg: PurchasesPackage): Promise<CustomerIn
  * Restore previous purchases (e.g. after reinstall or switching devices).
  */
 export async function restorePurchases(): Promise<CustomerInfo> {
+  refuseForSchoolAccount();
   try {
     return await Purchases.restorePurchases();
   } catch (err) {
@@ -96,6 +116,7 @@ export async function restorePurchases(): Promise<CustomerInfo> {
  */
 export async function getEligibleProductIds(productIds: string[]): Promise<Set<string>> {
   if (productIds.length === 0) return new Set();
+  refuseForSchoolAccount();
   try {
     const result = await Purchases.checkTrialOrIntroductoryPriceEligibility(productIds);
     const eligible = new Set<string>();
