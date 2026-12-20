@@ -4,10 +4,11 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import Integer, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.audit_log import log_student_record_access
 from api.core.confirm_reminders import last_reminded_at, reminders_since_turn_in
 from api.core.graph_grading import open_item_count
 from api.core.integrity_pipeline import (
@@ -34,6 +35,7 @@ from api.models.assignment import (
     Submission,
     SubmissionGrade,
 )
+from api.models.course import Course
 from api.models.grading_job import GradingJob
 from api.models.integrity_check import (
     IntegrityCheckProblem,
@@ -48,6 +50,7 @@ router = APIRouter()
 @router.get("/assignments/{assignment_id}/submissions")
 async def list_submissions(
     assignment_id: uuid.UUID,
+    request: Request,
     current_user: CurrentUser = Depends(require_teacher),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
@@ -262,4 +265,19 @@ async def list_submissions(
             .where(StudentDueDate.assignment_id == a.id)
         )).all()
     }
+    # FERPA: the roster discloses every student's grade, notes and check
+    # outcome on this homework at once, like the gradebook: one access
+    # row for the homework. Logged last (see `admin_students._log_read`).
+    await log_student_record_access(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        target_student_id=None,
+        record_type="submission_list",
+        school_id=(await db.execute(
+            select(Course.school_id).where(Course.id == a.course_id)
+        )).scalar_one_or_none(),
+        record_id=assignment_id,
+        request=request,
+    )
     return {"submissions": submissions, "personal_due_dates": personal_due_dates}

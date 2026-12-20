@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +12,7 @@ from sqlalchemy.orm import undefer
 
 from api.core import photo_store
 from api.core.answer_units import units_not_in_work
+from api.core.audit_log import log_student_record_access, school_of_submission
 from api.core.extraction_edits import apply_extraction_edits
 from api.core.homework_points import (
     assignment_points,
@@ -242,6 +243,7 @@ class TeacherAttemptFiles(BaseModel):
 async def get_attempt_files(
     submission_id: uuid.UUID,
     number: int,
+    request: Request,
     current_user: CurrentUser = Depends(require_teacher),
     db: AsyncSession = Depends(get_db),
 ) -> TeacherAttemptFiles:
@@ -249,11 +251,12 @@ async def get_attempt_files(
     "View original photos". Ownership is checked first, the same rule as
     the detail, so another teacher can't tell from the status whether a
     submission has earlier attempts. 404 when there's no such attempt."""
-    assignment_id = (await db.execute(
-        select(Submission.assignment_id).where(Submission.id == submission_id)
-    )).scalar_one_or_none()
-    if assignment_id is None:
+    found = (await db.execute(
+        select(Submission.assignment_id, Submission.student_id).where(Submission.id == submission_id)
+    )).one_or_none()
+    if found is None:
         raise HTTPException(status_code=404, detail="Submission not found")
+    assignment_id, student_id = found
     await get_teacher_assignment(db, assignment_id, current_user.user_id)
     row = (await db.execute(
         select(SubmissionAttempt.files).where(
@@ -263,12 +266,26 @@ async def get_attempt_files(
     )).one_or_none()
     if row is None:
         raise HTTPException(status_code=404, detail="No such attempt")
-    return TeacherAttemptFiles(files=photo_store.pages_out(row[0] or []) or [])
+    out = TeacherAttemptFiles(files=photo_store.pages_out(row[0] or []) or [])
+    # FERPA: photos of one student's own handwriting. Logged last, once
+    # the response is built (see `admin_students._log_read` on order).
+    await log_student_record_access(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        target_student_id=student_id,
+        record_type="submission_photos",
+        school_id=await school_of_submission(db, submission_id),
+        record_id=submission_id,
+        request=request,
+    )
+    return out
 
 
 @router.get("/submissions/{submission_id}")
 async def get_submission_detail(
     submission_id: uuid.UUID,
+    request: Request,
     current_user: CurrentUser = Depends(require_teacher),
     db: AsyncSession = Depends(get_db),
 ) -> TeacherSubmissionDetail:
@@ -756,7 +773,7 @@ async def get_submission_detail(
     if grade and grade.ai_breakdown:
         ai_breakdown_grades = grade.ai_breakdown.get("grades")
 
-    return TeacherSubmissionDetail(
+    detail = TeacherSubmissionDetail(
         extraction_confidence=(
             float(raw_confidence)
             if isinstance(raw_confidence, (int, float)) and not isinstance(raw_confidence, bool)
@@ -792,5 +809,20 @@ async def get_submission_detail(
         ai_grading_status=grade.ai_grading_status if grade else None,
         reviewed_at=grade.reviewed_at if grade else None,
     )
+    # FERPA: one student's work, photos, grade and teacher notes. Logged
+    # last, once every ORM attribute is copied into `detail`: the helper
+    # recovers from a failed insert with a rollback, which expires the
+    # identity map (see `admin_students._log_read`).
+    await log_student_record_access(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        target_student_id=detail.student_id,
+        record_type="submission",
+        school_id=await school_of_submission(db, submission_id),
+        record_id=submission_id,
+        request=request,
+    )
+    return detail
 
 

@@ -15,6 +15,7 @@ filtered by its school. Two things make that answer true:
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -23,8 +24,9 @@ from sqlalchemy import select, update
 
 from api.core.auth import create_access_token, hash_password
 from api.database import get_session_factory
-from api.models.assignment import Assignment
+from api.models.assignment import Assignment, SubmissionAttempt
 from api.models.course import Course
+from api.models.llm_call import LLMCall
 from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
@@ -164,3 +166,101 @@ async def test_admin_read_of_a_student_with_no_class_is_still_logged(
     [row] = await _rows(record_type="student_case_file")
     assert row.target_student_id == w["outsider_id"]
     assert row.school_id is None
+
+
+# ── Reads that weren't logged at all ────────────────────────────────
+
+async def test_teacher_opening_one_submission_is_logged(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    w = school_world
+    await _get(client, f"/v1/teacher/submissions/{w['submission_id']}", w["teacher_token"])
+    [row] = await _rows(record_type="submission")
+    assert row.accessor_user_id == w["teacher_id"]
+    assert row.target_student_id == w["student_id"]
+    assert row.record_id == w["submission_id"]
+    assert row.school_id == w["school_id"]
+
+
+async def test_teacher_opening_earlier_photos_is_logged(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    w = school_world
+    async with get_session_factory()() as s:
+        s.add(SubmissionAttempt(
+            submission_id=w["submission_id"], number=1, reason="retake",
+            files=[], submitted_at=datetime.now(UTC), replaced_at=datetime.now(UTC),
+        ))
+        await s.commit()
+    await _get(client, f"/v1/teacher/submissions/{w['submission_id']}/attempts/1/files", w["teacher_token"])
+    [row] = await _rows(record_type="submission_photos")
+    assert row.target_student_id == w["student_id"]
+    assert row.school_id == w["school_id"]
+
+
+async def test_a_missing_attempt_logs_nothing(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    """Nothing was disclosed, so nothing is logged."""
+    w = school_world
+    r = await client.get(
+        f"/v1/teacher/submissions/{w['submission_id']}/attempts/9/files",
+        headers=auth_headers(w["teacher_token"]),
+    )
+    assert r.status_code == 404
+    assert await _rows(record_type="submission_photos") == []
+
+
+async def test_teacher_homework_roster_is_logged_as_one_read(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    w = school_world
+    await _get(client, f"/v1/teacher/assignments/{w['assignment_id']}/submissions", w["teacher_token"])
+    [row] = await _rows(record_type="submission_list")
+    assert row.target_student_id is None
+    assert row.record_id == w["assignment_id"]
+    assert row.school_id == w["school_id"]
+
+
+async def test_admin_teacher_submissions_page_is_logged(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    w = school_world
+    await _get(client, f"/v1/admin/users/{w['teacher_id']}/submissions", w["admin_token"])
+    [row] = await _rows(record_type="teacher_submissions")
+    assert row.record_id == w["teacher_id"]
+    assert row.school_id == w["school_id"]
+
+
+def _call(**kw: Any) -> LLMCall:
+    return LLMCall(
+        function=kw.pop("function", "ai_grading"), model="claude-sonnet-4-6",
+        input_tokens=1, output_tokens=1, latency_ms=1.0, cost_usd=0.0,
+        input_text="the student's work", output_text="out", success=True, **kw,
+    )
+
+
+async def test_admin_ai_call_browsing_logs_each_student_on_the_page(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    """One row per student whose AI call text the page returned, under
+    the call's school. Teacher calls are not a student's record."""
+    w = school_world
+    async with get_session_factory()() as s:
+        s.add_all([
+            # Two on the student's submission (one student, one row).
+            _call(submission_id=w["submission_id"], user_id=w["student_id"], school_id=w["school_id"]),
+            _call(submission_id=w["submission_id"], user_id=w["student_id"], school_id=w["school_id"]),
+            # Made for the other student directly (their tutoring).
+            _call(function="tutor", user_id=w["outsider_id"]),
+            # A teacher's generation call.
+            _call(function="generate_questions", user_id=w["teacher_id"], school_id=w["school_id"]),
+        ])
+        await s.commit()
+
+    await _get(client, "/v1/admin/llm-calls", w["admin_token"])
+    rows = await _rows(record_type="ai_call_text")
+    assert sorted(((r.target_student_id, r.school_id) for r in rows), key=str) == sorted(
+        [(w["student_id"], w["school_id"]), (w["outsider_id"], None)], key=str,
+    )
+    assert all(r.accessor_user_id == w["admin_id"] for r in rows)

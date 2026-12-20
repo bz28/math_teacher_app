@@ -3,10 +3,11 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.audit_log import log_student_record_access
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.assignment import Assignment, Submission, SubmissionGrade
@@ -20,6 +21,7 @@ router = APIRouter()
 @router.get("/users/{teacher_id}/submissions")
 async def teacher_submissions(
     teacher_id: uuid.UUID,
+    request: Request,
     # Ceiling is 500 because the panel pulls the set and pages it in the
     # browser: searching and sorting a slice silently answers the wrong
     # question ("the biggest override on page one" is not "the biggest
@@ -166,4 +168,21 @@ async def teacher_submissions(
             "failed_count": int(r.failed_count),
         }
 
-    return {"total": int(total), "submissions": [_row(r) for r in rows]}
+    out = {"total": int(total), "submissions": [_row(r) for r in rows]}
+    # FERPA: every row names a student with their scores and check
+    # outcome, so the page is a read of this teacher's students' records:
+    # one access row for it, in the teacher's school. Logged last (see
+    # `admin_students._log_read`).
+    await log_student_record_access(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        target_student_id=None,
+        record_type="teacher_submissions",
+        school_id=(await db.execute(
+            select(User.school_id).where(User.id == teacher_id)
+        )).scalar_one_or_none(),
+        record_id=teacher_id,
+        request=request,
+    )
+    return out

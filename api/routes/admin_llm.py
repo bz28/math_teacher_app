@@ -1,14 +1,16 @@
 """Admin LLM call analytics endpoint."""
 
 import uuid as uuid_lib
+from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import Date, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from api.core.audit_log import log_student_record_access
 from api.core.llm_attribution import calls_of, is_deleted_submission_call, school_calls
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
@@ -224,8 +226,25 @@ async def llm_calls_summary(
     return await call_summary(db, filters.conditions)
 
 
+def _students_on_page(calls: Sequence[Any]) -> list[tuple[uuid_lib.UUID, uuid_lib.UUID | None]]:
+    """Each (student, school) whose AI call text is on this page.
+
+    A call is a student's when it was made on their submission, or made
+    for them directly (their tutoring, practice). Teacher and system
+    calls are not student records.
+    """
+    seen: dict[tuple[uuid_lib.UUID, uuid_lib.UUID | None], None] = {}
+    for row in calls:
+        c = row[0]
+        student_id = row.submission_student_id or (c.user_id if row.user_role == "student" else None)
+        if student_id is not None:
+            seen[(student_id, c.school_id)] = None
+    return list(seen)
+
+
 @router.get("/llm-calls")
 async def llm_calls(
+    request: Request,
     filters: CallFilters = Depends(),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -287,6 +306,8 @@ async def llm_calls(
             School.name.label("school_name"),
             student.name.label("student_name"),
             teacher.name.label("teacher_name"),
+            student.id.label("submission_student_id"),
+            User.role.label("user_role"),
         )
         .outerjoin(User, User.id == LLMCall.user_id)
         .outerjoin(School, School.id == LLMCall.school_id)
@@ -442,7 +463,7 @@ async def llm_calls(
         .distinct().order_by(LLMCall.model)
     )).scalars().all()
 
-    return {
+    response: dict[str, Any] = {
         "functions": list(function_options),
         "models": list(model_options),
         # Every filter narrows these too: the strip describes the rows.
@@ -530,7 +551,7 @@ async def llm_calls(
                 ),
                 "created_at": c.created_at.isoformat(),
             }
-            for c, user_email, user_name, school_name, student_name, teacher_name in calls
+            for c, user_email, user_name, school_name, student_name, teacher_name, *_ in calls
         ],
         "total_count": summary["calls"],
         # Case-file identity for the single-submission trace view. Null on the
@@ -547,6 +568,21 @@ async def llm_calls(
             {"id": str(r.id), "name": r.name or r.email} for r in student_rows
         ],
     }
+    # FERPA: the rows carry the full text of each AI call, which is a
+    # student's own work and conversation for every call made for one.
+    # One access row per student (and school) on the page, logged last
+    # once the response is built (see `admin_students._log_read`).
+    for student_id, school_id in _students_on_page(calls):
+        await log_student_record_access(
+            db,
+            accessor_user_id=current_user.user_id,
+            accessor_role=current_user.role,
+            target_student_id=student_id,
+            record_type="ai_call_text",
+            school_id=school_id,
+            request=request,
+        )
+    return response
 
 
 @router.get("/llm-payloads/{payload_id}")
