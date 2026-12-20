@@ -1291,9 +1291,10 @@ function EraseSchoolPanel({
           <h3 style={{ marginBottom: 8, color: "var(--danger)" }}>Erase all of {schoolName}'s data</h3>
           <p style={{ fontSize: 13.5, lineHeight: 1.6, maxWidth: "80ch", margin: "0 0 12px" }}>
             Use this when a district asks for its data to be deleted, or its contract ends. It permanently deletes
-            every student and teacher account in this school, every course with its homework, submissions (with their
-            retakes and reopened turn-ins), grades, understanding checks and photos, the teachers' problem reports, and
-            the text of the school's AI call log. The school record stays,
+            every course in this school with its homework, submissions (with their retakes and reopened turn-ins),
+            grades, understanding checks and photos, the teachers' problem reports, the text of the school's AI call
+            log, and the account of every student and teacher who belongs only to this school. Someone also in another
+            school's course keeps their account and loses only this school's work. The school record stays,
             deactivated. This can't be undone, so export the data first if the district wants a copy.
           </p>
           <Field label={`Type "${schoolName}" to confirm`}>
