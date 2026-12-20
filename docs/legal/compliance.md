@@ -85,7 +85,7 @@ Sources: **1E** = 1EdTech Data Privacy rubric (DC, SEC, SHR, ADV codes) and **1E
 
 | # | Requirement | Source | Status | Where |
 |---|---|---|---|---|
-| 11 | No ads, no targeted or behavioral advertising, no sale of data, no non-educational profiling | Radnor; 1E ADV1–5; Pledge 2–4; NDPA 4.4, 4.7 | ✅ No ad SDKs anywhere. 🟡 PR 2: Vercel Analytics, Speed Insights and Google Analytics run only on public marketing pages (an allowlist, so new product pages are untracked by default). | `web/src/lib/marketing-paths.ts` |
+| 11 | No ads, no targeted or behavioral advertising, no sale of data, no non-educational profiling | Radnor; 1E ADV1–5; Pledge 2–4; NDPA 4.4, 4.7 | ✅ No ad SDKs anywhere. 🟡 PR 2: Google Analytics is removed. Vercel Analytics and Speed Insights run only on public marketing pages (an allowlist, so new product pages are untracked by default). | `web/src/lib/marketing-paths.ts` |
 | 12 | Functional cookies only in the app; cookies disclosed | 1E SEC5 | 🟡 PR 2 (no analytics in the product) and PR 7 (cookie list) | `web/src/components/marketing-analytics.tsx` |
 
 ### Who can access student data, and third parties

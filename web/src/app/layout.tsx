@@ -228,10 +228,7 @@ export default function RootLayout({
             <AuthProvider>{children}</AuthProvider>
           </ToastProvider>
         </MotionConfig>
-        <MarketingAnalytics
-          vercel={Boolean(process.env.VERCEL)}
-          gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}
-        />
+        <MarketingAnalytics vercel={Boolean(process.env.VERCEL)} />
       </body>
     </html>
   );
