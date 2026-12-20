@@ -178,3 +178,26 @@ async def test_deletes_clear_the_persons_name_from_teacher_reports(
     async with get_session_factory()() as s:
         kept = await s.get(TeacherReport, report_id)
         assert kept is not None and (kept.teacher_name, kept.teacher_email) == (None, None)
+
+
+async def test_a_deleted_persons_email_leaves_the_activity_log(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    from api.models.activity_log import ActivityLog
+
+    async with get_session_factory()() as s:
+        email = (await s.execute(select(User.email).where(User.id == world["student_id"]))).scalar_one()
+        old = ActivityLog(actor_role="admin", action="user.deactivate", target_type="user",
+                          target_id=world["student_id"], action_metadata={"email": email.upper(), "role": "student"})
+        admin = User(email=f"adm_{uuid.uuid4().hex[:6]}@t.com", password_hash=hash_password("x"),
+                     grade_level=99, role="admin", name="Admin")
+        s.add_all([old, admin])
+        await s.commit()
+        old_id, token = old.id, create_access_token(str(admin.id), "admin")
+    r = await client.delete(f"/v1/admin/users/{world['student_id']}", headers=auth_headers(token))
+    assert r.status_code == 200, r.text
+    async with get_session_factory()() as s:
+        kept = await s.get(ActivityLog, old_id)
+        assert kept is not None and kept.action_metadata == {"email": "[deleted]", "role": "student"}
+        rows = (await s.execute(select(ActivityLog.action_metadata))).scalars().all()
+    assert all(email.lower() not in str(m).lower() for m in rows)

@@ -831,14 +831,16 @@ async def delete_user(
 
     logger.info("AUDIT: admin=%s deleted user=%s", current_user.user_id, user_id)
     # Stamp the audit row before the delete — target_id is a plain UUID (no FK),
-    # so it survives the user row; email/role are captured here for the trail.
+    # so it survives the user row. The role, not the email: a deleted
+    # person's address doesn't stay in the trail (erase_user_content scrubs
+    # older rows too).
     await record_activity(
         db,
         current_user,
         "user.delete",
         "user",
         user_id,
-        {"email": user.email, "role": user.role},
+        {"role": user.role},
         request=request,
     )
     pages = await photo_store.pages_of_user(db, user_id)

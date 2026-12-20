@@ -21,10 +21,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from typing import Any
 
-from sqlalchemy import ColumnElement, delete, func, or_, select, update
+from sqlalchemy import ColumnElement, Text, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.models.activity_log import ActivityLog
 from api.models.assignment import Submission
 from api.models.llm_call import LLMCall
 from api.models.session import Session
@@ -119,3 +121,30 @@ async def erase_user_content(db: AsyncSession, user: User) -> None:
         update(TeacherReport).where(TeacherReport.teacher_id.in_(ids))
         .values(teacher_name=None, teacher_email=None)
     )
+    await _scrub_activity_emails(db, [p.email for p in people if p.email])
+
+
+async def _scrub_activity_emails(db: AsyncSession, emails: list[str]) -> None:
+    """The activity log keeps who did what (its rows outlive the people,
+    target_id has no FK), but not a deleted person's email address, which
+    older rows carry in their metadata (an invite, an activation, a delete)."""
+    if not emails:
+        return
+    wanted = {e.lower() for e in emails}
+    rows = (await db.execute(
+        select(ActivityLog).where(or_(*(
+            func.lower(ActivityLog.action_metadata.cast(Text)).contains(e) for e in wanted
+        )))
+    )).scalars().all()
+    for row in rows:
+        row.action_metadata = _without_emails(row.action_metadata, wanted)
+
+
+def _without_emails(value: Any, emails: set[str]) -> Any:
+    if isinstance(value, dict):
+        return {k: _without_emails(v, emails) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_without_emails(v, emails) for v in value]
+    if isinstance(value, str) and value.lower() in emails:
+        return "[deleted]"
+    return value
