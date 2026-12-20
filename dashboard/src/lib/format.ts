@@ -4,6 +4,16 @@ export function formatRelativeDate(dateStr: string): string {
   const d = new Date(dateStr);
   if (Number.isNaN(d.getTime())) return "";
   const diffMs = Date.now() - d.getTime();
+  // A future date (an invite's expiry) reads forward, "in 14d", not "just now".
+  if (diffMs < -60000) {
+    const aheadMin = Math.floor(-diffMs / 60000);
+    const aheadHr = Math.floor(aheadMin / 60);
+    const aheadDay = Math.floor(aheadHr / 24);
+    if (aheadMin < 60) return `in ${aheadMin}m`;
+    if (aheadHr < 24) return `in ${aheadHr}h`;
+    if (aheadDay < 30) return `in ${aheadDay}d`;
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
   const diffMin = Math.floor(diffMs / 60000);
   const diffHr = Math.floor(diffMin / 60);
   const diffDay = Math.floor(diffHr / 24);
