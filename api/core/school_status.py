@@ -1,4 +1,4 @@
-"""Whether a school still admits new students through a class join code."""
+"""Whether a class's school still admits new students."""
 
 import uuid
 
@@ -13,10 +13,12 @@ INACTIVE_SCHOOL_DETAIL = "This class's school is no longer active on Veradic."
 async def school_is_inactive(db: AsyncSession, school_id: uuid.UUID | None) -> bool:
     """True when the class belongs to a school an admin has deactivated.
 
-    A deactivated school's join codes stop admitting new students, on
-    every path a code is redeemed: signing up with it (`/auth/register`)
-    and an existing account joining with it (`/teacher/join`). A class
-    with no school, or whose school row is gone, is not blocked here.
+    A deactivated school's classes stop admitting students on every way
+    in: a join code at signup (`/auth/register`) or from an existing
+    account (`/teacher/join`), an emailed class invite at signup or claim
+    (`_load_section_invite`), and a teacher adding a student by email
+    (`invite_student`). A class with no school, or whose school row is
+    gone, is not blocked here.
     """
     if school_id is None:
         return False

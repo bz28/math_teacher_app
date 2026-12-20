@@ -229,6 +229,11 @@ async def invite_student(
     """
     course = await get_teacher_course(db, course_id, current_user.user_id)
     section = await _get_section_in_course(db, section_id, course_id)
+    # Neither branch below may add a student to a deactivated school's
+    # class: the existing-account branch enrolls directly, and the
+    # emailed invite's claim would be refused anyway.
+    if await school_is_inactive(db, course.school_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=INACTIVE_SCHOOL_DETAIL)
     email = body.email.lower()
 
     existing_user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
@@ -469,17 +474,19 @@ async def join_section(
     # `test_closed_enrollment_still_admits_an_invited_existing_student`
     # pin this — if you decide closure should be absolute, those are the
     # tests to change, and there are four call sites, not two.
+    course = (await db.execute(
+        select(Course).where(Course.id == section.course_id)
+    )).scalar_one_or_none()
+    # Checked before "closed": reopening the class can't help a student
+    # whose school was deactivated.
+    if course is not None and await school_is_inactive(db, course.school_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=INACTIVE_SCHOOL_DETAIL)
     if not section.enrollment_open:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This class is closed to new students right now. "
                    "Ask your teacher to reopen it or send you an invite.",
         )
-    course_school_id = (await db.execute(
-        select(Course.school_id).where(Course.id == section.course_id)
-    )).scalar_one_or_none()
-    if await school_is_inactive(db, course_school_id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=INACTIVE_SCHOOL_DETAIL)
     already_in_section = (await db.execute(
         select(SectionEnrollment.id).where(
             SectionEnrollment.section_id == section.id,
@@ -515,9 +522,6 @@ async def join_section(
     # an existing school_id — that would silently move them between schools.
     user = (await db.execute(
         select(User).where(User.id == current_user.user_id)
-    )).scalar_one_or_none()
-    course = (await db.execute(
-        select(Course).where(Course.id == section.course_id)
     )).scalar_one_or_none()
     if user is not None and course is not None:
         _stamp_school_id(user, course)

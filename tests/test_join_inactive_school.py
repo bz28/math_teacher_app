@@ -25,7 +25,7 @@ JOIN_URL = "/v1/teacher/join"
 REGISTER_URL = "/v1/auth/register"
 
 
-async def _class_at_school(*, active: bool) -> dict[str, str]:
+async def _class_at_school(*, active: bool, open_: bool = True) -> dict[str, str]:
     tag = uuid.uuid4().hex[:6].upper()
     async with get_session_factory()() as s:
         school = School(name=f"School {tag}", contact_name="C", contact_email=f"c_{tag}@s.org")
@@ -39,7 +39,8 @@ async def _class_at_school(*, active: bool) -> dict[str, str]:
         s.add(course)
         await s.flush()
         s.add(CourseTeacher(course_id=course.id, teacher_id=teacher.id, role="owner"))
-        s.add(Section(course_id=course.id, name="Period 1", join_code=f"IS{tag}"))
+        section = Section(course_id=course.id, name="Period 1", join_code=f"IS{tag}", enrollment_open=open_)
+        s.add(section)
         await s.flush()
         await s.execute(update(School).where(School.id == school.id).values(is_active=active))
         await s.commit()
@@ -47,6 +48,10 @@ async def _class_at_school(*, active: bool) -> dict[str, str]:
             "tag": tag,
             "code": f"IS{tag}",
             "student_id": str(student.id),
+            "student_email": student.email,
+            "course_id": str(course.id),
+            "section_id": str(section.id),
+            "teacher_token": create_access_token(str(teacher.id), "teacher"),
             "student_token": create_access_token(str(student.id), "student"),
         }
 
@@ -80,4 +85,31 @@ async def test_signup_with_a_deactivated_schools_code_is_still_refused(client: A
         "name": "New", "grade_level": 9, "join_code": fx["code"],
     })
     assert r.status_code == 400, r.text
+    assert r.json()["detail"] == "This class's school is no longer active on Veradic."
+
+
+async def test_teacher_cant_add_an_existing_student_to_a_deactivated_schools_class(client: AsyncClient) -> None:
+    """The teacher's add-by-email enrolls an existing account directly, so it
+    must hold the same rule."""
+    fx = await _class_at_school(active=False)
+    r = await client.post(
+        f"/v1/teacher/courses/{fx['course_id']}/sections/{fx['section_id']}/invites",
+        headers=auth_headers(fx["teacher_token"]), json={"email": fx["student_email"]},
+    )
+    assert r.status_code == 403, r.text
+    assert r.json()["detail"] == "This class's school is no longer active on Veradic."
+    assert await _enrollments(fx["student_id"]) == 0
+
+
+async def test_a_closed_class_at_a_deactivated_school_says_the_school_is_gone(client: AsyncClient) -> None:
+    """"Ask your teacher to reopen it" can't help when the school is gone."""
+    fx = await _class_at_school(active=False, open_=False)
+    r = await client.post(JOIN_URL, headers=auth_headers(fx["student_token"]), json={"join_code": fx["code"]})
+    assert r.status_code == 403
+    assert r.json()["detail"] == "This class's school is no longer active on Veradic."
+    r = await client.post(REGISTER_URL, json={
+        "email": f"is_closed_{fx['tag'].lower()}@t.com", "password": "StrongPass1",
+        "name": "New", "grade_level": 9, "join_code": fx["code"],
+    })
+    assert r.status_code == 400
     assert r.json()["detail"] == "This class's school is no longer active on Veradic."
