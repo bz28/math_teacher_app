@@ -113,3 +113,21 @@ async def test_a_closed_class_at_a_deactivated_school_says_the_school_is_gone(cl
     })
     assert r.status_code == 400
     assert r.json()["detail"] == "This class's school is no longer active on Veradic."
+
+
+async def test_teacher_cant_invite_a_new_email_or_resend_at_a_deactivated_school(client: AsyncClient) -> None:
+    """No invite email goes out whose link would be refused at claim."""
+    fx = await _class_at_school(active=True)
+    url = f"/v1/teacher/courses/{fx['course_id']}/sections/{fx['section_id']}/invites"
+    headers = auth_headers(fx["teacher_token"])
+    r = await client.post(url, headers=headers, json={"email": f"new_{fx['tag'].lower()}@t.com"})
+    assert r.status_code == 200, r.text
+    invite_id = r.json()["invite"]["id"]
+    async with get_session_factory()() as s:
+        await s.execute(update(School).where(School.name == f"School {fx['tag']}").values(is_active=False))
+        await s.commit()
+    r = await client.post(url, headers=headers, json={"email": f"new2_{fx['tag'].lower()}@t.com"})
+    assert r.status_code == 403, r.text
+    r = await client.post(f"{url}/{invite_id}/resend", headers=auth_headers(fx["teacher_token"]))
+    assert r.status_code == 403, r.text
+    assert r.json()["detail"] == "This class's school is no longer active on Veradic."

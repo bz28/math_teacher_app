@@ -16,8 +16,8 @@ async def school_is_inactive(db: AsyncSession, school_id: uuid.UUID | None) -> b
     A deactivated school's classes stop admitting students on every way
     in: a join code at signup (`/auth/register`) or from an existing
     account (`/teacher/join`), an emailed class invite at signup or claim
-    (`_load_section_invite`), and a teacher adding a student by email
-    (`invite_student`). A class with no school, or whose school row is
+    (`_load_section_invite`), a teacher adding a student by email
+    (`invite_student`), and resending an invite (`resend_invite`). A class with no school, or whose school row is
     gone, is not blocked here.
     """
     if school_id is None:

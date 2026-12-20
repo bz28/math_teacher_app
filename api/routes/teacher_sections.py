@@ -375,6 +375,9 @@ async def resend_invite(
 ) -> dict[str, Any]:
     course = await get_teacher_course(db, course_id, current_user.user_id)
     section = await _get_section_in_course(db, section_id, course_id)
+    # The fresh link would be refused at claim (_load_section_invite).
+    if await school_is_inactive(db, course.school_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=INACTIVE_SCHOOL_DETAIL)
     invite = (await db.execute(
         select(SectionInvite).where(
             SectionInvite.id == invite_id, SectionInvite.section_id == section_id)
