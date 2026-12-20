@@ -89,15 +89,13 @@ async def test_old_calls_deidentified_recent_ones_untouched(world: dict[str, Any
     assert counts["deidentified"] == 3
 
     student_old = await _call_row(ids["student_old"])
-    assert (student_old.user_id, student_old.session_id, student_old.submission_id) == (None, None, None)
-    # Only the student is cut out: the teacher's own call keeps its link.
     teacher_old = await _call_row(ids["teacher_old"])
-    assert teacher_old.user_id == world["teacher_id"]
+    # De-identified for evals: no student, teacher, class or school left.
     for c in (student_old, teacher_old):
+        assert (c.user_id, c.session_id, c.submission_id, c.school_id) == (None, None, None, None)
         assert "Ava" not in c.input_text and "Thompson" not in c.input_text
         assert NAME_PLACEHOLDER in c.input_text
-        assert c.deidentified_at is not None
-        assert c.school_id == ids["school_id"] and c.cost_usd == 0.25  # spend reporting kept
+        assert c.deidentified_at is not None and c.cost_usd == 0.25  # cost kept
 
     outsider = await _call_row(ids["outsider_old"])
     assert outsider.user_id is None and "Omar" not in outsider.input_text
@@ -128,7 +126,9 @@ async def test_second_pass_has_nothing_to_do(world: dict[str, Any]) -> None:
     async with get_session_factory()() as s:
         await run_retention(s, now=NOW)
     async with get_session_factory()() as s:
-        assert await run_retention(s, now=NOW) == {"rolled_up": 0, "deidentified": 0, "text_deleted": 0}
+        assert await run_retention(s, now=NOW) == {
+            "rolled_up": 0, "deidentified": 0, "text_deleted": 0, "payloads_deleted": 0,
+        }
 
 
 async def test_opted_in_school_loses_log_text_after_its_window(world: dict[str, Any]) -> None:
@@ -158,7 +158,7 @@ async def test_endpoint_requires_the_operator_token(client: AsyncClient, _token:
     assert (await client.post(url)).status_code == 401
     assert (await client.post(url, headers={"X-Grading-Token": "wrong"})).status_code == 401
     r = await client.post(url, headers={"X-Grading-Token": _token})
-    assert r.status_code == 200 and set(r.json()) == {"rolled_up", "deidentified", "text_deleted"}
+    assert r.status_code == 200 and set(r.json()) == {"rolled_up", "deidentified", "text_deleted", "payloads_deleted"}
 
 
 async def test_endpoint_unconfigured_is_503(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -217,3 +217,48 @@ async def test_a_3000_student_school_is_scrubbed(world: dict[str, Any]) -> None:
 async def run_retention_now() -> dict[str, int]:
     async with get_session_factory()() as s:
         return await run_retention(s, now=NOW)
+
+
+async def test_eval_copy_keeps_the_work_and_drops_every_identifier(world: dict[str, Any]) -> None:
+    """What stays is what evals need (the problem, the work, the AI's
+    output); what goes is anything that leads back to someone: links in
+    call_metadata, the generation job, emails and phone numbers even
+    without a roster, and the school's teachers' names."""
+    from api.models.llm_payload import LLMPayload
+
+    ids = await _seed(world)
+    async with get_session_factory()() as s:
+        await s.execute(update(User).where(User.id == world["teacher_id"]).values(name="Grace Okafor"))
+        prompt = LLMPayload(sha256="a" * 64, text="Rubric: Jamie drops the sign", char_len=28, kind="system_prompt",
+                            function="ai_grading")
+        s.add(prompt)
+        await s.flush()
+        call = _call(OLD, "Solve 2x+3=7. Ms Okafor says call 610-555-0142 or mail kid@home.net; x=2",
+                     user_id=world["teacher_id"], school_id=ids["school_id"], system_prompt_id=prompt.id,
+                     call_metadata={"check_id": "c1", "student_id": "s1", "phase": "grade", "problem_id": "p1"})
+        s.add(call)
+        await s.commit()
+        call_id, prompt_id = call.id, prompt.id
+    async with get_session_factory()() as s:
+        counts = await run_retention(s, now=NOW)
+    row = await _call_row(call_id)
+    assert row.input_text == (
+        f"Solve 2x+3=7. Ms {NAME_PLACEHOLDER} says call {NAME_PLACEHOLDER} or mail {NAME_PLACEHOLDER}; x=2"
+    )
+    assert row.call_metadata == {"phase": "grade", "problem_id": "p1"}
+    assert row.school_id is None and row.user_id is None and row.system_prompt_id is None
+    assert counts["payloads_deleted"] >= 1
+    async with get_session_factory()() as s:
+        assert await s.get(LLMPayload, prompt_id) is None
+
+
+async def test_an_opted_in_school_with_a_long_window_loses_text_at_60_days(world: dict[str, Any]) -> None:
+    ids = await _seed(world)
+    async with get_session_factory()() as s:
+        await s.execute(update(School).where(School.id == ids["school_id"]).values(ai_log_retention_days=90))
+        await s.commit()
+        await run_retention(s, now=NOW)
+    # Past 60 days the call loses its school, so its text can't wait for 90.
+    old = await _call_row(ids["student_old"])
+    assert old.input_text is None and old.school_id is None
+    assert (await _call_row(ids["student_recent"])).input_text == "Ava says x=2"

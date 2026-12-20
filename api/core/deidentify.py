@@ -9,9 +9,12 @@ Two kinds of data are involved, and they are treated differently.
 * **Our internal AI call log** (`llm_calls`): kept for debugging and cost
   tracking, but **de-identified**. On account deletion, the links to the
   person, their session and their submission are cleared, and their name
-  and email are replaced in the logged text. After 60 days, only the
-  students are cut out (api/core/ai_log_retention.py). Model, token and
-  cost figures stay, so spend reporting doesn't change.
+  and email are replaced in the logged text. After 60 days every call is
+  de-identified for evals (api/core/ai_log_retention.py): every link to a
+  student, teacher, class or school goes, with names, emails and phone
+  numbers in the text; the problem, the work, the AI's output and the
+  grade stay, to test Veradic's grading and tutoring. Model, token and
+  cost figures stay, and a daily rollup keeps the cost history.
 
 "De-identified", not "anonymized": we can remove the links and the names
 we know, but a student can write anything in their own work. The privacy
@@ -21,11 +24,11 @@ policy uses the same word.
 from __future__ import annotations
 
 import re
-import uuid
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, Text, case, delete, func, or_, select, update
+from sqlalchemy import ColumnElement, Text, cast, delete, func, or_, select, update
+from sqlalchemy.dialects.postgresql import ARRAY, array
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.models.activity_log import ActivityLog
@@ -60,11 +63,6 @@ def name_pattern(names: Iterable[str | None]) -> str | None:
     return rf"\y({alternatives})\y"
 
 
-def _staff() -> Select[tuple[uuid.UUID]]:
-    """Everyone who isn't a student: teachers and admins."""
-    return select(User.id).where(User.role != "student")
-
-
 # Names per regex. Postgres compiles each pattern into one automaton, and a
 # whole school's roster in one (3,000 students, ~200 KB of alternatives)
 # fails with "invalid memory alloc request". A few hundred compile in
@@ -86,38 +84,51 @@ def _scrubbed(column: Any, patterns: list[str]) -> Any:
     return column
 
 
+# Identifiers with no roster behind them, scrubbed from text in the 60-day
+# pass: email addresses and US-style phone numbers (3-3-4 digits with
+# separators, so the math's plain numbers stay).
+EMAIL_PATTERN = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+PHONE_PATTERN = r"(\+?1[ .-]?)?\(?\y[0-9]{3}\)?[ .-][0-9]{3}[ .-][0-9]{4}\y"
+
+# call_metadata keys that point at a person, a class or a school.
+LINK_KEYS = (
+    "assignment_id", "check_id", "course_id", "practice_assignment_id", "school_id",
+    "section_id", "session_id", "source_homework_id", "student_id", "submission_id",
+    "teacher_id", "user_id",
+)
+
+
 async def deidentify_llm_calls(
     db: AsyncSession,
     condition: ColumnElement[bool],
     names: Iterable[str | None] = (),
     *,
-    students_only: bool = False,
+    for_evals: bool = False,
 ) -> int:
     """Cut the matching AI calls loose from people. Returns rows changed.
 
     Clears user, session and submission links and replaces `names` in the
     logged input and output. The school link, model, tokens and cost stay.
 
-    `students_only` (the 60-day pass) keeps the links that lead to a
-    teacher or admin: their own user link and their own session. Every
-    other link goes, the submission always (it is a student's), so no
-    student stays linked, and staff calls still count for them.
+    `for_evals` (the 60-day pass) de-identifies to the NDPA 4.5 / NIST bar
+    so the text can be kept to test Veradic's grading and tutoring: it also
+    clears the school, the generation job (a teacher's) and every
+    call_metadata key that points at a person, class or school, and
+    replaces any email address or phone number left in the text. What
+    stays is the problem, the work, the AI's output and the grade, with
+    nothing that leads back to a student, teacher, class or school. The
+    daily rollup keeps the school and teacher cost totals.
     """
     values: dict[str, object] = {
         "user_id": None, "session_id": None, "submission_id": None,
         "deidentified_at": func.now(),
     }
-    if students_only:
-        values["user_id"] = case(
-            (LLMCall.user_id.in_(_staff()), LLMCall.user_id), else_=None,
-        )
-        values["session_id"] = case(
-            (LLMCall.session_id.in_(
-                select(Session.id).where(Session.user_id.in_(_staff()))
-            ), LLMCall.session_id),
-            else_=None,
-        )
     patterns = name_patterns(names)
+    if for_evals:
+        values["school_id"] = None
+        values["generation_job_id"] = None
+        values["call_metadata"] = LLMCall.call_metadata.op("-")(cast(array(LINK_KEYS), ARRAY(Text)))
+        patterns += [EMAIL_PATTERN, PHONE_PATTERN]
     if patterns:
         values["input_text"] = _scrubbed(LLMCall.input_text, patterns)
         values["output_text"] = _scrubbed(LLMCall.output_text, patterns)

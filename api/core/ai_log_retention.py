@@ -16,30 +16,39 @@ rollup and the strip cover the same whole days.
    keep their history once the links are gone (api/core/llm_cost_rollup.py).
    It commits before step 1 runs.
 1. **De-identify** every call older than 60 days that isn't yet
-   (`deidentified_at IS NULL`): clear every link that leads to a student
-   (the student, their session, the submission) and replace students'
-   names with "[name]". A teacher's or admin's own link stays, so their
-   calls still count for them. For a call that belongs to a school, the
-   names are every student in that school's roster, so a teacher's call
-   that mentions a student is covered too. For a call with no school, it's
-   the student the call is linked to.
-2. **Delete text** for schools that opted in (`ai_log_retention_days`):
+   (`deidentified_at IS NULL`), to the NDPA 4.5 / NIST bar, so its text
+   can be kept to test Veradic (`deidentify_llm_calls(for_evals=True)`):
+   every link to a student, teacher, class or school goes (the person,
+   their session, the submission, the school, the generation job and the
+   ids in call_metadata), the names of everyone in the school (students
+   and teachers) become "[name]", and so does any email address or phone
+   number. For a call with no school, the names are the person's it's
+   linked to. Nobody ever tries to re-identify a call.
+1b. **Stored system prompts** (`llm_payloads`) that no un-de-identified
+   call uses any more are deleted: they can carry a teacher's rubric notes,
+   which can name a student or a class.
+First, **delete text** for schools that opted in (`ai_log_retention_days`):
    their calls older than that many days lose their input and output
-   text. The row and its cost figures stay for spend reporting.
+   text. It runs before step 1, which clears the school link, and step 1
+   deletes an opted-in school's text too, so a window over 60 days ends
+   at 60. The row and its cost figures stay for spend reporting.
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.deidentify import deidentify_llm_calls
 from api.core.llm_cost_rollup import day_start, roll_up_before
 from api.models.assignment import Submission
+from api.models.course import Course
 from api.models.llm_call import LLMCall
+from api.models.llm_payload import LLMPayload
 from api.models.school import School
+from api.models.section_enrollment import SectionEnrollment
 from api.models.session import Session
 from api.models.user import User
 
@@ -50,53 +59,16 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
     """One pass. Commits per school so a large backlog makes steady progress."""
     now = now or datetime.now(UTC)
     cutoff = day_start((now - DEIDENTIFY_AFTER).astimezone(UTC).date())
-    counts = {"rolled_up": await roll_up_before(db, cutoff), "deidentified": 0, "text_deleted": 0}
+    counts = {
+        "rolled_up": await roll_up_before(db, cutoff),
+        "deidentified": 0, "text_deleted": 0, "payloads_deleted": 0,
+    }
     await db.commit()
 
-    pending = and_(LLMCall.created_at < cutoff, LLMCall.deidentified_at.is_(None))
-
-    # 1a. Calls that belong to a school: scrub every student in its roster.
-    school_ids = (await db.execute(
-        select(LLMCall.school_id).where(pending, LLMCall.school_id.is_not(None)).distinct()
-    )).scalars().all()
-    for school_id in school_ids:
-        roster = (await db.execute(
-            select(User.name, User.email)
-            .where(User.school_id == school_id, User.role == "student")
-        )).all()
-        names = [value for row in roster for value in row]
-        counts["deidentified"] += await deidentify_llm_calls(
-            db, and_(pending, LLMCall.school_id == school_id), names, students_only=True,
-        )
-        await db.commit()
-
-    # 1b. Calls with no school: scrub the student each is linked to.
-    unschooled = and_(pending, LLMCall.school_id.is_(None))
-    people = (await db.execute(
-        select(User).where(User.role == "student", or_(
-            User.id.in_(select(LLMCall.user_id).where(unschooled)),
-            User.id.in_(select(Session.user_id).where(
-                Session.id.in_(select(LLMCall.session_id).where(unschooled)))),
-            User.id.in_(select(Submission.student_id).where(
-                Submission.id.in_(select(LLMCall.submission_id).where(unschooled)))),
-        ))
-    )).scalars().all()
-    for person in people:
-        counts["deidentified"] += await deidentify_llm_calls(
-            db,
-            and_(unschooled, or_(
-                LLMCall.user_id == person.id,
-                LLMCall.session_id.in_(select(Session.id).where(Session.user_id == person.id)),
-                LLMCall.submission_id.in_(select(Submission.id).where(Submission.student_id == person.id)),
-            )),
-            names=[person.name, person.email],
-            students_only=True,
-        )
-    # 1c. Whatever is left names no student we know: clear their links, stamp it.
-    counts["deidentified"] += await deidentify_llm_calls(db, unschooled, students_only=True)
-    await db.commit()
-
-    # 2. Schools that asked for their log text to be deleted after N days.
+    # Text deletion for schools that asked for it after N days. First,
+    # while the calls still carry the school; a call reaching the
+    # 60-day pass with its school opted in loses its text there too, so
+    # the text never outlives the school link it would be found by.
     opted_in = (await db.execute(
         select(School.id, School.ai_log_retention_days).where(School.ai_log_retention_days.is_not(None))
     )).all()
@@ -114,4 +86,70 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
         counts["text_deleted"] += int(result.rowcount or 0)  # type: ignore[attr-defined]
         await db.commit()
 
+    opted_ids = {school_id for school_id, _ in opted_in}
+    pending = and_(LLMCall.created_at < cutoff, LLMCall.deidentified_at.is_(None))
+
+    # 1a. Calls that belong to a school: scrub everyone in its roster.
+    school_ids = (await db.execute(
+        select(LLMCall.school_id).where(pending, LLMCall.school_id.is_not(None)).distinct()
+    )).scalars().all()
+    for school_id in school_ids:
+        roster = (await db.execute(
+            select(User.name, User.email).where(or_(
+                User.school_id == school_id,
+                User.id.in_(select(SectionEnrollment.student_id).where(
+                    SectionEnrollment.course_id.in_(select(Course.id).where(Course.school_id == school_id)))),
+            ))
+        )).all()
+        names = [value for row in roster for value in row]
+        if school_id in opted_ids:
+            await db.execute(
+                update(LLMCall).where(pending, LLMCall.school_id == school_id)
+                .values(input_text=None, output_text=None)
+                .execution_options(synchronize_session=False)
+            )
+        counts["deidentified"] += await deidentify_llm_calls(
+            db, and_(pending, LLMCall.school_id == school_id), names, for_evals=True,
+        )
+        await db.commit()
+
+    # 1b. Calls with no school: scrub the student each is linked to.
+    unschooled = and_(pending, LLMCall.school_id.is_(None))
+    people = (await db.execute(
+        select(User).where(or_(
+            User.id.in_(select(LLMCall.user_id).where(unschooled)),
+            User.id.in_(select(Session.user_id).where(
+                Session.id.in_(select(LLMCall.session_id).where(unschooled)))),
+            User.id.in_(select(Submission.student_id).where(
+                Submission.id.in_(select(LLMCall.submission_id).where(unschooled)))),
+        ))
+    )).scalars().all()
+    for person in people:
+        counts["deidentified"] += await deidentify_llm_calls(
+            db,
+            and_(unschooled, or_(
+                LLMCall.user_id == person.id,
+                LLMCall.session_id.in_(select(Session.id).where(Session.user_id == person.id)),
+                LLMCall.submission_id.in_(select(Submission.id).where(Submission.student_id == person.id)),
+            )),
+            names=[person.name, person.email],
+            for_evals=True,
+        )
+    # 1c. Whatever is left names no student we know: clear their links, stamp it.
+    counts["deidentified"] += await deidentify_llm_calls(db, unschooled, for_evals=True)
+    counts["payloads_deleted"] = await _delete_unused_system_prompts(db)
+    await db.commit()
+
     return counts
+
+
+async def _delete_unused_system_prompts(db: AsyncSession) -> int:
+    """System prompts only de-identified calls point at. Tool schemas are
+    the output contracts from our code and hold no one's data, so they stay."""
+    live = select(LLMCall.system_prompt_id).where(
+        LLMCall.deidentified_at.is_(None), LLMCall.system_prompt_id.is_not(None))
+    result = await db.execute(
+        delete(LLMPayload).where(LLMPayload.kind == "system_prompt", LLMPayload.id.not_in(live))
+        .execution_options(synchronize_session=False)
+    )
+    return int(result.rowcount or 0)  # type: ignore[attr-defined]
