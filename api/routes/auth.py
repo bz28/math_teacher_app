@@ -52,7 +52,7 @@ from api.core.mfa import (
 )
 from api.database import get_db
 from api.middleware.auth import get_current_user_full
-from api.middleware.rate_limit import limiter
+from api.middleware.rate_limit import address_key, limiter
 from api.models.app_stat import AppStat
 from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall
@@ -85,11 +85,11 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-# Per address, and room for a class: a school's students sign up together
-# from one address. The answer says whether an email has an account, so it
+# Per address, with room for a school: its classes sign up together from
+# one address. The answer says whether an email has an account, so it
 # stays limited.
 @router.post("/check-email")
-@limiter.limit("30/minute")
+@limiter.limit("100/minute", key_func=address_key)
 async def check_email(
     request: Request, body: CheckEmailRequest, db: AsyncSession = Depends(get_db),
 ) -> dict[str, bool]:
@@ -139,10 +139,10 @@ async def validate_section_invite(token: str, db: AsyncSession = Depends(get_db)
 
 
 # Per address: a class joins with its code together, from the school's one
-# address, so the limit leaves room for a class. Guessing a join code at
-# that rate (32^6 codes) gets nowhere.
+# address, so the limit leaves room for several classes. Guessing a join
+# code at that rate (32^6 codes) gets nowhere.
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-@limiter.limit("30/minute")
+@limiter.limit("100/minute", key_func=address_key)
 async def register(
     request: Request,
     body: RegisterRequest,
@@ -427,11 +427,12 @@ async def _load_section_invite(
     return invite, section, course, school
 
 
-# Per address, with room for a class signing in at the start of a period.
+# Per address, with room for a school's classes signing in at the start of
+# a period.
 # Password guessing on one account is stopped by the lockout
 # (MAX_FAILED_ATTEMPTS), not by this.
 @router.post("/login")
-@limiter.limit("30/minute")
+@limiter.limit("100/minute", key_func=address_key)
 async def login(
     request: Request,
     body: LoginRequest,
@@ -487,7 +488,7 @@ async def login(
 
 
 @router.post("/login/verify-mfa", response_model=TokenResponse)
-@limiter.limit("10/minute")
+@limiter.limit("10/minute", key_func=address_key)
 async def login_verify_mfa(
     request: Request,
     body: LoginVerifyMfaRequest,
@@ -540,7 +541,7 @@ async def login_verify_mfa(
 
     if user.mfa_code_attempts >= MAX_MFA_ATTEMPTS:
         # Burn the challenge entirely. Attacker has to start over from
-        # /auth/login (rate-limited at 5/minute per IP).
+        # /auth/login (rate-limited per address).
         user.mfa_code_hash = None
         user.mfa_code_expires_at = None
         user.mfa_code_attempts = 0
@@ -944,7 +945,7 @@ class SetPasswordRequest(BaseModel):
 
 
 @router.post("/forgot-password")
-@limiter.limit("3/minute")
+@limiter.limit("3/minute", key_func=address_key)
 async def forgot_password(
     request: Request,
     body: ForgotPasswordRequest,
@@ -979,7 +980,7 @@ async def forgot_password(
 
 
 @router.post("/set-password")
-@limiter.limit("5/minute")
+@limiter.limit("5/minute", key_func=address_key)
 async def set_password(
     request: Request,
     body: SetPasswordRequest,

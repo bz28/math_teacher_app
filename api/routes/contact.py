@@ -18,7 +18,7 @@ from pydantic import BaseModel, EmailStr, Field
 
 from api.config import settings
 from api.core.email import deliver_email
-from api.middleware.rate_limit import limiter
+from api.middleware.rate_limit import address_key, limiter
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +84,7 @@ def _alert_html(body: ContactFormRequest) -> str:
 
 
 @router.post("/lead")
-@limiter.limit("3/minute")
+@limiter.limit("3/minute", key_func=address_key)
 async def submit_contact_form(
     request: Request,
     body: ContactFormRequest,
@@ -167,7 +167,7 @@ def _outcome_html(body: LeadOutcomeRequest) -> str:
 
 
 @router.post("/lead/outcome")
-@limiter.limit("10/minute")
+@limiter.limit("10/minute", key_func=address_key)
 async def submit_lead_outcome(
     request: Request,
     body: LeadOutcomeRequest,

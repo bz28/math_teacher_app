@@ -63,3 +63,20 @@ async def test_client_cannot_pick_its_own_address() -> None:
 @pytest.mark.asyncio
 async def test_untrusted_peer_header_is_ignored() -> None:
     assert await _key_via("198.51.100.50", "6.6.6.6") == "ip:198.51.100.50"
+
+
+def test_signed_out_routes_count_by_address_even_with_a_token() -> None:
+    """A token must not buy a fresh allowance on the signed-out routes: an
+    open join code mints accounts, so tokens are cheap."""
+    import api.main  # noqa: F401  (registers every route's limits)
+    from api.middleware.rate_limit import address_key, limiter
+
+    signed_out = {
+        "api.routes.auth.check_email", "api.routes.auth.register",
+        "api.routes.auth.login", "api.routes.auth.login_verify_mfa",
+        "api.routes.auth.forgot_password", "api.routes.auth.set_password",
+        "api.routes.contact.submit_contact_form", "api.routes.contact.submit_lead_outcome",
+    }
+    for name in signed_out:
+        limits = limiter._route_limits[name]
+        assert limits and all(lim.key_func is address_key for lim in limits), name

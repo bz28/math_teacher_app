@@ -24,6 +24,13 @@ from starlette.requests import Request
 from api.core.auth import decode_access_token
 
 
+def address_key(request: Request) -> str:
+    """For the signed-out routes (login, signup, password reset, contact).
+    They must count by address even when a token is sent, or a caller with a
+    few accounts' tokens would get a fresh allowance per account."""
+    return f"ip:{get_remote_address(request)}"
+
+
 def rate_limit_key(request: Request) -> str:
     auth = request.headers.get("authorization", "")
     scheme, _, token = auth.partition(" ")
@@ -31,7 +38,7 @@ def rate_limit_key(request: Request) -> str:
         payload = decode_access_token(token.strip())
         if payload and payload.get("sub"):
             return f"user:{payload['sub']}"
-    return f"ip:{get_remote_address(request)}"
+    return address_key(request)
 
 
 limiter = Limiter(
