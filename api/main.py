@@ -124,10 +124,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await engine.dispose()
 
 
+def serves_api_docs(app_env: str) -> bool:
+    """The interactive docs and the spec stay off in production: they
+    listed every route and schema, internal ones included, to anyone. The
+    clients' generated types come from app.openapi()
+    (scripts/dump_openapi.py), which doesn't need them served."""
+    return app_env in ("development", "test")
+
+
+_docs = serves_api_docs(settings.app_env)
+
 app = FastAPI(
     title="Math Teacher API",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url="/docs" if _docs else None,
+    redoc_url="/redoc" if _docs else None,
+    openapi_url="/openapi.json" if _docs else None,
 )
 
 app.state.limiter = limiter
