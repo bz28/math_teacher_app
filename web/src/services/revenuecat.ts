@@ -20,6 +20,7 @@ export interface Payer {
   id: string;
   email: string;
   school_id: string | null;
+  role: string;
 }
 
 function getApiKey(plan: PlanType): string {
@@ -71,7 +72,7 @@ export async function purchasePlan(plan: PlanType, user: Payer): Promise<boolean
  * Get the Stripe customer portal URL for managing an existing subscription.
  * Tries both keys since the subscription could be on either RC app.
  */
-export async function getManagementUrl(user: Pick<Payer, "id" | "school_id">): Promise<string | null> {
+export async function getManagementUrl(user: Pick<Payer, "id" | "school_id" | "role">): Promise<string | null> {
   if (!revenueCatAllowed(user)) return null;
   const userId = user.id;
   for (const plan of ["weekly", "annual"] as PlanType[]) {

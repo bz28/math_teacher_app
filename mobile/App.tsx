@@ -126,7 +126,7 @@ function AppRoot() {
       }
       const userId = getUserId();
       if (userId) {
-        await initRevenueCat(userId, getUserSchoolId()).catch(() => {});
+        await initRevenueCat(userId, getUserSchoolId(), getUserRole()).catch(() => {});
       }
       fetchEntitlements().catch(() => {});
       setIsSchoolStudent(true);
@@ -179,9 +179,9 @@ function AppRoot() {
             if (userId) {
               const schoolId = me?.school_id ?? getUserSchoolId();
               if (justRegistered) {
-                await initRevenueCat(userId, schoolId).catch(() => {});
+                await initRevenueCat(userId, schoolId, me?.role ?? getUserRole()).catch(() => {});
               } else {
-                initRevenueCat(userId, schoolId).catch(() => {});
+                initRevenueCat(userId, schoolId, me?.role ?? getUserRole()).catch(() => {});
               }
             }
             fetchEntitlements().catch(() => {});

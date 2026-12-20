@@ -13,7 +13,7 @@ const REVENUECAT_ANDROID_KEY = "goog_XXXXXXXX"; // TODO: set real Android API ke
 // to RevenueCat (no appUserID, no purchase calls). Set by initRevenueCat.
 let schoolAccount = false;
 
-/** True once initRevenueCat saw a school account and left RevenueCat off. */
+/** True once initRevenueCat saw a student's or a school's account and left RevenueCat off. */
 export function isRevenueCatOff(): boolean {
   return schoolAccount;
 }
@@ -24,8 +24,9 @@ function refuseForSchoolAccount(): void {
 
 /**
  * Initialise RevenueCat SDK. Call once after the user authenticates.
- * Does nothing for a school's account (`schoolId` set), so RevenueCat
- * never learns who its students are.
+ * Does nothing for a student (every student is a class's, so a school's
+ * record even before their class has a school) or any account with a
+ * school, so RevenueCat never learns who students are.
  * Skips initialisation when API keys are still placeholders (dev mode).
  *
  * In Expo Go the `react-native-purchases` native module isn't bundled, so
@@ -33,8 +34,10 @@ function refuseForSchoolAccount(): void {
  * later calls. We swallow that here and let each consumer method below
  * fall back to its dev stub. Real builds always succeed.
  */
-export async function initRevenueCat(userId: string, schoolId: string | null): Promise<void> {
-  schoolAccount = Boolean(schoolId);
+export async function initRevenueCat(
+  userId: string, schoolId: string | null, role: string | null,
+): Promise<void> {
+  schoolAccount = Boolean(schoolId) || role === "student";
   if (schoolAccount) return;
   const apiKey = Platform.OS === "ios" ? REVENUECAT_IOS_KEY : REVENUECAT_ANDROID_KEY;
   if (apiKey.includes("XXXXXXXX") || !apiKey) {

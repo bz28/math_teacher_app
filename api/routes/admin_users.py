@@ -493,7 +493,7 @@ async def invite_admin(
     db.add(user)
     await db.commit()
 
-    logger.info("AUDIT: admin=%s invited new admin email=%s", current_user.user_id, body.email)
+    logger.info("AUDIT: admin=%s invited a new admin", current_user.user_id)
     _send_admin_invite_email(inviter_name=current_user.name, email=body.email.lower(), raw_token=raw_token)
 
     return {"status": "ok"}

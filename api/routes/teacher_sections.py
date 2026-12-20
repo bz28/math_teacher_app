@@ -320,8 +320,8 @@ async def invite_student(
         teacher_name=current_user.name,
     )
     logger.info(
-        "AUDIT: teacher=%s invited email=%s to section=%s, invite=%s",
-        current_user.user_id, email, section_id, invite.id,
+        "AUDIT: teacher=%s invited a student to section=%s, invite=%s",
+        current_user.user_id, section_id, invite.id,
     )
     return {
         "status": "invited",
