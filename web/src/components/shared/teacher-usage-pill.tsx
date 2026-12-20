@@ -7,7 +7,8 @@ import { useAuthStore } from "@/stores/auth";
 
 /**
  * Daily-cap meter for the independent free teacher tier. Renders
- * `X / 10 today` and links to /pricing?view=teacher. Hides itself
+ * `X / 10 today` and links to /demo (schools buy Veradic; there's no
+ * self-serve plan). Hides itself
  * entirely when the backend says the user bypasses the cap (school
  * teacher on an active school, Pro tier, or settings.bypass_subscription).
  *
@@ -63,8 +64,8 @@ export function TeacherUsagePill({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <Link
-        href="/pricing?view=teacher"
-        title="Free teacher plan — 10 AI problem generations per day. Click to upgrade."
+        href="/demo"
+        title="Independent teacher accounts — 10 AI problem generations per day. School accounts have no limit."
         className={`rounded-[--radius-pill] border px-2.5 py-1 text-[11px] font-semibold tabular-nums transition-colors ${toneClasses}`}
       >
         {used} / {limit}
@@ -78,12 +79,12 @@ export function TeacherUsagePill({ compact = false }: { compact?: boolean }) {
   // — actionable info first.
   return (
     <Link
-      href="/pricing?view=teacher"
-      title="Free teacher plan — 10 AI problem generations per day. Click to upgrade."
+      href="/demo"
+      title="Independent teacher accounts — 10 AI problem generations per day. School accounts have no limit."
       className={`mb-2 flex items-center justify-between gap-2 rounded-[--radius-sm] border px-3 py-2 text-xs font-medium transition-colors ${toneClasses}`}
     >
       <span className="tabular-nums">{remaining} left today</span>
-      <span className="font-semibold">Upgrade →</span>
+      <span className="font-semibold">Book a demo →</span>
     </Link>
   );
 }

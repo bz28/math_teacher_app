@@ -299,8 +299,8 @@ async def check_entitlement(
         if count >= TEACHER_DAILY_GENERATION_LIMIT:
             raise EntitlementError(
                 entitlement,
-                f"Free plan limited to {TEACHER_DAILY_GENERATION_LIMIT} problems per day."
-                " Upgrade to Pro for unlimited generation.",
+                f"Independent teacher accounts can generate {TEACHER_DAILY_GENERATION_LIMIT}"
+                " AI problems per day. School accounts have no daily limit.",
                 is_limit=True,
             )
         return
