@@ -46,7 +46,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import undefer
 
 from api.core import photo_store
-from api.core.deidentify import deidentify_llm_calls, erase_user_content
+from api.core.deidentify import deidentify_llm_calls, erase_user_content, scrub_activity_emails
 from api.models.assignment import Assignment, Submission, SubmissionAttempt, SubmissionGrade
 from api.models.course import Course, CourseTeacher
 from api.models.integrity_check import IntegrityCheckSubmission, IntegrityConversationTurn
@@ -102,6 +102,9 @@ async def school_members(db: AsyncSession, school: School) -> Members:
         SectionEnrollment.course_id.in_(elsewhere_courses))
     teaching_elsewhere = select(CourseTeacher.teacher_id).where(
         CourseTeacher.course_id.in_(elsewhere_courses))
+    # Homework a teacher wrote in another school's course goes with their
+    # account (assignments.teacher_id cascades), so they're not only ours.
+    homework_elsewhere = select(Assignment.teacher_id).where(Assignment.course_id.in_(elsewhere_courses))
 
     students = (await db.execute(
         select(User).where(
@@ -122,6 +125,7 @@ async def school_members(db: AsyncSession, school: School) -> Members:
             User.id.in_([u.id for u in [*students, *teachers]]),
             or_(
                 User.id.in_(enrolled_elsewhere), User.id.in_(teaching_elsewhere),
+                User.id.in_(homework_elsewhere),
                 and_(User.school_id.is_not(None), User.school_id != school.id),
             ),
         )
@@ -314,7 +318,16 @@ def _reports_of(school: School, members: Members, student_ids: list[uuid.UUID], 
     belongs only to it. Export and erase both read this, so nothing is
     erased that the school wasn't handed."""
     only_here = [u.id for u in members.only_here]
-    here = or_(TeacherReport.school_id == school.id, TeacherReport.course_id.in_(_courses(school)))
+    shared = [u.id for u in members.shared]
+    # A report's school is its teacher's stamp, so one a shared teacher
+    # filed counts here only when it's on this school's course.
+    here = or_(
+        TeacherReport.course_id.in_(_courses(school)),
+        and_(
+            TeacherReport.school_id == school.id, TeacherReport.course_id.is_(None),
+            or_(TeacherReport.teacher_id.is_(None), TeacherReport.teacher_id.not_in(shared)),
+        ),
+    )
     about = TeacherReport.student_id.in_(student_ids)
     if not whole_school:
         return and_(about, or_(here, TeacherReport.student_id.in_(only_here)))
@@ -378,10 +391,14 @@ async def erase_school(db: AsyncSession, school: School, erased_by: str) -> dict
     school_subs = select(Submission.id).where(in_school)
     school_sessions = select(Session.id).where(
         or_(Session.section_id.in_(_sections(school)), Session.user_id.in_(only_here)))
-    # The AI log rows that are this school's: stamped with it, on its
-    # homework or sessions, or made by someone who belongs only to it.
+    # The AI log rows that are this school's: on its homework or sessions,
+    # made by someone who belongs only to it, or stamped with it. A call's
+    # school is its user's stamp, so a shared person's stamped call counts
+    # only through its homework or session.
+    shared_ids = [u.id for u in members.shared]
     school_calls = or_(
-        LLMCall.school_id == school.id,
+        and_(LLMCall.school_id == school.id,
+             or_(LLMCall.user_id.is_(None), LLMCall.user_id.not_in(shared_ids))),
         LLMCall.submission_id.in_(school_subs),
         LLMCall.session_id.in_(school_sessions),
         LLMCall.user_id.in_(only_here),
@@ -408,14 +425,17 @@ async def erase_school(db: AsyncSession, school: School, erased_by: str) -> dict
 
     # The AI log first, while its links still say whose rows they are: the
     # text deleted, then every link to a person cleared.
+    erased_calls = (await db.execute(select(LLMCall.id).where(school_calls))).scalars().all()
     await db.execute(
-        update(LLMCall).where(school_calls)
+        update(LLMCall).where(LLMCall.id.in_(erased_calls))
         .values(input_text=None, output_text=None)
         .execution_options(synchronize_session=False)
     )
-    await deidentify_llm_calls(db, school_calls)
+    await deidentify_llm_calls(db, LLMCall.id.in_(erased_calls))
     for person in members.only_here:
-        await erase_user_content(db, person)
+        # The activity log is scanned once below for everyone, not per person.
+        await erase_user_content(db, person, scrub_activity=False)
+    await scrub_activity_emails(db, [p.email for p in members.only_here if p.email])
     # Someone who stays loses this school's tutoring sessions only.
     await db.execute(delete(Session).where(
         Session.user_id.in_(shared_students), Session.section_id.in_(_sections(school))))
@@ -438,7 +458,7 @@ async def erase_school(db: AsyncSession, school: School, erased_by: str) -> dict
                 )).limit(1)
             )).scalar_one_or_none()
     school.is_active = False
-    remaining_calls = await count(LLMCall, LLMCall.school_id == school.id)
+    remaining_calls = len(erased_calls)
 
     erased_at = datetime.now(UTC)
     await db.commit()
@@ -486,8 +506,8 @@ def _statement(name: str, erased_at: datetime, kept: int, photos_left: int, call
             "deleted from storage; Veradic will retry and confirm in writing."
         )
     parts.append(
-        f"{calls_left} AI call log row{'s' if calls_left != 1 else ''} stamped with the school remain, "
-        "holding only the model, token counts and cost: their text is deleted and they link to no person."
-        if calls_left else "No AI call log rows stamped with the school remain."
+        f"{calls_left} of the school's AI call log rows remain, holding only the model, token counts "
+        "and cost: their text is deleted and they link to no person."
+        if calls_left else "None of the school's AI call log rows remain."
     )
     return " ".join(parts)

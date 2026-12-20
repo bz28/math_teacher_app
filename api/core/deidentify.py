@@ -256,7 +256,7 @@ async def deidentify_system_prompts(
     return len(ids)
 
 
-async def erase_user_content(db: AsyncSession, user: User) -> None:
+async def erase_user_content(db: AsyncSession, user: User, *, scrub_activity: bool = True) -> None:
     """Everything a deleted account leaves behind that a cascade doesn't reach.
 
     Call before deleting the user row, in the same transaction. Submissions,
@@ -309,10 +309,11 @@ async def erase_user_content(db: AsyncSession, user: User) -> None:
         update(TeacherReport).where(TeacherReport.teacher_id.in_(ids))
         .values(teacher_name=None, teacher_email=None)
     )
-    await _scrub_activity_emails(db, [p.email for p in people if p.email])
+    if scrub_activity:
+        await scrub_activity_emails(db, [p.email for p in people if p.email])
 
 
-async def _scrub_activity_emails(db: AsyncSession, emails: list[str]) -> None:
+async def scrub_activity_emails(db: AsyncSession, emails: list[str]) -> None:
     """The activity log keeps who did what (its rows outlive the people,
     target_id has no FK), but not a deleted person's email address, which
     older rows carry in their metadata (an invite, an activation, a delete)."""

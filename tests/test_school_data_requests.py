@@ -375,7 +375,7 @@ async def test_the_record_says_what_is_left_of_the_ai_log(client: AsyncClient, l
                           json={"confirm_name": "Erase Me High"}, headers=auth_headers(str(a["token"])))
     record = r.json()
     assert record["ai_log_entries_scrubbed"] == 1 and record["ai_log_rows_remaining"] == 1
-    assert "1 AI call log row stamped with the school remain" in record["statement"]
+    assert "1 of the school's AI call log rows remain" in record["statement"]
 
 
 async def test_a_second_erase_writes_no_empty_record(client: AsyncClient, local_photos: Path) -> None:
@@ -388,3 +388,59 @@ async def test_a_second_erase_writes_no_empty_record(client: AsyncClient, local_
     async with get_session_factory()() as s:
         logged = (await s.execute(select(ActivityLog).where(ActivityLog.action == "school.erase"))).scalars().all()
     assert len(logged) == 1
+
+
+async def test_another_schools_ai_log_and_reports_survive_a_shared_persons_stamp(
+    client: AsyncClient, local_photos: Path,
+) -> None:
+    """A call or report takes its person's school stamp, set once at their
+    first join. A student stamped with A but doing B's homework, and a
+    teacher stamped with A filing a report on B's course, are B's data."""
+    from api.models.teacher_report import TeacherReport
+
+    a, b = await _seed_two_schools()
+    both = await _also_at(a, b)
+    async with get_session_factory()() as s:
+        b_course = (await s.execute(select(Course.id).where(Course.school_id == b["school_id"]))).scalar_one()
+        b_call = LLMCall(function="ai_grading", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
+                         cost_usd=0.01, input_text="B homework", output_text="ok", school_id=a["school_id"],
+                         user_id=a["student_id"], submission_id=both["b_sub"])
+        b_report = TeacherReport(teacher_id=b["teacher_id"], school_id=a["school_id"], course_id=b_course,
+                                 kind="wrong_grade", note="B's report")
+        s.add_all([b_call, b_report])
+        await s.commit()
+        call_id, report_id = b_call.id, b_report.id
+    headers = auth_headers(str(a["token"]))
+    r = await client.get(f"/v1/admin/schools/{a['school_id']}/export", headers=headers)
+    assert "B's report" not in zipfile.ZipFile(io.BytesIO(r.content)).read("teacher_reports.json").decode()
+    r = await client.post(f"/v1/admin/schools/{a['school_id']}/erase",
+                          json={"confirm_name": "Erase Me High"}, headers=headers)
+    assert r.status_code == 200, r.text
+    async with get_session_factory()() as s:
+        call = await s.get(LLMCall, call_id)
+        assert call is not None and call.input_text == "B homework" and call.user_id == a["student_id"]
+        assert await s.get(TeacherReport, report_id) is not None
+
+
+async def test_a_teacher_with_homework_at_another_school_keeps_their_account(
+    client: AsyncClient, local_photos: Path,
+) -> None:
+    """Assignments cascade from their teacher, so deleting A's teacher would
+    take homework they wrote in B's course with it."""
+    from api.models.assignment import Assignment
+
+    a, b = await _seed_two_schools()
+    async with get_session_factory()() as s:
+        b_course = (await s.execute(select(Course).where(Course.school_id == b["school_id"]))).scalar_one()
+        hw = Assignment(course_id=b_course.id, teacher_id=a["teacher_id"], title="Guest HW", type="homework",
+                        total_points=10)
+        s.add(hw)
+        await s.commit()
+        hw_id = hw.id
+    r = await client.post(f"/v1/admin/schools/{a['school_id']}/erase",
+                          json={"confirm_name": "Erase Me High"}, headers=auth_headers(str(a["token"])))
+    assert r.status_code == 200, r.text
+    assert r.json()["teachers_deleted"] == 0 and r.json()["accounts_kept"] == 1
+    async with get_session_factory()() as s:
+        assert await s.get(User, a["teacher_id"]) is not None
+        assert await s.get(Assignment, hw_id) is not None
