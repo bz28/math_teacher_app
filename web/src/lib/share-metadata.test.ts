@@ -73,18 +73,18 @@ describe("route share metadata", () => {
     const src = readFileSync(file, "utf8");
     if (rel === "layout.tsx") continue;
 
-    if (/\n  openGraph: \{/.test(src)) {
+    if (/\bopenGraph\s*:/.test(src)) {
       it(`${rel} keeps the site defaults and ships its own share image`, () => {
-        assert.match(src, /openGraph: \{\n    \.\.\.siteOpenGraph,/);
+        assert.match(src, /openGraph\s*:\s*(siteOpenGraph\b|\(?\s*\{\s*\.\.\.siteOpenGraph\b)/);
         assert.ok(
           existsSync(join(dirname(file), "opengraph-image.tsx")) || /\n    images:/.test(src),
           `${rel} sets openGraph, so the root opengraph-image no longer applies; add an opengraph-image.tsx beside it`,
         );
       });
     }
-    if (/\n  twitter: \{/.test(src)) {
+    if (/\btwitter\s*:/.test(src)) {
       it(`${rel} keeps the site twitter defaults`, () => {
-        assert.match(src, /twitter: \{\n    \.\.\.siteTwitter,/);
+        assert.match(src, /twitter\s*:\s*(siteTwitter\b|\(?\s*\{\s*\.\.\.siteTwitter\b)/);
       });
     }
   }
