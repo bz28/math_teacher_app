@@ -14,11 +14,11 @@ Two related logs:
   teacher performed.
 
 Both helpers are designed to be called from inside route handlers
-after authorization has already been confirmed. They add a row to
-the caller's existing transaction without flushing or committing, so
-the log lives or dies with the surrounding work — if the request
-rolls back, the audit entry rolls back too (we don't want to log
-work that didn't actually happen).
+after authorization has already been confirmed. `record_activity` adds
+a row to the caller's transaction without flushing or committing, so
+the log lives or dies with the surrounding work. `log_student_record_access`
+commits its own row (a read has no other write to ride on) and rolls
+back on failure, which expires loaded ORM objects: call it last.
 
 Helpers never raise: a transient DB error in the audit write must not
 break the underlying request. Failures are logged and dropped.
@@ -127,22 +127,30 @@ async def school_of_submission(
 async def schools_of_student(
     db: AsyncSession, student_id: uuid.UUID
 ) -> list[uuid.UUID | None]:
-    """Every school a student is enrolled in through a class, or [None].
+    """Every school with a part of this student's record, or [None].
 
-    Students have no `users.school_id` (it is a teachers-only column);
-    they belong to a school through their sections' courses. A whole-
-    student read discloses every school's part of the record, so it is
-    logged once per school. [None] when the student has no class, so
-    the read is still logged.
+    That is the school of each class they are in, and of each course they
+    ever handed work in to: a student removed from a class keeps their
+    submissions, and an admin's read of the student still shows them.
+    `users.school_id` isn't enough: it holds one school and is not set on
+    every path a student joins by. A whole-student read is logged once
+    per school; [None] when the student has neither, so it is still
+    logged.
     """
-    rows = (await db.execute(
+    enrolled = (
         select(Course.school_id)
         .join(Section, Section.course_id == Course.id)
         .join(SectionEnrollment, SectionEnrollment.section_id == Section.id)
         .where(SectionEnrollment.student_id == student_id)
-        .distinct()
-    )).scalars().all()
-    return list(rows) or [None]
+    )
+    handed_in = (
+        select(Course.school_id)
+        .join(Assignment, Assignment.course_id == Course.id)
+        .join(Submission, Submission.assignment_id == Assignment.id)
+        .where(Submission.student_id == student_id)
+    )
+    rows = (await db.execute(enrolled.union(handed_in))).scalars().all()
+    return sorted(rows, key=lambda s: (s is None, str(s))) or [None]
 
 
 async def record_activity(

@@ -11,6 +11,7 @@ from api.core.audit_log import log_student_record_access
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.assignment import Assignment, Submission, SubmissionGrade
+from api.models.course import Course
 from api.models.integrity_check import IntegrityCheckSubmission
 from api.models.llm_call import LLMCall
 from api.models.user import User
@@ -171,18 +172,23 @@ async def teacher_submissions(
     out = {"total": int(total), "submissions": [_row(r) for r in rows]}
     # FERPA: every row names a student with their scores and check
     # outcome, so the page is a read of this teacher's students' records:
-    # one access row for it, in the teacher's school. Logged last (see
-    # `admin_students._log_read`).
-    await log_student_record_access(
-        db,
-        accessor_user_id=current_user.user_id,
-        accessor_role=current_user.role,
-        target_student_id=None,
-        record_type="teacher_submissions",
-        school_id=(await db.execute(
-            select(User.school_id).where(User.id == teacher_id)
-        )).scalar_one_or_none(),
-        record_id=teacher_id,
-        request=request,
-    )
+    # one access row per school of the courses the work was handed in to.
+    # Logged last (see `admin_students._log_read`).
+    schools = (await db.execute(
+        select(Course.school_id)
+        .join(Assignment, Assignment.course_id == Course.id)
+        .where(Assignment.teacher_id == teacher_id)
+        .distinct()
+    )).scalars().all()
+    for school_id in list(schools) or [None]:
+        await log_student_record_access(
+            db,
+            accessor_user_id=current_user.user_id,
+            accessor_role=current_user.role,
+            target_student_id=None,
+            record_type="teacher_submissions",
+            school_id=school_id,
+            record_id=teacher_id,
+            request=request,
+        )
     return out

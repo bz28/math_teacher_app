@@ -20,7 +20,7 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 
 from api.core.auth import create_access_token, hash_password
 from api.database import get_session_factory
@@ -293,3 +293,49 @@ async def test_admin_problem_reports_about_a_student_are_logged(
     assert len(rows) == 2
     assert rows[1].record_id == report_id
     assert rows[1].target_student_id == w["student_id"]
+
+
+# ── Cold-review round 1 ─────────────────────────────────────────────
+
+async def test_admin_student_read_includes_a_school_the_student_left(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    """Removed from the class, the student keeps their submission there,
+    and the admin's student page still shows it: that school's report
+    must still show the read."""
+    w = school_world
+    async with get_session_factory()() as s:
+        await s.execute(delete(SectionEnrollment).where(SectionEnrollment.student_id == w["student_id"]))
+        await s.commit()
+    await _get(client, f"/v1/admin/students/{w['student_id']}", w["admin_token"])
+    [row] = await _rows(record_type="student_case_file")
+    assert row.school_id == w["school_id"]
+
+
+async def test_admin_trace_with_no_calls_still_logs_the_submission(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    """The trace's summary names the student with their grade even when no
+    call is on the page."""
+    w = school_world
+    body = await _get(
+        client, "/v1/admin/llm-calls", w["admin_token"],
+        submission_id=str(w["submission_id"]), function="no_such_function",
+    )
+    assert body["calls"] == [] and body["submission"] is not None
+    [row] = await _rows(record_type="submission_trace")
+    assert (row.target_student_id, row.record_id, row.school_id) == (
+        w["student_id"], w["submission_id"], w["school_id"],
+    )
+
+
+async def test_admin_teacher_submissions_logs_the_courses_school_not_the_teachers(
+    client: AsyncClient, school_world: dict[str, Any],
+) -> None:
+    w = school_world
+    async with get_session_factory()() as s:
+        await s.execute(update(User).where(User.id == w["teacher_id"]).values(school_id=None))
+        await s.commit()
+    await _get(client, f"/v1/admin/users/{w['teacher_id']}/submissions", w["admin_token"])
+    [row] = await _rows(record_type="teacher_submissions")
+    assert row.school_id == w["school_id"]

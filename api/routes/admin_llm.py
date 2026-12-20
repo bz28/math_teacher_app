@@ -10,7 +10,7 @@ from sqlalchemy import Date, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from api.core.audit_log import log_student_record_access
+from api.core.audit_log import log_student_record_access, school_of_submission
 from api.core.llm_attribution import calls_of, is_deleted_submission_call, school_calls
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
@@ -572,7 +572,23 @@ async def llm_calls(
     # student's own work and conversation for every call made for one.
     # One access row per student (and school) on the page, logged last
     # once the response is built (see `admin_students._log_read`).
-    for student_id, school_id in _students_on_page(calls):
+    # The single-submission trace names the student with their grade and
+    # check outcome even when no call is on the page (a legacy submission,
+    # a filter that matches nothing), so it is logged on its own.
+    page_students = _students_on_page(calls)
+    if submission_summary and submission_summary["student_id"]:
+        traced = uuid_lib.UUID(submission_summary["id"])
+        await log_student_record_access(
+            db,
+            accessor_user_id=current_user.user_id,
+            accessor_role=current_user.role,
+            target_student_id=submission_summary["student_id"],
+            record_type="submission_trace",
+            school_id=await school_of_submission(db, traced),
+            record_id=traced,
+            request=request,
+        )
+    for student_id, school_id in page_students:
         await log_student_record_access(
             db,
             accessor_user_id=current_user.user_id,
