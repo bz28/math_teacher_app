@@ -14,7 +14,7 @@ import { districtFaqs, faqJsonLd, SITE_URL } from "@/lib/seo";
 import { siteOpenGraph, siteTwitter } from "@/lib/share-metadata";
 
 export const metadata: Metadata = {
-  title: "For school districts — Veradic AI",
+  title: "For school districts",
   description:
     "Veradic AI is built to clear district procurement before it clears the classroom. FERPA + COPPA compliant, NDPA-ready, never trains on student data, single-classroom pilots available.",
   keywords: [

@@ -42,14 +42,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
     },
     {
+      url: `${baseUrl}/trust`,
+      lastModified: new Date("2026-05-23"),
+      changeFrequency: "monthly",
+      priority: 0.5,
+    },
+    {
       url: `${baseUrl}/privacy`,
-      lastModified: new Date("2026-04-03"),
+      lastModified: new Date("2026-05-24"),
       changeFrequency: "monthly",
       priority: 0.4,
     },
     {
       url: `${baseUrl}/terms`,
-      lastModified: new Date("2026-04-03"),
+      lastModified: new Date("2026-05-24"),
       changeFrequency: "monthly",
       priority: 0.4,
     },
@@ -61,12 +67,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${baseUrl}/login`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-    {
-      url: `${baseUrl}/register`,
       lastModified: new Date(),
       changeFrequency: "monthly",
       priority: 0.5,
