@@ -201,3 +201,29 @@ async def test_a_deleted_persons_email_leaves_the_activity_log(
         assert kept is not None and kept.action_metadata == {"email": "[deleted]", "role": "student"}
         rows = (await s.execute(select(ActivityLog.action_metadata))).scalars().all()
     assert all(email.lower() not in str(m).lower() for m in rows)
+
+
+async def test_deleting_an_account_takes_their_name_out_of_stored_prompts(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """A teacher's rubric note can name the student; once the account is gone
+    no roster knows the name, so it leaves the stored prompt now."""
+    from api.models.llm_payload import LLMPayload
+
+    async with get_session_factory()() as s:
+        await s.execute(update(User).where(User.id == world["student_id"]).values(name=STUDENT_NAME))
+        prompt = LLMPayload(sha256="c" * 64, text="Rubric: Ava drops the sign", char_len=26,
+                            kind="system_prompt", function="ai_grading")
+        s.add(prompt)
+        await s.flush()
+        s.add(LLMCall(function="ai_grading", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
+                      cost_usd=0.1, user_id=world["student_id"], system_prompt_id=prompt.id))
+        await s.commit()
+        prompt_id = prompt.id
+    r = await client.request("DELETE", "/v1/auth/account",
+                             headers=auth_headers(world["student_token"]), json={"password": "x"})
+    assert r.status_code == 204, r.text
+    async with get_session_factory()() as s:
+        kept = await s.get(LLMPayload, prompt_id)
+    assert kept is not None and kept.text == f"Rubric: {NAME_PLACEHOLDER} drops the sign"
+    assert kept.sha256 != "c" * 64 and kept.deidentified_at is None

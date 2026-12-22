@@ -24,10 +24,11 @@ policy uses the same word.
 from __future__ import annotations
 
 import re
+import uuid
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import ColumnElement, Text, case, cast, delete, exists, func, or_, select, update
+from sqlalchemy import ColumnElement, Text, cast, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import ARRAY, array
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -177,46 +178,69 @@ async def deidentify_llm_calls(
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
 
 
+# Patterns per UPDATE when scrubbing a stored prompt: a template retired
+# after every school used it is scrubbed with every roster, and one
+# statement nesting thousands of regexp_replace calls fails.
+PATTERNS_PER_PROMPT_UPDATE = 50
+
+
+def live_prompts() -> ColumnElement[bool]:
+    """A stored prompt some call still uses that hasn't had the 60-day pass,
+    including one an account delete de-identified whose school link stands."""
+    return exists(select(LLMCall.id).where(LLMCall.system_prompt_id == LLMPayload.id, still_linked()))
+
+
 async def deidentify_system_prompts(
     db: AsyncSession,
-    candidates: ColumnElement[bool],
+    payload_ids: list[uuid.UUID],
     names: Iterable[str | None] = (),
     phrases: Iterable[str | None] = (),
+    *,
+    stamp: bool = True,
 ) -> int:
-    """Scrub stored system prompts (`llm_payloads`) that only de-identified
-    calls use any more, with the same patterns as the calls, and keep them,
-    stamped so they're never scrubbed again. A prompt can carry a teacher's
-    rubric notes ("Jamie drops the sign"); a template with no names comes
-    out byte-identical.
+    """Scrub stored system prompts (`llm_payloads`) with the calls' own
+    patterns. A prompt can carry a teacher's rubric notes ("Jamie drops the
+    sign"); a template with no names comes out byte-identical.
+
+    `stamp` (the 60-day pass): only prompts no live call uses, with
+    eval_patterns, then stamped so they're never scrubbed again, and kept.
+    Without it (an account delete): just the person's names, at once.
 
     A prompt whose text changed is re-keyed: its sha256 is the original
     text's, which a new call sending that text would otherwise attach to.
     A call logged in the same instant can still attach to the row by its
     old id (it read the id before the re-key); it then points at the
     scrubbed text, which hides nothing and leaks nothing. Returns rows
-    stamped."""
-    # Live: any call that hasn't had the 60-day pass, including one an
-    # account delete de-identified but whose school link still stands.
-    live = select(LLMCall.id).where(LLMCall.system_prompt_id == LLMPayload.id, still_linked())
-    scrubbed = _scrubbed(LLMPayload.text, eval_patterns(names, phrases))
-    result = await db.execute(
-        update(LLMPayload)
-        .where(
-            candidates, LLMPayload.kind == "system_prompt",
-            LLMPayload.deidentified_at.is_(None), ~exists(live),
+    scrubbed."""
+    if not payload_ids:
+        return 0
+    where = [LLMPayload.id.in_(payload_ids), LLMPayload.kind == "system_prompt",
+             LLMPayload.deidentified_at.is_(None)]
+    if stamp:
+        where.append(~live_prompts())
+    rows = (await db.execute(select(LLMPayload.id, LLMPayload.text).where(*where))).all()
+    if not rows:
+        return 0
+    ids = [r.id for r in rows]
+    patterns = eval_patterns(names, phrases) if stamp else name_patterns(names)
+    for i in range(0, len(patterns), PATTERNS_PER_PROMPT_UPDATE):
+        await db.execute(
+            update(LLMPayload).where(LLMPayload.id.in_(ids))
+            .values(text=_scrubbed(LLMPayload.text, patterns[i:i + PATTERNS_PER_PROMPT_UPDATE]))
+            .execution_options(synchronize_session=False)
         )
-        .values(
-            text=scrubbed,
-            char_len=func.length(scrubbed),
-            sha256=case(
-                (scrubbed == LLMPayload.text, LLMPayload.sha256),
-                else_=func.encode(func.sha256(func.convert_to("deidentified:" + LLMPayload.sha256, "UTF8")), "hex"),
-            ),
-            deidentified_at=func.now(),
-        )
-        .execution_options(synchronize_session=False)
-    )
-    return int(result.rowcount or 0)  # type: ignore[attr-defined]
+    now = (await db.execute(select(LLMPayload.id, LLMPayload.text).where(LLMPayload.id.in_(ids)))).all()
+    before = {r.id: r.text for r in rows}
+    for row in now:
+        values: dict[str, object] = {"char_len": len(row.text)}
+        if stamp:
+            values["deidentified_at"] = func.now()
+        if row.text != before[row.id]:
+            values["sha256"] = func.encode(
+                func.sha256(func.convert_to("deidentified:" + LLMPayload.sha256, "UTF8")), "hex")
+        await db.execute(update(LLMPayload).where(LLMPayload.id == row.id).values(**values)
+                         .execution_options(synchronize_session=False))
+    return len(ids)
 
 
 async def erase_user_content(db: AsyncSession, user: User) -> None:
@@ -237,6 +261,20 @@ async def erase_user_content(db: AsyncSession, user: User) -> None:
     ids = [p.id for p in people]
     their_sessions = select(Session.id).where(Session.user_id.in_(ids))
     their_submissions = select(Submission.id).where(Submission.student_id.in_(ids))
+    their_calls = or_(
+        LLMCall.user_id.in_(ids),
+        LLMCall.session_id.in_(their_sessions),
+        LLMCall.submission_id.in_(their_submissions),
+    )
+    # Prompts their calls sent can name them (a teacher's rubric note):
+    # their names go now, since no roster will know them after this.
+    await deidentify_system_prompts(
+        db,
+        [p for p in (await db.execute(select(LLMCall.system_prompt_id).where(
+            their_calls, LLMCall.system_prompt_id.is_not(None)).distinct())).scalars() if p],
+        [value for p in people for value in (p.name, p.email)],
+        stamp=False,
+    )
     await deidentify_llm_calls(
         db,
         or_(

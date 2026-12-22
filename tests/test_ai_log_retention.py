@@ -203,8 +203,14 @@ async def test_a_3000_student_school_is_scrubbed(world: dict[str, Any]) -> None:
              "name": f"Kid{i:04d} Family{i:04d}", "school_id": school.id}
             for i in range(3000)
         ])
+        from api.models.llm_payload import LLMPayload
+        prompt = LLMPayload(sha256="b" * 64, text="Rubric: Kid2999 Family2999 drops signs", char_len=38,
+                            kind="system_prompt", function="ai_grading")
+        s.add(prompt)
+        await s.flush()
+        prompt_id = prompt.id
         call = _call(OLD, "Kid0000 and Kid2999 Family2999 (kid1500@big.org) swapped work",
-                     user_id=world["teacher_id"], school_id=school.id)
+                     user_id=world["teacher_id"], school_id=school.id, system_prompt_id=prompt.id)
         s.add(call)
         await s.commit()
         call_id = call.id
@@ -213,6 +219,8 @@ async def test_a_3000_student_school_is_scrubbed(world: dict[str, Any]) -> None:
     row = await _call_row(call_id)
     assert row.input_text == f"{NAME_PLACEHOLDER} and {NAME_PLACEHOLDER} ({NAME_PLACEHOLDER}) swapped work"
     assert row.deidentified_at is not None
+    # The prompt's scrub runs 6,000 names in several statements.
+    assert (await _payload(prompt_id)).text == f"Rubric: {NAME_PLACEHOLDER} drops signs"
 
 
 async def run_retention_now() -> dict[str, int]:
@@ -383,3 +391,37 @@ async def test_a_prompt_two_schools_share_is_scrubbed_with_both_rosters(world: d
     async with get_session_factory()() as s:
         await run_retention(s, now=NOW)
     assert (await _payload(prompt.id)).text == f"Watch {NAME_PLACEHOLDER} and {NAME_PLACEHOLDER}."
+
+
+async def test_prompt_notes_are_kept_once_per_source(world: dict[str, Any]) -> None:
+    from sqlalchemy import func
+
+    from api.models.llm_payload import LLMPayloadSource
+
+    ids = await _seed(world)
+    prompt = await _prompt("Rubric: watch Ava Thompson's sign flips.")
+    async with get_session_factory()() as s:
+        s.add_all([_call(OLD, "a", school_id=ids["school_id"], system_prompt_id=prompt.id),
+                   _call(OLD + timedelta(days=1), "b", school_id=ids["school_id"], system_prompt_id=prompt.id),
+                   _call(RECENT, "live", school_id=ids["school_id"], system_prompt_id=prompt.id)])
+        await s.commit()
+    # Two days' passes each de-identify one of the school's calls.
+    for day in (NOW, NOW + timedelta(days=1)):
+        async with get_session_factory()() as s:
+            await run_retention(s, now=day)
+    async with get_session_factory()() as s:
+        assert (await s.execute(select(func.count()).select_from(LLMPayloadSource))).scalar() == 1
+    assert (await _payload(prompt.id)).deidentified_at is None  # still live
+
+
+async def test_a_prompt_no_pass_noted_still_loses_emails_and_phones(world: dict[str, Any]) -> None:
+    await _seed(world)
+    prompt = await _prompt("Questions to the teacher at ms.t@radnor.org or 610-555-0142.")
+    async with get_session_factory()() as s:
+        s.add(_call(OLD, "x", system_prompt_id=prompt.id, deidentified_at=OLD))
+        await s.commit()
+    async with get_session_factory()() as s:
+        await run_retention(s, now=NOW)
+    kept = await _payload(prompt.id)
+    assert kept.text == f"Questions to the teacher at {NAME_PLACEHOLDER} or {NAME_PLACEHOLDER}."
+    assert kept.deidentified_at is not None
