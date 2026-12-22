@@ -10,6 +10,8 @@ from api.database import Base
 
 class User(Base):
     __tablename__ = "users"
+    # Teacher Pro's Stripe ids, kept in the table until ts1000111 (below).
+    __mapper_args__ = {"exclude_properties": ["stripe_customer_id", "stripe_subscription_id"]}
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
@@ -50,13 +52,15 @@ class User(Base):
     rc_customer_id: Mapped[str | None] = mapped_column(
         String(255), nullable=True, unique=True, index=True
     )
+    # Teacher Pro's Stripe ids. Nothing reads or writes them any more;
+    # ts1000111 drops them in the next release. Until then the table keeps
+    # them (the migrations and models still agree) but the mapper leaves
+    # them out (`exclude_properties` above), so no SELECT or INSERT names
+    # them: Railway runs that release's migration while this one still
+    # serves, and naming them there would 500 every user read and signup.
     stripe_customer_id: Mapped[str | None] = mapped_column(
-        String(255), nullable=True, unique=True, index=True
+        String(255), nullable=True, unique=True, index=True,
     )
-    # Latest active Stripe subscription id. Webhook handlers use this
-    # to ignore events for older / superseded subscriptions — without
-    # it, a late-arriving subscription.updated(active) after
-    # subscription.deleted would re-promote a cancelled user.
     stripe_subscription_id: Mapped[str | None] = mapped_column(
         String(255), nullable=True, index=True,
     )
