@@ -47,8 +47,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const isTeacher = user?.role === "teacher" || user?.role === "admin";
   // A teacher's access is their school's: once it's deactivated the API
   // refuses every teacher route, so say why instead of a broken portal.
-  // Their account stays reachable (download their data, cancel an old
-  // subscription, delete the account), outside the teacher shell.
+  // Their account stays reachable (download their data, two-factor,
+  // delete the account), outside the teacher shell.
   if (user?.school_access_ended) {
     return pathname === "/account" ? (
       <main id="main-content" className="flex-1 px-6 py-8">{children}</main>

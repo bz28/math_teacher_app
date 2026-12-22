@@ -474,6 +474,12 @@ const SCHOOL_ACCESS_ENDED_DETAIL =
   "Your school's Veradic access has ended. Contact your school administrator.";
 const schoolAccessEndedListeners = new Set<() => void>();
 
+function noticeSchoolAccessEnded(status: number, body: { detail?: unknown }) {
+  if (status === 403 && body.detail === SCHOOL_ACCESS_ENDED_DETAIL) {
+    for (const listener of schoolAccessEndedListeners) listener();
+  }
+}
+
 export function onSchoolAccessEnded(listener: () => void): () => void {
   schoolAccessEndedListeners.add(listener);
   return () => {
@@ -702,9 +708,7 @@ async function apiFetch<T>(
       if (res.status === 403 && body.error === "entitlement_required") {
         throw new EntitlementError(res.status, body);
       }
-      if (res.status === 403 && body.detail === SCHOOL_ACCESS_ENDED_DETAIL) {
-        for (const listener of schoolAccessEndedListeners) listener();
-      }
+      noticeSchoolAccessEnded(res.status, body);
       throw new ApiError(res.status, body);
     }
 
@@ -2067,7 +2071,9 @@ export const teacher = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) {
-      throw new ApiError(res.status, await res.json().catch(() => ({})));
+      const body = await res.json().catch(() => ({}));
+      noticeSchoolAccessEnded(res.status, body);
+      throw new ApiError(res.status, body);
     }
     const blob = await res.blob();
     // Server sends a content-disposition with a date-stamped filename;

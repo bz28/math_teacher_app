@@ -46,3 +46,9 @@ test("any other 403 doesn't", async () => {
   await assert.rejects(teacher.courses(), (e: unknown) => e instanceof ApiError && e.status === 403);
   assert.equal(endings, 0);
 });
+
+test("so does the grades export, which fetches on its own", async () => {
+  detail = "Your school's Veradic access has ended. Contact your school administrator.";
+  await assert.rejects(teacher.exportGradesCSV("c1"), (e: unknown) => e instanceof ApiError && e.status === 403);
+  assert.equal(endings, 1);
+});
