@@ -1232,8 +1232,8 @@ async def teacher_students(
         )
     )).scalar() or 0
 
-    # School context for the header breadcrumb: a teacher with a school
-    # links to its page, one without back to the Independent Teachers list.
+    # School context for the header breadcrumb (→ the School page). Every
+    # teacher has one (ck_users_school_required_for_teacher).
     school: dict[str, str] | None = None
     if teacher.school_id:
         srow = (await db.execute(
