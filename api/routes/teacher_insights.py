@@ -224,19 +224,6 @@ async def get_section_insights(
     if section is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Section not found")
 
-    # FERPA: one roster-scoped access row keyed to the section — the
-    # honest description of an aggregate read across many students.
-    await log_student_record_access(
-        db,
-        accessor_user_id=current_user.user_id,
-        accessor_role=current_user.role,
-        target_student_id=None,
-        record_type="insights_roster",
-        record_id=section_id,
-        accessor_school_id=course.school_id,
-        request=request,
-    )
-
     # Roster: enrolled, non-preview students.
     roster = (await db.execute(
         select(User.id)
@@ -330,7 +317,7 @@ async def get_section_insights(
     ]
 
     selected = _pick_homework(homeworks, coverage, assignment_id)
-    return SectionInsightsResponse(
+    out = SectionInsightsResponse(
         section=InsightsSection(id=section.id, name=section.name),
         homeworks=hw_out,
         selected_homework_id=selected.id if selected else None,
@@ -338,6 +325,20 @@ async def get_section_insights(
         flag_min_counted=FLAG_MIN_COUNTED,
         practice=await _practice_for(db, selected, section_id, roster_ids) if selected else None,
     )
+    # FERPA: one roster-scoped access row keyed to the section — the
+    # honest description of an aggregate read across many students.
+    # Logged last, once the response is built.
+    await log_student_record_access(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        target_student_id=None,
+        record_type="insights_roster",
+        record_id=section_id,
+        school_id=course.school_id,
+        request=request,
+    )
+    return out
 
 
 def _pick_homework(

@@ -9,12 +9,13 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.config import settings
+from api.core.audit_log import log_student_record_access
 from api.core.email import send_email
 from api.core.llm_attribution import call_owners, not_preview
 from api.database import get_db
@@ -291,6 +292,7 @@ async def create_school(
 @router.get("/schools/{school_id}")
 async def get_school(
     school_id: uuid.UUID,
+    request: Request,
     current_user: CurrentUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
@@ -548,7 +550,7 @@ async def get_school(
         .order_by(TeacherInvite.created_at.desc())
     )).scalars().all()
 
-    return {
+    out = {
         "id": str(school.id),
         "name": school.name,
         "city": school.city,
@@ -570,6 +572,19 @@ async def get_school(
             for i in invites
         ],
     }
+    # FERPA: the roster carries every named student's average score, so
+    # the page is a school-wide read, like the gradebook. Logged last.
+    await log_student_record_access(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        target_student_id=None,
+        record_type="school_roster_grades",
+        school_id=school_id,
+        record_id=school_id,
+        request=request,
+    )
+    return out
 
 
 @router.patch("/schools/{school_id}")

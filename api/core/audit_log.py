@@ -14,11 +14,15 @@ Two related logs:
   teacher performed.
 
 Both helpers are designed to be called from inside route handlers
-after authorization has already been confirmed. They add a row to
-the caller's existing transaction without flushing or committing, so
-the log lives or dies with the surrounding work — if the request
-rolls back, the audit entry rolls back too (we don't want to log
-work that didn't actually happen).
+after authorization has already been confirmed. `record_activity` adds
+a row to the caller's transaction without flushing or committing, so
+the log lives or dies with the surrounding work. `log_student_record_access`
+inserts its rows inside a SAVEPOINT on the caller's session and then
+commits (a read has no other write to ride on). A failed insert rolls
+back to the savepoint only: the caller's transaction stays usable and
+nothing it loaded is expired, so where in a handler it's called doesn't
+matter. (A second session would isolate it too, but holds a second pool
+connection per read; see `llm_logging` for why that was ruled out.)
 
 Helpers never raise: a transient DB error in the audit write must not
 break the underlying request. Failures are logged and dropped.
@@ -26,13 +30,19 @@ break the underlying request. Failures are logged and dropped.
 
 import logging
 import uuid
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
-from sqlalchemy import select
+from sqlalchemy import insert, select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.models.activity_log import ActivityLog
+from api.models.assignment import Assignment, Submission
+from api.models.course import Course
+from api.models.section import Section
+from api.models.section_enrollment import SectionEnrollment
 from api.models.student_record_access_log import StudentRecordAccessLog
 from api.models.user import User
 
@@ -72,31 +82,148 @@ async def log_student_record_access(
     accessor_role: str,
     target_student_id: uuid.UUID | str | None,
     record_type: str,
+    school_id: uuid.UUID | str | None,
     record_id: uuid.UUID | str | None = None,
-    accessor_school_id: uuid.UUID | str | None = None,
     request: Request | None = None,
 ) -> None:
     """Record one teacher/admin read of a student record.
 
-    Commits its own row (the calling GET handler has no other write).
-    On any failure the row is rolled back and the read proceeds — a
-    logging error must not 500 an already-authorized read.
+    `school_id` is the school whose record was read, and it is required
+    because it is what a district's report filters on (the timeline and
+    its CSV export scope by it). It is the school of the course the
+    record belongs to, not the reader's: a Veradic admin has no school,
+    and their reads of a district's students must still be in that
+    district's report. Pass None only when the record has no school.
+    Use `school_of_submission` / `schools_of_student` to find it.
+
+    Inserted in a SAVEPOINT on `db`, then committed. On any failure the
+    row is dropped and the read proceeds: a logging error must not 500 an
+    already-authorized read. The caller's session is never rolled back,
+    so nothing it loaded is expired, and order in the handler doesn't
+    matter.
+    """
+    await log_student_record_accesses(
+        db,
+        accessor_user_id=accessor_user_id,
+        accessor_role=accessor_role,
+        record_type=record_type,
+        reads=[(target_student_id, school_id, record_id)],
+        request=request,
+    )
+
+
+AccessRead = tuple[uuid.UUID | str | None, uuid.UUID | str | None, uuid.UUID | str | None]
+"""One read: (target student, school of the record, record id)."""
+
+
+async def log_student_record_accesses(
+    db: AsyncSession,
+    *,
+    accessor_user_id: uuid.UUID | str,
+    accessor_role: str,
+    record_type: str,
+    reads: Iterable[AccessRead],
+    request: Request | None = None,
+) -> None:
+    """Record every read of one record type that a page made, in one commit.
+
+    For a page that shows several students' records (one row each, or
+    one per school): the same contract as `log_student_record_access`,
+    with duplicates dropped. An empty `reads` writes nothing, as a page
+    that showed no student disclosed nothing.
     """
     try:
-        entry = StudentRecordAccessLog(
-            accessor_user_id=_as_uuid(accessor_user_id),
-            accessor_role=accessor_role,
-            target_student_id=_as_uuid(target_student_id),
-            record_type=record_type,
-            record_id=_as_uuid(record_id),
-            school_id=_as_uuid(accessor_school_id),
-            ip_address=client_ip(request),
-        )
-        db.add(entry)
+        unique = {(_as_uuid(t), _as_uuid(s), _as_uuid(r)): None for t, s, r in reads}
+        if not unique:
+            return
+        ip = client_ip(request)
+        accessor = _as_uuid(accessor_user_id)
+        rows = [
+            {
+                "accessor_user_id": accessor,
+                "accessor_role": accessor_role,
+                "target_student_id": target,
+                "record_type": record_type,
+                "record_id": record,
+                "school_id": school,
+                "ip_address": ip,
+            }
+            for target, school, record in unique
+        ]
+        # A SAVEPOINT, not a second session (that costs a second pool
+        # connection per read) and not a rollback of `db` (that expires
+        # every object the handler loaded, and its next attribute read
+        # 500s with MissingGreenlet). A Core insert puts nothing in the
+        # identity map, so rolling back to the savepoint touches nothing
+        # of the caller's.
+        async with db.begin_nested():
+            await db.execute(insert(StudentRecordAccessLog), rows)
         await db.commit()
-    except Exception:
+    except Exception as exc:
         logger.exception("Failed to log student record access")
-        await db.rollback()
+        await _reset_if_unusable(db, exc)
+
+
+async def _reset_if_unusable(db: AsyncSession, exc: Exception) -> None:
+    """Roll `db` back only when the failure left it unable to run SQL.
+
+    The common failure, the insert itself (a constraint, a lock timeout, a
+    bad value), is rolled back to the savepoint and leaves `db` usable:
+    no rollback, so nothing the caller loaded is expired. A failed COMMIT,
+    a failed flush of the caller's own pending changes before the
+    savepoint, or a dropped connection leaves the session's transaction
+    inactive or its connection invalid, and every later query in the
+    handler would raise until it is rolled back. Rolling back there
+    expires loaded objects, but the transaction is already gone.
+    """
+    tx = db.sync_session.get_transaction()
+    dead_connection = isinstance(exc, DBAPIError) and exc.connection_invalidated
+    if dead_connection or (tx is not None and not tx.is_active):
+        try:
+            await db.rollback()
+        except Exception:
+            logger.exception("Failed to reset the session after a failed access log")
+
+
+async def school_of_submission(
+    db: AsyncSession, submission_id: uuid.UUID
+) -> uuid.UUID | None:
+    """The school of the course a submission was handed in to."""
+    return (await db.execute(
+        select(Course.school_id)
+        .join(Assignment, Assignment.course_id == Course.id)
+        .join(Submission, Submission.assignment_id == Assignment.id)
+        .where(Submission.id == submission_id)
+    )).scalar_one_or_none()
+
+
+async def schools_of_student(
+    db: AsyncSession, student_id: uuid.UUID
+) -> list[uuid.UUID | None]:
+    """Every school with a part of this student's record, or [None].
+
+    That is the school of each class they are in, and of each course they
+    ever handed work in to: a student removed from a class keeps their
+    submissions, and an admin's read of the student still shows them.
+    `users.school_id` isn't enough: it holds one school and is not set on
+    every path a student joins by. A whole-student read is logged once
+    per school; [None] when the student has neither, so it is still
+    logged.
+    """
+    enrolled = (
+        select(Course.school_id)
+        .join(Section, Section.course_id == Course.id)
+        .join(SectionEnrollment, SectionEnrollment.section_id == Section.id)
+        .where(SectionEnrollment.student_id == student_id)
+    )
+    handed_in = (
+        select(Course.school_id)
+        .join(Assignment, Assignment.course_id == Course.id)
+        .join(Submission, Submission.assignment_id == Assignment.id)
+        .where(Submission.student_id == student_id)
+    )
+    rows = (await db.execute(enrolled.union(handed_in))).scalars().all()
+    return sorted(rows, key=lambda s: (s is None, str(s))) or [None]
 
 
 async def record_activity(

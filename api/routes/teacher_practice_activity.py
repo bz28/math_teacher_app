@@ -134,14 +134,14 @@ async def get_student_practice_activity(
         )
 
     # FERPA: a teacher just read one student's practice record. Authz is
-    # confirmed above. The helper commits its own row and never raises.
+    # confirmed above. The helper commits its row and never raises.
     await log_student_record_access(
         db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=student_id,
         record_type="practice_activity",
-        accessor_school_id=course.school_id,
+        school_id=course.school_id,
         request=request,
     )
 
@@ -277,9 +277,8 @@ async def get_set_practiced(
 
     # FERPA: the not-yet list names students. Authz is confirmed above, so
     # log the access before reading the roster, as the other teacher reads
-    # do. The helper never raises (a failure goes to the error log); it
-    # rolls back on one, which expires ORM objects, so only plain values
-    # are read after it.
+    # do. The helper never raises (a failure goes to the error log) and
+    # never expires the objects this handler loaded.
     await log_student_record_access(
         db,
         accessor_user_id=current_user.user_id,
@@ -287,7 +286,7 @@ async def get_set_practiced(
         target_student_id=None,
         record_type="practice_roster",
         record_id=practice_id,
-        accessor_school_id=school_id,
+        school_id=school_id,
         request=request,
     )
 

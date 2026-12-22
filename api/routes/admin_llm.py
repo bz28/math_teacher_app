@@ -1,22 +1,27 @@
 """Admin LLM call analytics endpoint."""
 
 import uuid as uuid_lib
+from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import Date, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from api.core.audit_log import log_student_record_access, log_student_record_accesses, school_of_submission
 from api.core.llm_attribution import calls_of, is_deleted_submission_call, school_calls
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.assignment import Assignment, Submission, SubmissionGrade
+from api.models.course import Course
 from api.models.integrity_check import IntegrityCheckSubmission
 from api.models.llm_call import LLMCall
 from api.models.llm_payload import LLMPayload
 from api.models.school import School
+from api.models.section import Section
+from api.models.session import Session
 from api.models.user import User
 from api.routes.admin_helpers import INTERNAL_SCHOOL_SENTINEL, resolve_window
 
@@ -224,8 +229,30 @@ async def llm_calls_summary(
     return await call_summary(db, filters.conditions)
 
 
+def _students_on_page(calls: Sequence[Any]) -> list[tuple[uuid_lib.UUID, uuid_lib.UUID | None]]:
+    """Each (student, school) whose AI call text is on this page.
+
+    A call is a student's when it was made on their submission, or made
+    for them directly (their tutoring, practice). Teacher and system
+    calls are not student records. The school is that of the course the
+    call belongs to: the submission's, else the class the tutoring or
+    practice session ran in. The call's own stamp is only a fallback: it
+    is the student's first school, not necessarily this course's.
+    """
+    seen: dict[tuple[uuid_lib.UUID, uuid_lib.UUID | None], None] = {}
+    for row in calls:
+        c = row[0]
+        if row.submission_student_id is not None:
+            seen[(row.submission_student_id, row.course_school_id)] = None
+        elif c.user_id is not None and row.user_role == "student":
+            school = row.session_school_id or c.school_id
+            seen[(c.user_id, school)] = None
+    return list(seen)
+
+
 @router.get("/llm-calls")
 async def llm_calls(
+    request: Request,
     filters: CallFilters = Depends(),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -279,6 +306,7 @@ async def llm_calls(
     # handed it in and the teacher who set the homework.
     student = aliased(User)
     teacher = aliased(User)
+    session_course = aliased(Course)
     calls_query = (
         select(
             LLMCall,
@@ -287,12 +315,20 @@ async def llm_calls(
             School.name.label("school_name"),
             student.name.label("student_name"),
             teacher.name.label("teacher_name"),
+            student.id.label("submission_student_id"),
+            User.role.label("user_role"),
+            Course.school_id.label("course_school_id"),
+            session_course.school_id.label("session_school_id"),
         )
         .outerjoin(User, User.id == LLMCall.user_id)
         .outerjoin(School, School.id == LLMCall.school_id)
         .outerjoin(Submission, Submission.id == LLMCall.submission_id)
         .outerjoin(student, student.id == Submission.student_id)
         .outerjoin(Assignment, Assignment.id == Submission.assignment_id)
+        .outerjoin(Course, Course.id == Assignment.course_id)
+        .outerjoin(Session, Session.id == LLMCall.session_id)
+        .outerjoin(Section, Section.id == Session.section_id)
+        .outerjoin(session_course, session_course.id == Section.course_id)
         .outerjoin(teacher, teacher.id == Assignment.teacher_id)
         .where(*base_filters)
     )
@@ -442,7 +478,7 @@ async def llm_calls(
         .distinct().order_by(LLMCall.model)
     )).scalars().all()
 
-    return {
+    response: dict[str, Any] = {
         "functions": list(function_options),
         "models": list(model_options),
         # Every filter narrows these too: the strip describes the rows.
@@ -530,7 +566,7 @@ async def llm_calls(
                 ),
                 "created_at": c.created_at.isoformat(),
             }
-            for c, user_email, user_name, school_name, student_name, teacher_name in calls
+            for c, user_email, user_name, school_name, student_name, teacher_name, *_ in calls
         ],
         "total_count": summary["calls"],
         # Case-file identity for the single-submission trace view. Null on the
@@ -547,6 +583,35 @@ async def llm_calls(
             {"id": str(r.id), "name": r.name or r.email} for r in student_rows
         ],
     }
+    # FERPA: the rows carry the full text of each AI call, which is a
+    # student's own work and conversation for every call made for one.
+    # One access row per student (and school) on the page, logged last
+    # once the response is built.
+    # The single-submission trace names the student with their grade and
+    # check outcome even when no call is on the page (a legacy submission,
+    # a filter that matches nothing), so it is logged on its own.
+    page_students = _students_on_page(calls)
+    if submission_summary and submission_summary["student_id"]:
+        traced = uuid_lib.UUID(submission_summary["id"])
+        await log_student_record_access(
+            db,
+            accessor_user_id=current_user.user_id,
+            accessor_role=current_user.role,
+            target_student_id=submission_summary["student_id"],
+            record_type="submission_trace",
+            school_id=await school_of_submission(db, traced),
+            record_id=traced,
+            request=request,
+        )
+    await log_student_record_accesses(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        record_type="ai_call_text",
+        reads=[(student_id, school_id, None) for student_id, school_id in page_students],
+        request=request,
+    )
+    return response
 
 
 @router.get("/llm-payloads/{payload_id}")

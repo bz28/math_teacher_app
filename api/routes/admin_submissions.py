@@ -32,7 +32,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.audit_log import log_student_record_access
+from api.core.audit_log import log_student_record_access, school_of_submission
 from api.core.extraction_edits import apply_extraction_edits
 from api.core.integrity_pipeline import (
     DIAGNOSIS_KIND_BLANK,
@@ -702,15 +702,15 @@ async def submission_case(
     )
 
     # FERPA: an admin just read one named student's grades and the
-    # transcript of their understanding check. Logged last, after every
-    # ORM attribute has been copied out — see `admin_students._log_read`
-    # for why order matters here.
+    # transcript of their understanding check. Logged last, once the
+    # response is built, so a read that fails logs nothing.
     await log_student_record_access(
         db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=sub.student_id,
         record_type="submission_case",
+        school_id=await school_of_submission(db, submission_id),
         record_id=submission_id,
         request=request,
     )

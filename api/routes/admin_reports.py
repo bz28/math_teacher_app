@@ -21,11 +21,12 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import ParseResult, parse_qs, urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.audit_log import log_student_record_access, log_student_record_accesses
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.assignment import Assignment
@@ -201,12 +202,27 @@ def _serialize_detail(r: TeacherReport, page_label: str | None = None) -> dict[s
     return {**_serialize(r, page_label), "workshop_snapshot": r.workshop_snapshot}
 
 
+async def _record_schools(db: AsyncSession, reports: list[TeacherReport]) -> dict[uuid.UUID, uuid.UUID | None]:
+    """The school of the course each report's student record belongs to.
+
+    Not `TeacherReport.school_id`: that is the reporting teacher's own
+    school at filing time, and the access row must land in the report of
+    the district whose student it is.
+    """
+    course_ids = {r.course_id for r in reports if r.course_id}
+    by_course: dict[uuid.UUID, uuid.UUID | None] = dict(
+        (await db.execute(select(Course.id, Course.school_id).where(Course.id.in_(course_ids)))).tuples().all()
+    ) if course_ids else {}
+    return {r.id: by_course.get(r.course_id) if r.course_id else r.school_id for r in reports}
+
+
 @router.get("/reports")
 async def list_reports(
+    request: Request,
     status_filter: str = Query(default=REPORT_STATUS_OPEN, alias="status"),
     limit: int = Query(default=100, ge=1, le=500),
     school_id: uuid.UUID | None = Query(default=None),
-    _: CurrentUser = Depends(require_admin),
+    current_user: CurrentUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     if status_filter not in (*REPORT_STATUSES, "all"):
@@ -224,22 +240,53 @@ async def list_reports(
         )).all()
     }
     labels = await _page_labels(db, list(rows))
-    return {
+    out = {
         "reports": [_serialize(r, labels[r.id]) for r in rows],
         "counts": {s: int(counts.get(s, 0)) for s in REPORT_STATUSES},
     }
+    # FERPA: a report about a student's work carries their name and the AI
+    # and teacher grades. One access row per student (and school) on the
+    # list, logged last, once the response is built.
+    about = [r for r in rows if r.student_id]
+    schools = await _record_schools(db, about)
+    await log_student_record_accesses(
+        db,
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        record_type="problem_report",
+        reads=[(r.student_id, schools[r.id], None) for r in about],
+        request=request,
+    )
+    return out
 
 
 @router.get("/reports/{report_id}")
 async def get_report(
     report_id: uuid.UUID,
-    _: CurrentUser = Depends(require_admin),
+    request: Request,
+    current_user: CurrentUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     r = (await db.execute(select(TeacherReport).where(TeacherReport.id == report_id))).scalar_one_or_none()
     if not r:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
-    return _serialize_detail(r, (await _page_labels(db, [r]))[r.id])
+    out = _serialize_detail(r, (await _page_labels(db, [r]))[r.id])
+    # FERPA: the detail adds the Workshop snapshot, the student's question
+    # and its AI chat. Logged last, once the response is built.
+    if r.student_id:
+        student_id = r.student_id
+        school_id = (await _record_schools(db, [r]))[r.id]
+        await log_student_record_access(
+            db,
+            accessor_user_id=current_user.user_id,
+            accessor_role=current_user.role,
+            target_student_id=student_id,
+            record_type="problem_report",
+            school_id=school_id,
+            record_id=report_id,
+            request=request,
+        )
+    return out
 
 
 @router.patch("/reports/{report_id}")

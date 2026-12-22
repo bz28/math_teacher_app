@@ -82,7 +82,7 @@ async def get_student_context(
         target_student_id=student_id,
         record_type="student_context",
         record_id=course_id,
-        accessor_school_id=course.school_id,
+        school_id=course.school_id,
         request=request,
     )
 
