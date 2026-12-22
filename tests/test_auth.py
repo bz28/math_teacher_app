@@ -543,3 +543,34 @@ async def test_expired_lockout_restarts_failure_count(client: AsyncClient) -> No
     assert resp.status_code == 401
     resp = await client.post(LOGIN_URL, json={"email": email, "password": "StrongPass1"})
     assert resp.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_made_up_join_code_does_not_reveal_a_registered_email(client: AsyncClient) -> None:
+    """A wrong code must be refused before the duplicate-email check, or any
+    caller could ask whether an email has an account by sending a made-up
+    code with it."""
+    email = "taken_bad_code@test.com"
+    first = await client.post(REGISTER_URL, json=await _user(email))
+    assert first.status_code == 201, first.text
+
+    resp = await client.post(REGISTER_URL, json={
+        "email": email, "password": "StrongPass1", "name": "Probe",
+        "grade_level": 12, "join_code": "ZZZZZZ",
+    })
+    assert resp.status_code == 400, resp.text
+    assert resp.json()["detail"] == "Invalid join code"
+
+
+@pytest.mark.asyncio
+async def test_made_up_teacher_invite_does_not_reveal_a_registered_email(client: AsyncClient) -> None:
+    email = "taken_bad_invite@test.com"
+    first = await client.post(REGISTER_URL, json=await _user(email))
+    assert first.status_code == 201, first.text
+
+    resp = await client.post(REGISTER_URL, json={
+        "email": email, "password": "StrongPass1", "name": "Probe",
+        "role": "teacher", "invite_token": "not-a-real-invite",
+    })
+    assert resp.status_code == 400, resp.text
+    assert resp.json()["detail"] == "Invalid or expired invite"
