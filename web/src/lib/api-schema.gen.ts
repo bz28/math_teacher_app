@@ -1304,29 +1304,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/billing/teacher-portal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Teacher Portal
-         * @description Return a Stripe Customer Portal URL for the current user.
-         *
-         *     Requires a `stripe_customer_id` on the user (set when they
-         *     subscribed). 404 if absent — there's nothing to manage.
-         */
-        get: operations["teacher_portal_v1_billing_teacher_portal_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/contact/lead": {
         parameters: {
             query?: never;
@@ -4278,42 +4255,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/webhooks/stripe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stripe Webhook
-         * @description Handle Stripe subscription lifecycle for teacher accounts.
-         *
-         *     Events we care about:
-         *       - checkout.session.completed       → flip to Pro + active, track sub id
-         *       - customer.subscription.updated    → reflect status (only for current sub)
-         *       - customer.subscription.deleted    → flip back to free, clear sub id
-         *
-         *     Hardened against (a) redelivery — every event_id is recorded in
-         *     stripe_processed_events and reprocessing short-circuits — and
-         *     (b) out-of-order delivery — `customer.subscription.updated` only
-         *     acts when the event's subscription id matches the user's tracked
-         *     `stripe_subscription_id`, so a late `active` event for an
-         *     already-deleted sub can't re-promote a cancelled user.
-         *
-         *     Signature verification is enforced in production. In dev (no
-         *     webhook secret configured) we skip it so the Stripe CLI can fire
-         *     test events without setup overhead.
-         */
-        post: operations["stripe_webhook_v1_webhooks_stripe_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/work/submit": {
         parameters: {
             query?: never;
@@ -5997,11 +5938,6 @@ export interface components {
             /** Byte Count */
             byte_count: number;
         };
-        /** PortalResponse */
-        PortalResponse: {
-            /** Portal Url */
-            portal_url: string;
-        };
         /** PracticeActivitySetSummary */
         PracticeActivitySetSummary: {
             /** Course Id */
@@ -7568,11 +7504,6 @@ export interface components {
             email: string;
             /** Grade Level */
             grade_level: number;
-            /**
-             * Has Stripe Customer
-             * @default false
-             */
-            has_stripe_customer: boolean;
             /**
              * Id
              * Format: uuid
@@ -9802,26 +9733,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teacher_portal_v1_billing_teacher_portal_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PortalResponse"];
                 };
             };
         };
@@ -14645,39 +14556,6 @@ export interface operations {
             query?: never;
             header?: {
                 authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    stripe_webhook_v1_webhooks_stripe_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "stripe-signature"?: string | null;
             };
             path?: never;
             cookie?: never;

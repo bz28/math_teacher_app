@@ -28,7 +28,6 @@ dependencies = [
     "email-validator==2.3.0",
     "slowapi==0.1.10",
     "resend==2.32.2",
-    "stripe==15.5.1",
     "pillow==12.3.0",  # EXIF-transpose + downscale student photos before vision (api/core/image_utils) — RUNTIME dep, imported at app startup
     "pypdfium2==5.14.0",  # render PDF pages to images so a drawing on a PDF upload can be cropped (api/core/image_utils) — RUNTIME dep
     "boto3==1.43.120",  # S3 client for the homework-photo bucket (api/core/photo_store) — RUNTIME dep

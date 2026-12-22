@@ -96,7 +96,6 @@ export interface User {
   subscription_provider: string | null;
   subscription_expires_at: string | null;
   is_pro: boolean;
-  has_stripe_customer: boolean;
   /** A teacher whose school was deactivated: the API refuses every teacher
    *  route, and the app shows why in place of the portal. */
   school_access_ended: boolean;
@@ -3910,14 +3909,5 @@ export const contact = {
       keepalive: true,
       body: JSON.stringify(data),
     });
-  },
-};
-
-// Teacher Pro billing: only the Stripe customer portal, for the subscribers
-// from before Veradic became schools-only (nothing new is sold). Student
-// plans go through @/services/revenuecat.
-export const billing = {
-  teacherPortal() {
-    return apiFetch<{ portal_url: string }>("/billing/teacher-portal");
   },
 };

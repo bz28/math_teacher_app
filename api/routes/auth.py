@@ -642,7 +642,6 @@ async def me(
         subscription_provider=user.subscription_provider,
         subscription_expires_at=user.subscription_expires_at,
         is_pro=is_pro(user) or is_pro_via_school,
-        has_stripe_customer=bool(user.stripe_customer_id),
         school_access_ended=await teacher_access_ended(
             db, user.role, user.school_id, is_preview=user.is_preview,
         ),

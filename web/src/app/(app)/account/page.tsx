@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { useAuthStore } from "@/stores/auth";
 import { useEntitlementStore } from "@/stores/entitlements";
 import { getManagementUrl } from "@/services/revenuecat";
-import { auth as authApi, billing, ApiError } from "@/lib/api";
+import { auth as authApi, ApiError } from "@/lib/api";
 import { Badge, Button, Modal, PasswordInput } from "@/components/ui";
 import { PageMasthead } from "@/components/shared/page-masthead";
 
@@ -26,9 +26,6 @@ export default function AccountPage() {
   // /entitlements yet should hide all upgrade affordances.
   const isSchoolAffiliated = !!user?.school_id;
   const isTeacher = user?.role === "teacher";
-  // Stripe-paying teachers must route to the Stripe Customer Portal,
-  // not RevenueCat — RevenueCat doesn't know about them.
-  const useStripePortal = user?.subscription_provider === "stripe";
   const loaded = useEntitlementStore((s) => s.loaded);
   const dailySessionsUsed = useEntitlementStore((s) => s.dailySessionsUsed);
   const dailySessionsLimit = useEntitlementStore((s) => s.dailySessionsLimit);
@@ -40,10 +37,6 @@ export default function AccountPage() {
 
   const [portalLoading, setPortalLoading] = useState(false);
   const [portalError, setPortalError] = useState<string | null>(null);
-  // Stripe portal 404s without a stripe_customer_id (admin-set is_pro=true
-  // user, wiped customer row). Disable up-front rather than silent-fail
-  // mid-click.
-  const canManageStripe = !useStripePortal || user?.has_stripe_customer === true;
 
   // Delete account state
   const [showConfirm, setShowConfirm] = useState(false);
@@ -135,17 +128,12 @@ export default function AccountPage() {
     setPortalLoading(true);
     setPortalError(null);
     try {
-      if (useStripePortal) {
-        const { portal_url } = await billing.teacherPortal();
-        window.location.assign(portal_url);
-      } else {
-        const url = await getManagementUrl(user.id);
-        if (!url) {
-          setPortalError("Couldn't open the management portal. Please try again later.");
-          return;
-        }
-        window.location.assign(url);
+      const url = await getManagementUrl(user.id);
+      if (!url) {
+        setPortalError("Couldn't open the management portal. Please try again later.");
+        return;
       }
+      window.location.assign(url);
     } catch {
       setPortalError("Couldn't open the management portal. Please try again later.");
     } finally {
@@ -217,11 +205,9 @@ export default function AccountPage() {
         </div>
       </div>
 
-      {/* Subscription card — a personal subscription to manage: a free
-          student's self-study plan, or a Teacher Pro subscription from
-          before Veradic became schools-only (every teacher has a school,
-          so that one shows whatever the affiliation). */}
-      {isPro && (useStripePortal || !isSchoolAffiliated) && (
+      {/* Subscription card — hidden for school students (no personal
+          subscription to manage). */}
+      {isPro && !isSchoolAffiliated && (
         <motion.section
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -252,8 +238,7 @@ export default function AccountPage() {
           )}
           <button
             onClick={openPortal}
-            disabled={portalLoading || !canManageStripe}
-            title={canManageStripe ? undefined : "Subscription management is unavailable for this account. Contact support if you need to make a change."}
+            disabled={portalLoading}
             className="mt-5 w-full rounded-[--radius-pill] border border-border py-2.5 text-sm font-bold text-text-primary transition-colors hover:bg-primary-bg disabled:cursor-not-allowed disabled:opacity-50"
           >
             {portalLoading ? "Loading..." : "Manage Subscription"}
