@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { teacher, EntitlementError, type BankJob } from "@/lib/api";
-import { useUpgradePrompt } from "@/hooks/use-upgrade-prompt";
+import { teacher, type BankJob } from "@/lib/api";
 
 /**
  * Small dialog: pick how many variations + optional constraint, then
@@ -23,7 +22,6 @@ export function GenerateSimilarDialog({
   const [constraint, setConstraint] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { showUpgrade, UpgradeModal } = useUpgradePrompt();
 
   const submit = async () => {
     setBusy(true);
@@ -35,17 +33,12 @@ export function GenerateSimilarDialog({
       });
       onStarted(job);
     } catch (e) {
-      if (e instanceof EntitlementError && e.isLimit) {
-        showUpgrade(e.entitlement, e.message);
-      } else {
-        setError(e instanceof Error ? e.message : "Failed to start");
-      }
+      setError(e instanceof Error ? e.message : "Failed to start");
       setBusy(false);
     }
   };
 
   return (
-    <>
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
       onClick={onClose}
@@ -129,7 +122,5 @@ export function GenerateSimilarDialog({
         </div>
       </form>
     </div>
-    {UpgradeModal}
-    </>
   );
 }

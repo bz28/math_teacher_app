@@ -119,15 +119,9 @@ You can state the expected level in your syllabus and on each assignment descrip
 
 ---
 
-## Subscription tiers
+## Access
 
-Veradic offers:
-
-- **Free** — limited daily session count for teachers exploring the platform
-- **Teacher Pro** — unlimited practice generation for individual teachers, billed monthly or annually
-- **School / District** — full classroom features (sections, grading, integrity workflow, district admin dashboard) under a per-school agreement with a signed Data Privacy Agreement
-
-If your district has signed an agreement, you'll have full school access without managing personal billing.
+Veradic is sold to schools and districts under a per-school agreement with a signed Data Privacy Agreement; there's no personal plan to buy and no daily limit on generating problems. Your access comes with your school's: if your school's agreement ends, signing in shows "Your school's Veradic access has ended. Contact your school administrator."
 
 ---
 

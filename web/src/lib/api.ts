@@ -97,6 +97,9 @@ export interface User {
   subscription_expires_at: string | null;
   is_pro: boolean;
   has_stripe_customer: boolean;
+  /** A teacher whose school was deactivated: the API refuses every teacher
+   *  route, and the app shows why in place of the portal. */
+  school_access_ended: boolean;
   is_preview: boolean;
   mfa_enabled: boolean;
   /** First-run onboarding tours already seen, keyed by persona
@@ -3891,25 +3894,11 @@ export const contact = {
   },
 };
 
-// Teacher Stripe billing (separate from RevenueCat-based student plans
-// in @/services/revenuecat). The backend endpoints are gated to
-// role=teacher (checkout) and to users with a stripe_customer_id
-// (portal) — the frontend mirrors that gating in /pricing.
+// Teacher Pro billing: only the Stripe customer portal, for the subscribers
+// from before Veradic became schools-only (nothing new is sold). Student
+// plans go through @/services/revenuecat.
 export const billing = {
-  teacherCheckout() {
-    return apiFetch<{ checkout_url: string }>("/billing/teacher-checkout", {
-      method: "POST",
-      body: "{}",
-    });
-  },
-
   teacherPortal() {
     return apiFetch<{ portal_url: string }>("/billing/teacher-portal");
-  },
-
-  teacherUsage() {
-    return apiFetch<{ used: number; limit: number; bypass: boolean }>(
-      "/billing/teacher-usage",
-    );
   },
 };

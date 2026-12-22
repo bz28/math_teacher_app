@@ -4,14 +4,12 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   teacher,
-  EntitlementError,
   type TeacherDocument,
   type TeacherRubric,
   type TeacherUnit,
 } from "@/lib/api";
 import { hasRubricText, normalizeRubric } from "@/lib/rubric";
 import { MAX_TOTAL_POINTS } from "@/lib/points";
-import { useUpgradePrompt } from "@/hooks/use-upgrade-prompt";
 import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 import { topUnits } from "@/lib/units";
 import { useAsyncAction } from "@/components/school/shared/use-async-action";
@@ -94,7 +92,6 @@ export function NewHomeworkModal({
   ) => void;
 }) {
   const { busy, error, setError, run } = useAsyncAction();
-  const { showUpgrade, UpgradeModal, isUpgradeOpen } = useUpgradePrompt();
   const reduceMotion = useReducedMotion();
 
   const [step, setStep] = useState<Step>(1);
@@ -339,19 +336,7 @@ export function NewHomeworkModal({
           params: persistGenerationParams(params),
         });
         sessionStorage.setItem(`hw-gen-${id}`, JSON.stringify([job.id]));
-      } catch (e) {
-        if (e instanceof EntitlementError && e.isLimit) {
-          // Cap hit: roll back the draft we just created so the
-          // teacher's course doesn't get littered with empty drafts.
-          // Best-effort — orphan visible on next load if delete fails.
-          try {
-            await teacher.deleteAssignment(id);
-          } catch {
-            // Non-fatal — orphan persists, teacher can delete later.
-          }
-          showUpgrade(e.entitlement, e.message);
-          return;
-        }
+      } catch {
         startedGeneration = false;
       }
       onCreated(id, { startedGeneration });
@@ -401,14 +386,14 @@ export function NewHomeworkModal({
   // Backdrop / Escape are suppressed together while a create or upload is
   // mid-flight so a stray dismiss can't orphan an in-flight request.
   const dismissible = !busy && !uploads.hasInflightUploads;
-  // Suppress this wizard's Escape-to-close while the upgrade prompt OR the
-  // discard-confirm is stacked on top, so a dismiss hits only the top
+  // Suppress this wizard's Escape-to-close while the discard-confirm or
+  // the copy dialog is stacked on top, so a dismiss hits only the top
   // layer — not the whole wizard (which would discard the teacher's work).
   // When the form is dirty, a dismiss attempt raises the discard prompt
   // instead of closing outright.
   const { panelRef, requestClose } = useDialogDismiss({
     onClose,
-    dismissible: dismissible && !isUpgradeOpen && !confirmingDiscard && !copyOpen,
+    dismissible: dismissible && !confirmingDiscard && !copyOpen,
     confirmClose: () => isDirty,
     onConfirmClose: () => setConfirmingDiscard(true),
   });
@@ -704,7 +689,6 @@ export function NewHomeworkModal({
           </div>
         </div>
       </div>
-      {UpgradeModal}
       {copyOpen && (
         <CopyPastHomeworkDialog intoCourseId={courseId} onClose={() => setCopyOpen(false)} />
       )}

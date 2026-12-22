@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   teacher,
-  EntitlementError,
   type TeacherAssignment,
   type TeacherDocument,
 } from "@/lib/api";
@@ -12,7 +11,6 @@ import { MathText } from "@/components/shared/math-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAsyncAction } from "@/components/school/shared/use-async-action";
 import { useDocumentUploads } from "@/hooks/use-document-uploads";
-import { useUpgradePrompt } from "@/hooks/use-upgrade-prompt";
 import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 import {
   AssignmentDetailsStep,
@@ -65,7 +63,6 @@ export function NewPracticeModal({
   const [step, setStep] = useState<Step>(1);
   const [sourceMode, setSourceMode] = useState<SourceMode>("clone");
   const { busy, error, setError, run } = useAsyncAction();
-  const { showUpgrade, UpgradeModal, isUpgradeOpen } = useUpgradePrompt();
 
   // ── Step 1 state (clone-mode only) ──
   const [hws, setHws] = useState<TeacherAssignment[]>([]);
@@ -257,19 +254,7 @@ export function NewPracticeModal({
           constraint: topicHint.trim() || null,
         });
         sessionStorage.setItem(`hw-gen-${id}`, JSON.stringify([job.id]));
-      } catch (e) {
-        if (e instanceof EntitlementError && e.isLimit) {
-          // Cap hit: roll back the draft we just created so the
-          // teacher's course doesn't get littered with empty drafts.
-          // Best-effort — orphan visible on next load if delete fails.
-          try {
-            await teacher.deleteAssignment(id);
-          } catch {
-            // Non-fatal.
-          }
-          showUpgrade(e.entitlement, e.message);
-          return;
-        }
+      } catch {
         startedGeneration = false;
       }
       onCreated(id, { startedGeneration });
@@ -287,12 +272,7 @@ export function NewPracticeModal({
   // Backdrop / Escape suppressed together while a request or upload is
   // mid-flight so a stray dismiss can't orphan an in-flight create.
   const dismissible = !busy && !uploads.hasInflightUploads;
-  // Suppress Escape-to-close while the upgrade prompt is stacked on top,
-  // so Escape dismisses only the prompt — not the whole wizard.
-  const { panelRef, requestClose } = useDialogDismiss({
-    onClose,
-    dismissible: dismissible && !isUpgradeOpen,
-  });
+  const { panelRef, requestClose } = useDialogDismiss({ onClose, dismissible });
 
   // Why the step-1 clone action is disabled, surfaced inline beside it.
   // Steps 2–3 validate on click (so their buttons aren't pre-disabled),
@@ -307,7 +287,6 @@ export function NewPracticeModal({
           : null;
 
   return (
-    <>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[color:var(--color-overlay)] p-4 backdrop-blur-sm"
       onClick={() => {
@@ -538,8 +517,6 @@ export function NewPracticeModal({
         </div>
       </div>
     </div>
-    {UpgradeModal}
-    </>
   );
 }
 
