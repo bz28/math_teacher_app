@@ -50,6 +50,7 @@ from api.core.mfa import (
     send_mfa_code_email,
     verify_code,
 )
+from api.core.school_status import INACTIVE_SCHOOL_DETAIL, school_is_inactive
 from api.database import get_db
 from api.middleware.auth import get_current_user_full
 from api.middleware.rate_limit import address_key, limiter
@@ -217,26 +218,21 @@ async def register(
         )).scalar_one_or_none()
         if not join_section_obj:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid join code")
+        join_course = (await db.execute(
+            select(Course).where(Course.id == join_section_obj.course_id)
+        )).scalar_one_or_none()
+        # A deactivated school's codes stop admitting new students, the
+        # same rule as every other way into a class. Checked before
+        # "closed": reopening the class can't help a student here.
+        if join_course and await school_is_inactive(db, join_course.school_id):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=INACTIVE_SCHOOL_DETAIL)
         if not join_section_obj.enrollment_open:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="This class is closed to new students right now. "
                        "Ask your teacher to reopen it or send you an invite.",
             )
-        join_course = (await db.execute(
-            select(Course).where(Course.id == join_section_obj.course_id)
-        )).scalar_one_or_none()
         if join_course and join_course.school_id is not None:
-            # Same rule as the class-invite path (_load_section_invite): a
-            # deactivated school's codes stop admitting new students.
-            join_school = (await db.execute(
-                select(School).where(School.id == join_course.school_id)
-            )).scalar_one_or_none()
-            if join_school is not None and not join_school.is_active:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="This class's school is no longer active on Veradic.",
-                )
             school_id = join_course.school_id
         # Join codes are a student-only enrollment path. Force the role
         # to student so a malicious caller can't combine role=teacher
@@ -423,7 +419,7 @@ async def _load_section_invite(
             select(School).where(School.id == course.school_id)
         )).scalar_one_or_none()
         if school is not None and not school.is_active:
-            raise HTTPException(status_code=status.HTTP_410_GONE, detail="School is no longer active")
+            raise HTTPException(status_code=status.HTTP_410_GONE, detail=INACTIVE_SCHOOL_DETAIL)
     return invite, section, course, school
 
 
