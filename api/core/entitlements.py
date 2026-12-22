@@ -51,18 +51,13 @@ def is_pro(user: object) -> bool:
 
 
 async def is_school_enrolled(db: AsyncSession, user_id: uuid.UUID) -> bool:
-    """Check if a student is enrolled in any section of an active
-    *institutional* school.
+    """Check if a student is enrolled in any section of an active school.
 
     Short-circuits: if the user has no enrollments at all (most users),
     we skip the expensive 5-table join entirely.
-
-    Indie-teacher students sit in kind='individual' schools after
-    bp1000059 — they don't get the institutional pro-tier bypass, so
-    the join filters by School.kind too.
     """
     from api.models.course import Course
-    from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+    from api.models.school import School
     from api.models.section import Section
     from api.models.section_enrollment import SectionEnrollment
 
@@ -76,7 +71,7 @@ async def is_school_enrolled(db: AsyncSession, user_id: uuid.UUID) -> bool:
         return False
 
     # Slow path: verify at least one enrollment is in an active
-    # institutional school. Course has school_id directly so we can
+    # school. Course has school_id directly so we can
     # skip the user/teacher hop.
     result = await db.execute(
         select(SectionEnrollment.id)
@@ -86,7 +81,6 @@ async def is_school_enrolled(db: AsyncSession, user_id: uuid.UUID) -> bool:
         .where(
             SectionEnrollment.student_id == user_id,
             School.is_active.is_(True),
-            School.kind == SCHOOL_KIND_INSTITUTIONAL,
         )
         .limit(1)
     )

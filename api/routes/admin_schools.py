@@ -24,7 +24,7 @@ from api.models.activity_log import ActivityLog
 from api.models.assignment import Submission, SubmissionGrade
 from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.teacher_invite import TeacherInvite
@@ -192,10 +192,6 @@ async def list_schools(
     # no student submission (grade/publish) into the school's activity.
     school_activity = activity_last_action_sq(ActivityLog.school_id)
 
-    # Filter out kind='individual' schools — those are synthetic
-    # personal containers auto-created for indie teachers (one per
-    # teacher). They aren't real partner schools and would otherwise
-    # explode this list with every solo signup.
     rows = (await db.execute(
         select(
             School,
@@ -218,7 +214,6 @@ async def list_schools(
         .outerjoin(failed_24h_q, failed_24h_q.c.school_id == School.id)
         .outerjoin(last_activity_q, last_activity_q.c.school_id == School.id)
         .outerjoin(school_activity, school_activity.c.gid == School.id)
-        .where(School.kind == SCHOOL_KIND_INSTITUTIONAL)
         .order_by(School.created_at.desc())
     )).all()
 

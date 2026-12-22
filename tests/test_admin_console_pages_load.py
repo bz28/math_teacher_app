@@ -42,11 +42,7 @@ from sqlalchemy import text
 
 from api.core.auth import create_access_token, hash_password
 from api.database import get_session_factory
-from api.models.school import (
-    SCHOOL_KIND_INDIVIDUAL,
-    SCHOOL_KIND_INSTITUTIONAL,
-    School,
-)
+from api.models.school import School
 from api.models.user import User
 from tests.conftest import auth_headers
 
@@ -114,27 +110,27 @@ async def _seed() -> str:
             password_hash=hash_password("x"), grade_level=99,
             role="admin", name="Admin",
         )
-        institutional = School(
-            name="Lincoln High", kind=SCHOOL_KIND_INSTITUTIONAL,
+        lincoln = School(
+            name="Lincoln High",
             contact_name="C", contact_email=f"c_{uuid.uuid4().hex[:6]}@s.com",
         )
-        personal = School(
-            name="Indie's classroom", kind=SCHOOL_KIND_INDIVIDUAL,
+        second = School(
+            name="Riverside High",
             contact_name="I", contact_email=f"i_{uuid.uuid4().hex[:6]}@s.com",
         )
-        s.add_all([admin, institutional, personal])
+        s.add_all([admin, lincoln, second])
         await s.flush()
 
         s.add_all([
             User(
                 email=f"staff_{uuid.uuid4().hex[:6]}@t.com",
                 password_hash=hash_password("x"), grade_level=12,
-                role="teacher", name="Staff Teacher", school_id=institutional.id,
+                role="teacher", name="Staff Teacher", school_id=lincoln.id,
             ),
             User(
-                email=f"indie_{uuid.uuid4().hex[:6]}@t.com",
+                email=f"second_{uuid.uuid4().hex[:6]}@t.com",
                 password_hash=hash_password("x"), grade_level=12,
-                role="teacher", name="Indie Teacher", school_id=personal.id,
+                role="teacher", name="Second Teacher", school_id=second.id,
             ),
             User(
                 email=f"stu_{uuid.uuid4().hex[:6]}@t.com",

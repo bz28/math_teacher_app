@@ -36,7 +36,7 @@ from api.models.question_edit import (
     FIELD_QUESTION,
     QuestionEdit,
 )
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.unit import Unit
 from api.models.user import User
@@ -59,7 +59,7 @@ async def _world() -> dict[str, Any]:
             grade_level=99, role="admin", name="A",
         )
         school = School(
-            name="Lincoln High", kind=SCHOOL_KIND_INDIVIDUAL,
+            name="Lincoln High",
             contact_name="Admin", contact_email="admin@lincoln.edu",
         )
         s.add_all([admin, school])

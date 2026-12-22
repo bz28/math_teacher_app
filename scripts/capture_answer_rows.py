@@ -30,7 +30,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment, AssignmentSection, Submission, SubmissionGrade
 from api.models.course import Course, CourseTeacher
 from api.models.question_bank import QuestionBankItem
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -85,7 +85,7 @@ SPECS: list[tuple[str, str, str | None, str, float]] = [
 async def seed() -> dict[str, str]:
     async with get_session_factory()() as s:
         suffix = uuid.uuid4().hex[:6]
-        school = School(name="Lincoln High", kind=SCHOOL_KIND_INDIVIDUAL,
+        school = School(name="Lincoln High",
                         contact_name="Demo", contact_email=f"rows_{suffix}@t.com")
         s.add(school)
         await s.flush()

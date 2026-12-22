@@ -25,7 +25,7 @@ from api.middleware.auth import CurrentUser
 from api.models.assignment import Assignment, Submission, SubmissionGrade
 from api.models.course import Course, CourseTeacher
 from api.models.question_bank import QuestionBankGenerationJob
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -58,7 +58,7 @@ async def _seed() -> dict[str, str]:
             grade_level=12, role="admin", name="Admin",
         )
         school = School(
-            name=f"School {tag}", kind=SCHOOL_KIND_INDIVIDUAL,
+            name=f"School {tag}",
             contact_name="C", contact_email=f"c_{tag}@s.com",
         )
         s.add_all([admin, school])
@@ -174,10 +174,8 @@ async def test_header_context(client: AsyncClient) -> None:
         headers=auth_headers(seeded["admin_token"]),
     )
     t = resp.json()["teacher"]
-    # School breadcrumb context — indie teacher's synthetic school.
-    assert t["school"] is not None
-    assert t["school"]["id"] == seeded["school_id"]
-    assert t["school"]["kind"] == SCHOOL_KIND_INDIVIDUAL
+    # School breadcrumb context.
+    assert t["school"] == {"id": seeded["school_id"], "name": t["school"]["name"]}
     # Teacher recency comes from ActivityLog, not sessions.
     assert t["last_active_at"] is not None
 
@@ -212,7 +210,7 @@ async def test_empty_teacher_usage_is_zeroed(client: AsyncClient) -> None:
             grade_level=12, role="admin", name="Admin",
         )
         school = School(
-            name=f"School {tag}", kind=SCHOOL_KIND_INDIVIDUAL,
+            name=f"School {tag}",
             contact_name="C", contact_email=f"c_{tag}@s.com",
         )
         s.add_all([admin, school])

@@ -32,7 +32,7 @@ from api.models.assignment import Assignment, Submission, SubmissionGrade
 from api.models.course import CourseTeacher
 from api.models.llm_call import LLMCall
 from api.models.question_bank import QuestionBankGenerationJob
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.session import Session
@@ -333,7 +333,6 @@ async def users(
             user_last_login.c.last_login,
             School.id.label("school_id"),
             School.name.label("school_name"),
-            School.kind.label("school_kind"),
         )
         .outerjoin(user_cost, user_cost.c.user_id == User.id)
         .outerjoin(user_sessions, user_sessions.c.user_id == User.id)
@@ -416,13 +415,9 @@ async def users(
                 "registered": r.created_at.isoformat(),
                 "subscription_tier": r.subscription_tier,
                 "subscription_status": r.subscription_status,
-                # Real (institutional) school only. Synthetic
-                # kind='individual' schools are the indie-teacher
-                # signal, not a partner — surfaced as no school.
                 "school": (
                     {"id": str(r.school_id), "name": r.school_name}
-                    if r.school_id is not None and r.school_kind != SCHOOL_KIND_INDIVIDUAL
-                    else None
+                    if r.school_id is not None else None
                 ),
                 "daily_usage": {
                     "sessions": r.daily_sessions,
@@ -946,8 +941,7 @@ async def teacher_students(
 ) -> dict[str, Any]:
     """Roster of every student enrolled in any of `teacher_id`'s sections.
 
-    Drives the per-teacher drill-in on the dashboard (both indie and
-    institutional). Same row shape as `/admin/users` so the frontend
+    Drives the per-teacher drill-in on the dashboard. Same row shape as `/admin/users` so the frontend
     reuses the existing row component — but slimmed to the columns
     the roster actually needs (no spend / classroom / daily-usage
     aggregates, since those don't make sense per-student in this
@@ -1085,18 +1079,15 @@ async def teacher_students(
         )
     )).scalar() or 0
 
-    # School context for the header breadcrumb. `kind` disambiguates the
-    # back-link: an `institutional` teacher links to their School page,
-    # an `individual` (indie) one back to the Independent Teachers list.
+    # School context for the header breadcrumb (→ the School page). Every
+    # teacher has one (ck_users_school_required_for_teacher).
     school: dict[str, str] | None = None
     if teacher.school_id:
         srow = (await db.execute(
-            select(School.id, School.name, School.kind).where(
-                School.id == teacher.school_id
-            )
+            select(School.id, School.name).where(School.id == teacher.school_id)
         )).one_or_none()
         if srow:
-            school = {"id": str(srow.id), "name": srow.name, "kind": srow.kind}
+            school = {"id": str(srow.id), "name": srow.name}
 
     # Teacher's own recency — ONE definition, because the page renders it
     # in three places (header verdict, caption, activity timeline) and they

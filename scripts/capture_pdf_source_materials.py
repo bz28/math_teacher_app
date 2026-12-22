@@ -34,7 +34,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course, CourseTeacher, Document
 from api.models.question_bank import QuestionBankGenerationJob, QuestionBankItem
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.unit import Unit
 from api.models.user import User
 from tests.harness.browser import HarnessBrowser
@@ -116,7 +116,7 @@ async def seed() -> dict[str, str]:
 
     async with get_session_factory()() as s:
         school = School(
-            name=f"Riverside High {tag}", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name=f"Riverside High {tag}",
             contact_name="Admin", contact_email=f"admin_{tag}@riverside.edu",
         )
         s.add(school)

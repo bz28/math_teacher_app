@@ -43,7 +43,7 @@ from api.models.assignment import Assignment, AssignmentSection, Submission, Sub
 from api.models.course import Course, CourseTeacher
 from api.models.practice_activity import PracticeActivity
 from api.models.question_bank import QuestionBankItem
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -98,7 +98,7 @@ async def seed() -> dict[str, Any]:
     now = datetime.now(UTC)
     tag = uuid.uuid4().hex[:6]
     async with get_session_factory()() as s:
-        school = School(name="Lincoln High School", kind=SCHOOL_KIND_INDIVIDUAL,
+        school = School(name="Lincoln High School",
                         contact_name="Demo", contact_email=f"lincoln_{tag}@t.com")
         s.add(school)
         await s.flush()

@@ -45,7 +45,7 @@ async def _seed() -> dict[str, str]:
             "RESTART IDENTITY CASCADE"
         ))
         school = School(
-            name="Riverside High", kind="institutional",
+            name="Riverside High",
             contact_name="Head", contact_email="head@riverside.test",
         )
         s.add(school)

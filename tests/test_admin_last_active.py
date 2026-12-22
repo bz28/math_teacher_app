@@ -17,7 +17,7 @@ from sqlalchemy import text
 from api.core.auth import create_access_token, hash_password
 from api.database import get_session_factory
 from api.models.activity_log import ActivityLog
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.user import User
 
 
@@ -89,7 +89,7 @@ async def test_school_last_active_at_reflects_activity_without_submission(
                      password_hash=hash_password("x"), grade_level=12,
                      role="admin", name="Admin")
         school = School(name=f"School {uuid.uuid4().hex[:6]}",
-                        kind=SCHOOL_KIND_INSTITUTIONAL, contact_name="C",
+                        contact_name="C",
                         contact_email=f"c_{uuid.uuid4().hex[:6]}@s.com")
         s.add_all([admin, school])
         await s.flush()

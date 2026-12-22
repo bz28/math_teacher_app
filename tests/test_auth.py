@@ -335,13 +335,12 @@ async def test_join_code_with_teacher_role_forces_student(client: AsyncClient) -
 
 
 @pytest.mark.asyncio
-async def test_indie_teacher_join_code_stamps_student_with_individual_school(
+async def test_indie_teacher_join_code_stamps_student_with_the_teachers_school(
     client: AsyncClient,
 ) -> None:
     """An indie teacher (one of the pre-beta self-signups) has a course +
     section + join code; a student joining via that
-    code must get the same school_id as the teacher (the synthetic
-    'individual' school). Without this, the student lands on the
+    code must get the same school_id as the teacher. Without this, the student lands on the
     consumer homepage instead of /school/student.
     """
     import uuid
@@ -351,18 +350,18 @@ async def test_indie_teacher_join_code_stamps_student_with_individual_school(
     from api.core.auth import hash_password
     from api.database import get_session_factory
     from api.models.course import Course, CourseTeacher
-    from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+    from api.models.school import School
     from api.models.section import Section
     from api.models.user import User
 
     tag = uuid.uuid4().hex[:6].lower()
 
     # Indie teachers can no longer sign up, but the ones who did keep
-    # their 'individual' school and still run classes, so seed one directly.
+    # their personal school and still run classes, so seed one directly.
     teacher_school_id = None
     async with get_session_factory()() as s:
         school = School(
-            name=f"Indie Teacher {tag}'s classroom", kind=SCHOOL_KIND_INDIVIDUAL,
+            name=f"Indie Teacher {tag}'s classroom",
             contact_name="Indie Teacher", contact_email=f"indie_{tag}@t.com",
         )
         s.add(school)
@@ -410,11 +409,6 @@ async def test_indie_teacher_join_code_stamps_student_with_individual_school(
         )).scalar_one()
         # Same school as the indie teacher — the fix.
         assert student.school_id == teacher_school_id
-
-        school = (await s.execute(
-            select(School).where(School.id == student.school_id)
-        )).scalar_one()
-        assert school.kind == SCHOOL_KIND_INDIVIDUAL
 
 
 TOUR_SEEN_URL = "/v1/auth/me/tour-seen"

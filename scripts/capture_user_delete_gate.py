@@ -35,7 +35,7 @@ from api.models.assignment import (
     SubmissionGrade,
 )
 from api.models.course import Course, CourseTeacher
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -63,7 +63,7 @@ async def seed() -> str:
             grade_level=99, role="admin", name="Operator",
         )
         school = School(
-            name="Lincoln High School", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name="Lincoln High School",
             contact_name="Dana Reyes", contact_email="dana@lincoln.k12.us",
         )
         s.add_all([admin, school])

@@ -686,8 +686,7 @@ export interface paths {
          * Teacher Students
          * @description Roster of every student enrolled in any of `teacher_id`'s sections.
          *
-         *     Drives the per-teacher drill-in on the dashboard (both indie and
-         *     institutional). Same row shape as `/admin/users` so the frontend
+         *     Drives the per-teacher drill-in on the dashboard. Same row shape as `/admin/users` so the frontend
          *     reuses the existing row component — but slimmed to the columns
          *     the roster actually needs (no spend / classroom / daily-usage
          *     aggregates, since those don't make sense per-student in this

@@ -37,7 +37,7 @@ from api.core.auth import create_access_token, hash_password
 from api.database import get_session_factory
 from api.models.assignment import Assignment, Submission
 from api.models.course import Course, CourseTeacher
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
@@ -126,7 +126,7 @@ async def seed() -> tuple[str, str]:
             grade_level=12, role="admin", name="Case File Admin",
         )
         school = School(
-            name="Lincoln High", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name="Lincoln High",
             contact_name="Demo", contact_email=f"cfr_{tag}@s.com",
         )
         s.add_all([admin, school])

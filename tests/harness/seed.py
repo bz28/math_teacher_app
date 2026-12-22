@@ -20,7 +20,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment, AssignmentSection, Submission, SubmissionGrade
 from api.models.course import Course, CourseTeacher
 from api.models.question_bank import FORMAT_MCQ, QuestionBankItem
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -46,10 +46,9 @@ class Seed:
 
 async def seed_world() -> Seed:
     async with get_session_factory()() as s:
-        # Teachers require a school (ck_users_school_required_for_teacher);
-        # mint an individual-kind school like the indie-teacher signup flow.
+        # Teachers require a school (ck_users_school_required_for_teacher).
         school = School(
-            name="Harness School", kind=SCHOOL_KIND_INDIVIDUAL,
+            name="Harness School",
             contact_name="Harness", contact_email="harness@t.com",
         )
         s.add(school)

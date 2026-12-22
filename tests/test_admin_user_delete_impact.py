@@ -41,7 +41,7 @@ from api.models.assignment import (
     SubmissionGrade,
 )
 from api.models.course import Course, CourseTeacher
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -74,7 +74,7 @@ async def _seed() -> dict:
             role="admin", name="Admin",
         )
         school = School(
-            name="Lincoln", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name="Lincoln",
             contact_name="C", contact_email=f"c_{uuid.uuid4().hex[:6]}@s.com",
         )
         s.add_all([admin, school])

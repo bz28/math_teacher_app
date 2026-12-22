@@ -147,11 +147,7 @@ export default function StudentDetail() {
 
   // Tell the rail which school this page is showing, so the switcher
   // can't name a different one an inch from the breadcrumb.
-  useScopeToSchool(
-    data?.student.school?.kind === "institutional"
-      ? data.student.school.id
-      : null,
-  );
+  useScopeToSchool(data?.student.school?.id ?? null);
 
   const visible = useMemo(
     () => (stageFilter ? (rows ?? []).filter((r) => r.stage === stageFilter) : rows ?? []),
@@ -335,7 +331,7 @@ export default function StudentDetail() {
   const s = data.student;
   const health = activityPill(activityStatus(s.last_active_at));
   const breadcrumb =
-    s.school && s.school.kind === "institutional"
+    s.school
       ? { to: `/schools/${s.school.id}`, label: s.school.name }
       : { to: "/users?role=student", label: "Students" };
 

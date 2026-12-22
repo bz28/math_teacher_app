@@ -12088,7 +12088,7 @@
     },
     "/v1/admin/users/{teacher_id}/students": {
       "get": {
-        "description": "Roster of every student enrolled in any of `teacher_id`'s sections.\n\nDrives the per-teacher drill-in on the dashboard (both indie and\ninstitutional). Same row shape as `/admin/users` so the frontend\nreuses the existing row component \u2014 but slimmed to the columns\nthe roster actually needs (no spend / classroom / daily-usage\naggregates, since those don't make sense per-student in this\nview).\n\nReturns 404 if the user doesn't exist or isn't a teacher \u2014 the\npage only makes sense for teachers, and a typo'd UUID shouldn't\nsilently return an empty list.",
+        "description": "Roster of every student enrolled in any of `teacher_id`'s sections.\n\nDrives the per-teacher drill-in on the dashboard. Same row shape as `/admin/users` so the frontend\nreuses the existing row component \u2014 but slimmed to the columns\nthe roster actually needs (no spend / classroom / daily-usage\naggregates, since those don't make sense per-student in this\nview).\n\nReturns 404 if the user doesn't exist or isn't a teacher \u2014 the\npage only makes sense for teachers, and a typo'd UUID shouldn't\nsilently return an empty list.",
         "operationId": "teacher_students_v1_admin_users__teacher_id__students_get",
         "parameters": [
           {

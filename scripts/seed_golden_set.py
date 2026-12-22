@@ -19,7 +19,7 @@ from api.core.auth import create_access_token, create_refresh_token, hash_passwo
 from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course, CourseTeacher
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.unit import Unit
 from api.models.user import User
 
@@ -44,7 +44,6 @@ async def seed() -> dict:
         suffix = uuid.uuid4().hex[:6]
         school = School(
             name="Golden Set Academy",
-            kind=SCHOOL_KIND_INDIVIDUAL,
             contact_name="Golden Set",
             contact_email=f"golden_{suffix}@t.com",
         )

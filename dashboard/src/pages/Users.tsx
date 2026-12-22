@@ -77,11 +77,10 @@ type MenuAction =
  *    Role change / plan / delete are intentionally withheld here.
  *  • **Admin**: grant/revoke admin (role change to student/teacher) +
  *    the invite lifecycle (resend / revoke a pending or expired invite).
- *  • **Individual** (no `school`, teacher/student): the full per-row ops.
+ *  • **Individual** (no `school`: a student outside any class; every
+ *    teacher has a school): the full per-row ops.
  *
- * A user is "school-associated" iff `school` is non-null — the backend
- * already maps the synthetic individual school to null, so `school`
- * being set means a real institutional affiliation.
+ * A user is "school-associated" iff `school` is non-null.
  */
 function menuActionsFor(u: UserRow, selfId: string | null): MenuAction[] {
   const isSelf = selfId !== null && u.id === selfId;

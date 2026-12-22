@@ -38,7 +38,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment, AssignmentSection, Submission, SubmissionGrade
 from api.models.course import Course, CourseTeacher
 from api.models.question_bank import QuestionBankItem
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.teacher_report import TeacherReport
@@ -132,7 +132,7 @@ P3_REASONING = (
 async def seed() -> dict[str, str]:
     tag = uuid.uuid4().hex[:6]
     async with get_session_factory()() as s:
-        school = School(name="Lincoln High", kind=SCHOOL_KIND_INSTITUTIONAL,
+        school = School(name="Lincoln High",
                         contact_name="Demo", contact_email=f"rdl_{tag}@s.com")
         admin = User(email=f"rdl_admin_{tag}@t.com", password_hash=hash_password("x"),
                      grade_level=12, role="admin", name="Founder")

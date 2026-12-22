@@ -30,7 +30,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment, Submission, SubmissionGrade
 from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -104,7 +104,6 @@ async def seeded() -> dict[str, Any]:
         )
         school = School(
             name="Lincoln High",
-            kind=SCHOOL_KIND_INSTITUTIONAL,
             contact_name="Contact", contact_email="c@s.com",
         )
         s.add_all([admin, school])
@@ -357,7 +356,7 @@ async def test_ownerless_section_lands_in_unassigned_bucket(
     async with get_session_factory()() as s:
         admin = User(email=f"a_{uuid.uuid4().hex[:6]}@t.com", password_hash=hash_password("x"),
                      grade_level=99, role="admin", name="Admin")
-        school = School(name="Orphan School", kind=SCHOOL_KIND_INSTITUTIONAL,
+        school = School(name="Orphan School",
                         contact_name="C", contact_email=f"o_{uuid.uuid4().hex[:6]}@s.com")
         s.add_all([admin, school])
         await s.flush()

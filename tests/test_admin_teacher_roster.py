@@ -2,8 +2,7 @@
 student roster drill-in.
 
 Covers:
-- Indie teacher's roster lists their enrolled students
-- Institutional teacher's roster works the same way
+- A teacher's roster lists their enrolled students
 - Distinct rows (one row per student even if enrolled in multiple of
   the teacher's sections)
 - 404 when the id is missing or refers to a non-teacher
@@ -19,7 +18,7 @@ from sqlalchemy import text
 from api.core.auth import create_access_token, hash_password
 from api.database import get_session_factory
 from api.models.course import Course, CourseTeacher
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
@@ -39,8 +38,8 @@ async def _truncate() -> None:
         await s.commit()
 
 
-async def _seed_classroom(*, school_kind: str) -> dict[str, str]:
-    """Seed an admin + teacher (linked to a school of the given kind) +
+async def _seed_classroom() -> dict[str, str]:
+    """Seed an admin + teacher (linked to a school) +
     two courses owned by the same teacher + one section in each + 3
     distinct students. Student #1 is enrolled in BOTH sections (across
     the two courses) to exercise the distinct() in the query — the
@@ -57,7 +56,6 @@ async def _seed_classroom(*, school_kind: str) -> dict[str, str]:
         )
         school = School(
             name=f"School {tag}",
-            kind=school_kind,
             contact_name="Contact",
             contact_email=f"c_{tag}@s.com",
         )
@@ -113,10 +111,10 @@ async def _seed_classroom(*, school_kind: str) -> dict[str, str]:
 
 
 @pytest.mark.asyncio
-async def test_indie_teacher_roster_lists_enrolled_students(
+async def test_teacher_roster_lists_enrolled_students(
     client: AsyncClient,
 ) -> None:
-    seeded = await _seed_classroom(school_kind=SCHOOL_KIND_INDIVIDUAL)
+    seeded = await _seed_classroom()
     resp = await client.get(
         f"/v1/admin/users/{seeded['teacher_id']}/students",
         headers=auth_headers(seeded["admin_token"]),
@@ -137,22 +135,8 @@ async def test_indie_teacher_roster_lists_enrolled_students(
 
 
 @pytest.mark.asyncio
-async def test_institutional_teacher_roster_works_the_same(
-    client: AsyncClient,
-) -> None:
-    seeded = await _seed_classroom(school_kind=SCHOOL_KIND_INSTITUTIONAL)
-    resp = await client.get(
-        f"/v1/admin/users/{seeded['teacher_id']}/students",
-        headers=auth_headers(seeded["admin_token"]),
-    )
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert body["total_students"] == 3
-
-
-@pytest.mark.asyncio
 async def test_roster_404_on_non_teacher(client: AsyncClient) -> None:
-    seeded = await _seed_classroom(school_kind=SCHOOL_KIND_INDIVIDUAL)
+    seeded = await _seed_classroom()
     # A student id passed where a teacher is expected.
     student_id = seeded["student_ids"][0]
     resp = await client.get(
@@ -164,7 +148,7 @@ async def test_roster_404_on_non_teacher(client: AsyncClient) -> None:
 
 @pytest.mark.asyncio
 async def test_roster_404_on_missing_id(client: AsyncClient) -> None:
-    seeded = await _seed_classroom(school_kind=SCHOOL_KIND_INDIVIDUAL)
+    seeded = await _seed_classroom()
     bogus = uuid.uuid4()
     resp = await client.get(
         f"/v1/admin/users/{bogus}/students",
@@ -175,7 +159,7 @@ async def test_roster_404_on_missing_id(client: AsyncClient) -> None:
 
 @pytest.mark.asyncio
 async def test_roster_requires_admin(client: AsyncClient) -> None:
-    seeded = await _seed_classroom(school_kind=SCHOOL_KIND_INDIVIDUAL)
+    seeded = await _seed_classroom()
     # Use a student token instead of admin.
     student_token = create_access_token(seeded["student_ids"][0], "student")
     resp = await client.get(

@@ -34,7 +34,7 @@ from api.models.question_bank import (
     QuestionBankGenerationJob,
     QuestionBankItem,
 )
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.unit import Unit
 from api.models.user import User
 from tests.generation_helpers import solver_for
@@ -204,7 +204,7 @@ async def _seed_world() -> dict[str, uuid.UUID]:
 
     async with get_session_factory()() as s:
         school = School(
-            name=f"School {tag}", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name=f"School {tag}",
             contact_name="Contact", contact_email=f"c_{tag}@s.com",
         )
         s.add(school)

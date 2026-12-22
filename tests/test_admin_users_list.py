@@ -3,8 +3,7 @@ list — plus the admin resend-invite endpoint.
 
 Covers the fields the Users tab depends on:
 - role filter scopes rows to a single role
-- the School column joins institutional schools, and hides synthetic
-  kind='individual' schools (the indie-teacher signal → no school)
+- the School column joins the user's school
 - the plan filter narrows by subscription tier
 - invite_status: pending → active once a login (refresh token) exists;
   expired when the set-password token has lapsed
@@ -22,11 +21,7 @@ from sqlalchemy import text
 
 from api.core.auth import create_access_token, hash_password
 from api.database import get_session_factory
-from api.models.school import (
-    SCHOOL_KIND_INDIVIDUAL,
-    SCHOOL_KIND_INSTITUTIONAL,
-    School,
-)
+from api.models.school import School
 from api.models.user import RefreshToken, User
 
 
@@ -67,20 +62,14 @@ async def test_role_filter_and_school_column(client: AsyncClient) -> None:
     tag = uuid.uuid4().hex[:6]
     async with get_session_factory()() as s:
         inst = School(
-            name="Riverside High", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name="Riverside High",
             contact_name="C", contact_email=f"c_{tag}@s.com",
         )
-        indie = School(
-            name="Indie Personal", kind=SCHOOL_KIND_INDIVIDUAL,
-            contact_name="C", contact_email=f"i_{tag}@s.com",
-        )
-        s.add_all([inst, indie])
+        s.add(inst)
         await s.flush()
         s.add_all([
             User(email=f"t_inst_{tag}@t.com", password_hash=hash_password("x"),
                  grade_level=0, role="teacher", name="Inst Teacher", school_id=inst.id),
-            User(email=f"t_indie_{tag}@t.com", password_hash=hash_password("x"),
-                 grade_level=0, role="teacher", name="Indie Teacher", school_id=indie.id),
             User(email=f"stu_{tag}@t.com", password_hash=hash_password("x"),
                  grade_level=8, role="student", name="Solo Student"),
         ])
@@ -92,12 +81,10 @@ async def test_role_filter_and_school_column(client: AsyncClient) -> None:
     body = resp.json()
     assert {u["role"] for u in body["users"]} == {"teacher"}
 
-    # Institutional school joins onto the row; the synthetic individual
-    # school is hidden (indie-teacher signal → no school).
+    # The teacher's school joins onto the row; the school-less student
+    # has none.
     inst_row = _row_for(body, f"t_inst_{tag}@t.com")
     assert inst_row["school"] == {"id": inst_row["school"]["id"], "name": "Riverside High"}
-    indie_row = _row_for(body, f"t_indie_{tag}@t.com")
-    assert indie_row["school"] is None
 
     # role=student excludes the teachers
     resp = await client.get("/v1/admin/users", params={"role": "student"}, headers=auth_headers(token))

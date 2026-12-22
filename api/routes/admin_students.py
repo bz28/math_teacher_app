@@ -185,11 +185,10 @@ async def student_detail(
     school: dict[str, str] | None = None
     if student.school_id:
         srow = (await db.execute(
-            select(School.id, School.name, School.kind)
-            .where(School.id == student.school_id)
+            select(School.id, School.name).where(School.id == student.school_id)
         )).one_or_none()
         if srow:
-            school = {"id": str(srow.id), "name": srow.name, "kind": srow.kind}
+            school = {"id": str(srow.id), "name": srow.name}
 
     # Sections the student sits in, each with the teacher who owns the
     # course — the "who do I email about this kid" column. A course can

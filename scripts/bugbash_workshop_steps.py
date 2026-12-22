@@ -36,7 +36,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment, AssignmentSection
 from api.models.course import Course, CourseTeacher
 from api.models.question_bank import QuestionBankItem
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -69,7 +69,7 @@ def st(t: str, d: str = "", fig: bool = False) -> dict:
 async def seed(items: list[dict], *, publish: bool = False, locked_prev: bool = False) -> dict:
     async with get_session_factory()() as s:
         sfx = uuid.uuid4().hex[:6]
-        school = School(name="Bash High", kind=SCHOOL_KIND_INDIVIDUAL,
+        school = School(name="Bash High",
                         contact_name="D", contact_email=f"d_{sfx}@t.com")
         s.add(school)
         await s.flush()

@@ -46,11 +46,7 @@ export default function TeacherDetail() {
 
   // Tell the rail which school this page is showing, so the switcher
   // can't sit there naming a different one an inch from the breadcrumb.
-  // Institutional only: an indie teacher's synthetic school isn't in the
-  // switcher's list, and publishing it would just move the contradiction.
-  useScopeToSchool(
-    data?.teacher.school?.kind === "institutional" ? data.teacher.school.id : null,
-  );
+  useScopeToSchool(data?.teacher.school?.id ?? null);
 
   const sectionNames = useMemo(
     () => Object.fromEntries((data?.sections ?? []).map((s) => [s.id, s.name])),
@@ -74,10 +70,10 @@ export default function TeacherDetail() {
   const health = activityPill(activityStatus(t.last_active_at));
 
   // Breadcrumb: a teacher trails back to their School page. Signup is
-  // invite-only, so every teacher has an institutional school; the Users
-  // directory is the fallback for a row that somehow doesn't.
+  // invite-only, so every teacher has a school; the Users directory is
+  // the fallback for a row that somehow doesn't.
   const breadcrumb =
-    t.school && t.school.kind === "institutional"
+    t.school
       ? { to: `/schools/${t.school.id}`, label: t.school.name }
       : { to: "/users?role=teacher", label: "Teachers" };
 

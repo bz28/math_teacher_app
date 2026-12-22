@@ -28,9 +28,8 @@ in already knowing who needs you).
 ## 2. Who it's for
 
 Three customer segments share one platform. The role model in code is
-`user.role ∈ {student, teacher, admin}`, and schools carry a `kind` of `institutional`
-vs `individual` (an indie teacher's own "school"), so the code supports both
-institution-backed and solo usage.
+`user.role ∈ {student, teacher, admin}`; every teacher belongs to a school, and there is
+one kind of school.
 
 **Sign-up is invite-only (private beta, since 2026-11-11).** Teachers join through a teacher
 invite from their school (after a demo); students join through a class invite or their
@@ -41,13 +40,13 @@ signed up before then keep their accounts.
 | Segment | Who | Job-to-be-done |
 |---|---|---|
 | **Students — school** | Enrolled in a teacher's section via invite/join-class | Do assigned homework by photographing work, see grades + feedback, practice weak spots. |
-| **Teachers** | Run courses/sections; institutional, or indie (pre-beta only) | Turn worksheets into trusted assignments, let AI grade + understanding-check the class, walk in knowing who is struggling and what to reteach — with far less grading time. |
+| **Teachers** | Run courses/sections at their school | Turn worksheets into trusted assignments, let AI grade + understanding-check the class, walk in knowing who is struggling and what to reteach — with far less grading time. |
 | **Schools / districts** | The institutions teachers belong to; the buyer for `/for-districts` | Roll Veradic out across teachers/classes with trust, privacy, and visibility into learning. |
 
 **Positioning (owner-confirmed):** **Build for teachers, sell to districts.** The teacher
 is the hero and daily user — the product has to win their love first; if teachers don't
 love it, nothing else matters. The **district is the buyer** and the expansion path (the
-`/for-districts` page and the `institutional` school kind), i.e. the sales motion, not the
+`/for-districts` page), i.e. the sales motion, not the
 daily user. The **student app is the input surface** that feeds the teacher's loop. So:
 teacher-first *product*, district *sales*.
 
