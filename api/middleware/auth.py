@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.auth import decode_access_token
+from api.core.school_status import school_is_inactive
 from api.database import get_db
 
 if TYPE_CHECKING:
@@ -16,12 +17,33 @@ if TYPE_CHECKING:
 
 security = HTTPBearer()
 
+TEACHER_ACCESS_ENDED_DETAIL = (
+    "Your school's Veradic access has ended. Contact your school administrator."
+)
+
 
 class CurrentUser:
-    def __init__(self, user_id: uuid.UUID, role: str, name: str = ""):
+    def __init__(
+        self, user_id: uuid.UUID, role: str, name: str = "",
+        school_id: uuid.UUID | None = None,
+    ):
         self.user_id = user_id
         self.role = role
         self.name = name
+        self.school_id = school_id
+
+
+async def teacher_access_ended(
+    db: AsyncSession, role: str, school_id: uuid.UUID | None,
+) -> bool:
+    """True for a teacher whose school an admin has deactivated.
+
+    Veradic is sold to schools, so a teacher's access is their school's:
+    when the school is deactivated, every teacher route refuses them
+    (`require_teacher`) and `/auth/me` tells the web to say why. Admins
+    aren't tied to a school and are never refused here.
+    """
+    return role == "teacher" and await school_is_inactive(db, school_id)
 
 
 async def get_current_user(
@@ -38,7 +60,8 @@ async def get_current_user(
     from api.models.user import User
 
     result = await db.execute(
-        select(User.is_active, User.name, User.email, User.role).where(User.id == user_id)
+        select(User.is_active, User.name, User.email, User.role, User.school_id)
+        .where(User.id == user_id)
     )
     row = result.one_or_none()
     if row is None:
@@ -49,7 +72,10 @@ async def get_current_user(
     # Read role from the DB, not the JWT — a role change (e.g. admin demotion via
     # PATCH /admin/users/{id}/role) must take effect immediately, not at token
     # expiry. The query above already runs each request, so this is free.
-    return CurrentUser(user_id=user_id, role=str(row.role), name=row.name or row.email)
+    return CurrentUser(
+        user_id=user_id, role=str(row.role), name=row.name or row.email,
+        school_id=row.school_id,
+    )
 
 
 async def get_current_user_full(
@@ -86,8 +112,13 @@ async def require_admin(
 
 async def require_teacher(
     current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> CurrentUser:
-    """Dependency that enforces teacher (or admin) role."""
+    """Dependency that enforces teacher (or admin) role, at a school that
+    still has Veradic. Every teacher route, AI generation included, goes
+    through here, so this is the one place a school's teachers lose access."""
     if current_user.role not in ("teacher", "admin"):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Teacher access required")
+    if await teacher_access_ended(db, current_user.role, current_user.school_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=TEACHER_ACCESS_ENDED_DETAIL)
     return current_user

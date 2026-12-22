@@ -86,14 +86,11 @@ class Settings(BaseSettings):
     revenuecat_webhook_secret: str = ""
     bypass_subscription: bool = False
 
-    # Stripe (teacher self-serve subscription)
+    # Stripe: the Teacher Pro subscriptions taken before Veradic became
+    # schools-only. Nothing new is sold; the webhook and the customer
+    # portal serve the remaining subscribers.
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
-    teacher_pro_stripe_price_id: str = ""
-    # /pricing redirects to the portal (no self-serve plans), so the
-    # remaining Teacher Pro subscribers come back to the portal or account.
-    stripe_checkout_success_url: str = "https://veradicai.com/school/teacher"
-    stripe_checkout_cancel_url: str = "https://veradicai.com/school/teacher"
     stripe_portal_return_url: str = "https://veradicai.com/account"
 
     @field_validator("cors_origins", "admin_alert_emails", mode="before")

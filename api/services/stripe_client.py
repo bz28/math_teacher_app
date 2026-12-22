@@ -18,13 +18,12 @@ def _init() -> None:
 
 
 def is_configured() -> bool:
-    """True when both the secret key and the teacher price are set.
+    """True when the secret key is set.
 
-    Both are required for the teacher-checkout endpoint to function.
-    Local dev / CI typically run with these empty and routes return
-    503 if hit without configuration.
+    Local dev / CI typically run with it empty, and the portal route
+    returns 503 if hit without configuration.
     """
-    return bool(settings.stripe_secret_key and settings.teacher_pro_stripe_price_id)
+    return bool(settings.stripe_secret_key)
 
 
 # Initialize on import so the first route handler doesn't pay the cost.

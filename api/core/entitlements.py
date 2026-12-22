@@ -12,15 +12,6 @@ from api.config import settings
 FREE_DAILY_SESSION_LIMIT = 5
 FREE_DAILY_CHAT_LIMIT = 20
 FREE_DAILY_IMAGE_SCAN_LIMIT = 3
-TEACHER_DAILY_GENERATION_LIMIT = 10
-
-# LLMCall.function string emitted by the teacher generation pipeline
-# (LLMMode.GENERATE_QUESTIONS in api/core/llm_client.py). Counted toward
-# the teacher daily-generation cap. Kept as a constant because the
-# entitlement enum value ("generate_problem") is intentionally the
-# *product* identifier shown to the frontend, distinct from the
-# *function* identifier in LLMCall rows.
-_GENERATE_FUNCTION = "generate_questions"
 
 
 class Entitlement(enum.StrEnum):
@@ -28,7 +19,6 @@ class Entitlement(enum.StrEnum):
     CHAT_MESSAGE = "chat_message"
     IMAGE_SCAN = "image_scan"
     WORK_DIAGNOSIS = "work_diagnosis"
-    GENERATE_PROBLEM = "generate_problem"
 
 
 class EntitlementError(Exception):
@@ -58,36 +48,6 @@ def is_pro(user: object) -> bool:
         return True
 
     return False
-
-
-async def is_school_active_teacher(db: AsyncSession, user: object) -> bool:
-    """Check if a teacher belongs to an active *institutional* school.
-
-    Teachers carry `school_id` directly on the user row (unlike students,
-    who link via SectionEnrollment), so this is a single-table lookup.
-    Used to bypass free-tier quotas for teachers whose school is paying.
-
-    Indie teachers post-bp1000059 have `school_id` pointing at a
-    synthetic kind='individual' school. They MUST NOT bypass the cap —
-    so the active-school check filters by kind too. Same business
-    behavior as the previous `school_id IS NULL` signal.
-    """
-    from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
-
-    role = getattr(user, "role", "")
-    school_id = getattr(user, "school_id", None)
-    if role != "teacher" or school_id is None:
-        return False
-
-    result = await db.execute(
-        select(School.is_active, School.kind).where(School.id == school_id)
-    )
-    row = result.first()
-    return bool(
-        row
-        and row.is_active
-        and row.kind == SCHOOL_KIND_INSTITUTIONAL,
-    )
 
 
 async def is_school_enrolled(db: AsyncSession, user_id: uuid.UUID) -> bool:
@@ -171,28 +131,16 @@ async def get_daily_llm_call_count(
     user_id: uuid.UUID,
     function_name: str,
     since: datetime | None = None,
-    *,
-    success_only: bool = False,
 ) -> int:
-    """Count LLM calls today for a specific function.
-
-    success_only=True filters to LLMCall.success=True — used for cap
-    enforcement so failed model calls don't burn a user's daily
-    allowance (a teacher whose 10 generation attempts all timed out
-    at the provider shouldn't see "0 problems / 10 used today").
-    """
+    """Count LLM calls today for a specific function."""
     from api.models.llm_call import LLMCall
 
-    where_clauses = [
-        LLMCall.user_id == user_id,
-        LLMCall.function == function_name,
-        LLMCall.created_at >= (since or today_start()),
-    ]
-    if success_only:
-        where_clauses.append(LLMCall.success.is_(True))
-
     result = await db.execute(
-        select(func.count()).select_from(LLMCall).where(*where_clauses)
+        select(func.count()).select_from(LLMCall).where(
+            LLMCall.user_id == user_id,
+            LLMCall.function == function_name,
+            LLMCall.created_at >= (since or today_start()),
+        )
     )
     return result.scalar_one()
 
@@ -269,38 +217,3 @@ async def check_entitlement(
 
     if entitlement == Entitlement.WORK_DIAGNOSIS:
         raise EntitlementError(entitlement, "Work diagnosis requires a Pro subscription")
-
-    if entitlement == Entitlement.GENERATE_PROBLEM:
-        # Teacher-only cap for now. Other roles fall through (no quota).
-        # When a student-side cap is needed, branch here on user.role.
-        if getattr(user, "role", "") != "teacher":
-            return
-        # Teachers backed by an active school skip the cap — their
-        # school is paying. Scoped to this entitlement so we don't
-        # silently lift other caps for school teachers.
-        if await is_school_active_teacher(db, user):
-            return
-        # Known TOCTOU limitation: the LLMCall row this counts is
-        # written by the async generation worker AFTER the route
-        # returns. N concurrent /generate requests for the same
-        # teacher all read the same pre-call count and all pass.
-        # Mitigations today: every route that hits this gate carries
-        # a slowapi @limiter.limit("3/minute") (generate_bank_questions,
-        # generate_similar_bank_questions, clone_homework_as_practice),
-        # bounding the worst-case race window to ~3 parallel
-        # requests, and the soft 10/day cap on a still-small user
-        # base. A proper fix (reservation counter on User incremented
-        # in the gate transaction) is tracked separately.
-        # success_only=True so a teacher whose attempts failed at
-        # the model doesn't burn their daily allowance.
-        count = await get_daily_llm_call_count(
-            db, user_id, _GENERATE_FUNCTION, cutoff, success_only=True,
-        )
-        if count >= TEACHER_DAILY_GENERATION_LIMIT:
-            raise EntitlementError(
-                entitlement,
-                f"Independent teacher accounts can generate {TEACHER_DAILY_GENERATION_LIMIT}"
-                " AI problems per day. School accounts have no daily limit.",
-                is_limit=True,
-            )
-        return

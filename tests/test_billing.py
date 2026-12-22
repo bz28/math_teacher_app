@@ -1,4 +1,5 @@
-"""Stripe Checkout + Customer Portal endpoint tests.
+"""Teacher Pro Stripe tests: the Customer Portal and the webhook that
+serve the subscribers from before Veradic became schools-only.
 
 Mocks the Stripe SDK end-to-end — no real API calls.
 """
@@ -17,16 +18,11 @@ from api.models.user import User
 
 from .conftest import auth_headers
 
-CHECKOUT_URL = "/v1/billing/teacher-checkout"
 PORTAL_URL = "/v1/billing/teacher-portal"
-USAGE_URL = "/v1/billing/teacher-usage"
 
-# Stripe settings have to be non-empty for `is_configured()` to pass.
-# The patch decorator stubs both fields; the real env stays unset.
-STRIPE_PATCH = {
-    "stripe_secret_key": "sk_test_dummy",
-    "teacher_pro_stripe_price_id": "price_dummy",
-}
+# The secret key has to be non-empty for `is_configured()` to pass. The
+# patch stubs it; the real env stays unset.
+STRIPE_SECRET_KEY = "sk_test_dummy"
 
 
 async def _make_user(*, role: str, stripe_customer_id: str | None = None) -> tuple[User, str]:
@@ -51,15 +47,11 @@ def _patch_settings():
     """Patch the billing-module settings without touching the global env."""
     return patch.multiple(
         "api.routes.billing.settings",
-        stripe_secret_key=STRIPE_PATCH["stripe_secret_key"],
-        teacher_pro_stripe_price_id=STRIPE_PATCH["teacher_pro_stripe_price_id"],
-        stripe_checkout_success_url="https://example.com/success",
-        stripe_checkout_cancel_url="https://example.com/cancel",
+        stripe_secret_key=STRIPE_SECRET_KEY,
         stripe_portal_return_url="https://example.com/portal-return",
     ), patch.multiple(
         "api.services.stripe_client.settings",
-        stripe_secret_key=STRIPE_PATCH["stripe_secret_key"],
-        teacher_pro_stripe_price_id=STRIPE_PATCH["teacher_pro_stripe_price_id"],
+        stripe_secret_key=STRIPE_SECRET_KEY,
     )
 
 
@@ -69,147 +61,20 @@ class _FakeSession:
         self.id = sid
 
 
-class _FakeCustomer:
-    def __init__(self, cid: str = "cus_test_fake") -> None:
-        self.id = cid
-
-
 @pytest.mark.asyncio
-async def test_checkout_rejects_unconfigured(client: AsyncClient) -> None:
+async def test_portal_rejects_unconfigured(client: AsyncClient) -> None:
     """503 when Stripe isn't configured (default for CI/dev)."""
+    _, token = await _make_user(role="teacher", stripe_customer_id="cus_x")
+    resp = await client.get(PORTAL_URL, headers=auth_headers(token))
+    assert resp.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_checkout_is_gone(client: AsyncClient) -> None:
+    """Teacher Pro isn't sold: there's no checkout to start."""
     _, token = await _make_user(role="teacher")
-    resp = await client.post(CHECKOUT_URL, headers=auth_headers(token))
-    assert resp.status_code == 503
-
-
-@pytest.mark.asyncio
-async def test_checkout_rejects_student(client: AsyncClient) -> None:
-    """Students aren't allowed on the teacher checkout endpoint."""
-    _, token = await _make_user(role="student")
-    s1, s2 = _patch_settings()
-    with s1, s2:
-        resp = await client.post(CHECKOUT_URL, headers=auth_headers(token))
-    assert resp.status_code == 403
-
-
-@pytest.mark.asyncio
-async def test_checkout_returns_url_for_teacher(client: AsyncClient) -> None:
-    """A teacher gets a Stripe Checkout URL back. Customer ID is persisted."""
-    user, token = await _make_user(role="teacher")
-
-    fake_customer = _FakeCustomer(cid="cus_TEST_NEW")
-    fake_session = _FakeSession(url="https://checkout.stripe.com/session/test")
-
-    s1, s2 = _patch_settings()
-    with (
-        s1,
-        s2,
-        patch("stripe.Customer.create", return_value=fake_customer) as create_cust,
-        patch("stripe.checkout.Session.create", return_value=fake_session) as create_sess,
-    ):
-        resp = await client.post(CHECKOUT_URL, headers=auth_headers(token))
-
-    assert resp.status_code == 200, resp.text
-    assert resp.json() == {"checkout_url": "https://checkout.stripe.com/session/test"}
-    create_cust.assert_called_once()
-    create_sess.assert_called_once()
-
-    # Customer ID persisted on the user row.
-    async with get_session_factory()() as s:
-        refreshed = (await s.execute(select(User).where(User.id == user.id))).scalar_one()
-        assert refreshed.stripe_customer_id == "cus_TEST_NEW"
-
-
-@pytest.mark.asyncio
-async def test_checkout_reuses_existing_customer(client: AsyncClient) -> None:
-    """If the user already has a stripe_customer_id, don't create a new one."""
-    _, token = await _make_user(role="teacher", stripe_customer_id="cus_existing")
-    fake_session = _FakeSession(url="https://checkout.stripe.com/session/reuse")
-
-    s1, s2 = _patch_settings()
-    with (
-        s1,
-        s2,
-        patch("stripe.Customer.create") as create_cust,
-        patch("stripe.checkout.Session.create", return_value=fake_session) as create_sess,
-    ):
-        resp = await client.post(CHECKOUT_URL, headers=auth_headers(token))
-
-    assert resp.status_code == 200
-    create_cust.assert_not_called()
-    create_sess.assert_called_once()
-    # Confirm it used the existing customer id.
-    kwargs = create_sess.call_args.kwargs
-    assert kwargs["customer"] == "cus_existing"
-
-
-@pytest.mark.asyncio
-async def test_checkout_recovers_from_stale_customer(client: AsyncClient) -> None:
-    """If Stripe's customer was deleted server-side, the route should
-    self-heal: null the stale id, mint a fresh customer, retry the
-    Session.create, and return success. Covers
-    _create_checkout_session_with_recovery."""
-    user, token = await _make_user(role="teacher", stripe_customer_id="cus_stale")
-    fake_new_customer = _FakeCustomer(cid="cus_recovered")
-    fake_session = _FakeSession(url="https://checkout.stripe.com/session/recovered")
-
-    # First Session.create raises "No such customer", second succeeds.
-    session_create = patch(
-        "stripe.checkout.Session.create",
-        side_effect=[
-            stripe.InvalidRequestError("No such customer: 'cus_stale'", param="customer"),
-            fake_session,
-        ],
-    )
-    s1, s2 = _patch_settings()
-    with (
-        s1,
-        s2,
-        patch("stripe.Customer.create", return_value=fake_new_customer) as create_cust,
-        session_create as create_sess,
-    ):
-        resp = await client.post(CHECKOUT_URL, headers=auth_headers(token))
-
-    assert resp.status_code == 200, resp.text
-    assert resp.json() == {"checkout_url": "https://checkout.stripe.com/session/recovered"}
-    # New customer minted exactly once after the stale-id error.
-    create_cust.assert_called_once()
-    # Session.create called twice — initial attempt + retry.
-    assert create_sess.call_count == 2
-    # Second call uses the new customer id.
-    assert create_sess.call_args_list[1].kwargs["customer"] == "cus_recovered"
-    # User row picked up the fresh id.
-    async with get_session_factory()() as s:
-        refreshed = (await s.execute(select(User).where(User.id == user.id))).scalar_one()
-        assert refreshed.stripe_customer_id == "cus_recovered"
-
-
-@pytest.mark.asyncio
-async def test_checkout_recovery_retry_fails_returns_503(client: AsyncClient) -> None:
-    """If the post-recover Session.create itself fails, surface a clean
-    503 instead of a 500. Covers the nested-error path that previously
-    bubbled as an unhandled StripeError."""
-    _, token = await _make_user(role="teacher", stripe_customer_id="cus_stale")
-    fake_new_customer = _FakeCustomer(cid="cus_recovered_but_doomed")
-
-    session_create = patch(
-        "stripe.checkout.Session.create",
-        side_effect=[
-            stripe.InvalidRequestError("No such customer: 'cus_stale'", param="customer"),
-            stripe.APIConnectionError("Stripe is having a moment"),
-        ],
-    )
-    s1, s2 = _patch_settings()
-    with (
-        s1,
-        s2,
-        patch("stripe.Customer.create", return_value=fake_new_customer),
-        session_create,
-    ):
-        resp = await client.post(CHECKOUT_URL, headers=auth_headers(token))
-
-    assert resp.status_code == 503
-    assert "temporarily unavailable" in resp.text.lower()
+    resp = await client.post("/v1/billing/teacher-checkout", headers=auth_headers(token))
+    assert resp.status_code in (404, 405)
 
 
 @pytest.mark.asyncio
@@ -558,169 +423,3 @@ async def test_stripe_webhook_rejects_unconfigured_prod(client: AsyncClient) -> 
     ):
         resp = await client.post(STRIPE_WEBHOOK_URL, json=payload)
     assert resp.status_code == 503
-
-
-# ── /billing/teacher-usage ──────────────────────────────────────────────
-
-
-async def _log_generate_problem(user_id: uuid.UUID, n: int) -> None:
-    """Insert N generate_problem LLMCall rows for `user_id` today."""
-    from datetime import UTC, datetime
-
-    from api.models.llm_call import LLMCall
-    async with get_session_factory()() as s:
-        for _ in range(n):
-            s.add(LLMCall(
-                user_id=user_id,
-                function="generate_questions",
-                model="claude-test",
-                input_tokens=0,
-                output_tokens=0,
-                latency_ms=0.0,
-                cost_usd=0.0,
-                success=True,
-                created_at=datetime.now(UTC),
-            ))
-        await s.commit()
-
-
-@pytest.mark.asyncio
-async def test_teacher_usage_rejects_student(client: AsyncClient) -> None:
-    """Students can't hit the teacher-usage endpoint (no meter pill on student side)."""
-    _, token = await _make_user(role="student")
-    resp = await client.get(USAGE_URL, headers=auth_headers(token))
-    assert resp.status_code == 403
-
-
-@pytest.mark.asyncio
-async def test_teacher_usage_independent_teacher(client: AsyncClient) -> None:
-    """Independent free teacher: returns the live count + cap, bypass=False."""
-    user, token = await _make_user(role="teacher")
-    await _log_generate_problem(user.id, 3)
-
-    resp = await client.get(USAGE_URL, headers=auth_headers(token))
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert body["used"] == 3
-    assert body["limit"] == 10
-    assert body["bypass"] is False
-
-
-@pytest.mark.asyncio
-async def test_teacher_usage_pro_teacher_bypasses(client: AsyncClient) -> None:
-    """Pro teacher: bypass=True so the frontend hides the pill entirely."""
-    async with get_session_factory()() as s:
-        teacher = User(
-            email=f"pro_usage_{uuid.uuid4().hex[:6]}@t.com",
-            name="Pro",
-            password_hash=hash_password("StrongPass1"),
-            grade_level=12,
-            role="teacher",
-            subscription_tier="pro",
-            subscription_status="active",
-        )
-        s.add(teacher)
-        await s.commit()
-        await s.refresh(teacher)
-        teacher_id = teacher.id
-
-    token = create_access_token(str(teacher_id), "teacher")
-    resp = await client.get(USAGE_URL, headers=auth_headers(token))
-    assert resp.status_code == 200
-    assert resp.json()["bypass"] is True
-
-
-@pytest.mark.asyncio
-async def test_generate_bank_questions_blocked_at_cap(client: AsyncClient) -> None:
-    """The generate-bank route now enforces the teacher daily cap.
-
-    With 10 generate_questions LLMCall rows from today, the 11th request
-    returns the EntitlementError contract (status 403, is_limit=True).
-    """
-
-    from api.models.assignment import Assignment
-    from api.models.course import Course, CourseTeacher
-    from api.models.unit import Unit
-
-    # Set up: a teacher with a course/unit/assignment + 10 prior calls.
-    user, token = await _make_user(role="teacher")
-    async with get_session_factory()() as s:
-        course = Course(name="Algebra", subject="math")
-        s.add(course)
-        await s.flush()
-        # Associate the teacher with the course so the ownership check
-        # passes — without this we'd 404 before reaching the cap-gate
-        # (route now checks ownership first to avoid leaking that a
-        # resource exists via a misleading 'limit reached' status).
-        s.add(CourseTeacher(course_id=course.id, teacher_id=user.id))
-        unit = Unit(course_id=course.id, name="U1", position=0)
-        s.add(unit)
-        await s.flush()
-        assignment = Assignment(
-            course_id=course.id,
-            unit_ids=[unit.id],
-            teacher_id=user.id,
-            title="HW",
-            type="homework",
-            status="draft",
-            content={"problems": []},
-        )
-        s.add(assignment)
-        await s.commit()
-        course_id = course.id
-        unit_id = unit.id
-        assignment_id = assignment.id
-
-    await _log_generate_problem(user.id, 10)  # at the cap
-
-    resp = await client.post(
-        f"/v1/teacher/courses/{course_id}/question-bank/generate",
-        headers=auth_headers(token),
-        json={
-            "count": 5,
-            "assignment_id": str(assignment_id),
-            "unit_id": str(unit_id),
-            "document_ids": [],
-            "constraint": None,
-        },
-    )
-    # The EntitlementError handler maps cap-hits to 403 with the
-    # entitlement body for the frontend to surface via UpgradePrompt.
-    body = resp.json()
-    assert resp.status_code == 403, resp.text
-    assert body.get("entitlement") == "generate_problem"
-    assert body.get("is_limit") is True
-
-
-@pytest.mark.asyncio
-async def test_teacher_usage_school_teacher_bypasses(client: AsyncClient) -> None:
-    """School teacher (school_id set on active school): bypass=True."""
-    from api.models.school import School
-
-    async with get_session_factory()() as s:
-        school = School(
-            name="Bypass High",
-            contact_name="C",
-            contact_email="c@s.com",
-            is_active=True,
-        )
-        s.add(school)
-        await s.commit()
-        await s.refresh(school)
-        teacher = User(
-            email=f"school_usage_{uuid.uuid4().hex[:6]}@t.com",
-            name="School T",
-            password_hash=hash_password("StrongPass1"),
-            grade_level=12,
-            role="teacher",
-            school_id=school.id,
-        )
-        s.add(teacher)
-        await s.commit()
-        await s.refresh(teacher)
-        teacher_id = teacher.id
-
-    token = create_access_token(str(teacher_id), "teacher")
-    resp = await client.get(USAGE_URL, headers=auth_headers(token))
-    assert resp.status_code == 200
-    assert resp.json()["bypass"] is True

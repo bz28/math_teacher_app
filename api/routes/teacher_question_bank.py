@@ -19,7 +19,6 @@ from api.core.checklist_points import MAX_CHECKLIST_ITEM_CHARS, MAX_CHECKLIST_IT
 from api.core.constants import SOLUTION_FAILED_SENTINEL_PREFIX
 from api.core.document_vision import MAX_TOTAL_SOURCE_B64_BYTES
 from api.core.drawing_check import ChecklistItem
-from api.core.entitlements import Entitlement, check_entitlement
 from api.core.graph_checklist import (
     checklist_version,
     checklist_views,
@@ -47,7 +46,7 @@ from api.core.question_bank_generation import (
 from api.core.question_bank_jobs import job_notice, schedule_generation_job
 from api.core.question_derived import rederive_from_question, tag_summary
 from api.database import get_db
-from api.middleware.auth import CurrentUser, get_current_user_full, require_teacher
+from api.middleware.auth import CurrentUser, require_teacher
 from api.middleware.rate_limit import limiter
 from api.models.assignment import Submission
 from api.models.course import Course
@@ -61,7 +60,6 @@ from api.models.question_edit import (
     REGEN_GUIDED,
     REJECT,
 )
-from api.models.user import User
 from api.routes.teacher_assignments import get_teacher_assignment
 from api.routes.teacher_courses import get_teacher_course
 from api.services.bank import snapshot_bank_items, used_in_assignments_map, used_in_for_item
@@ -453,12 +451,8 @@ async def generate_bank_questions(
     course_id: uuid.UUID,
     body: GenerateRequest,
     current_user: CurrentUser = Depends(require_teacher),
-    user: User = Depends(get_current_user_full),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    # Ownership/existence checks first so a teacher poking at someone
-    # else's resource gets 404, not a misleading 429-style 'limit
-    # reached today' that confirms the resource exists.
     await get_teacher_course(db, course_id, current_user.user_id)
 
     # Validate the assignment belongs to this teacher + this course.
@@ -471,9 +465,6 @@ async def generate_bank_questions(
             detail="Assignment does not belong to this course",
         )
 
-    # Enforce the teacher daily generation cap. Independent free
-    # teachers get 10/day; pro and school-active teachers bypass.
-    await check_entitlement(db, user, Entitlement.GENERATE_PROBLEM)
 
     # Defense in depth: bank questions only live at the top-unit level.
     # Frontend gates this in the generate-questions-modal but a stale UI
@@ -1070,13 +1061,11 @@ async def generate_similar_bank_questions(
     body: GenerateSimilarRequest,
     parent: QuestionBankItem = Depends(get_bank_item),
     current_user: CurrentUser = Depends(require_teacher),
-    user: User = Depends(get_current_user_full),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Schedule a generation job seeded from an existing approved bank
     item. Children inherit unit + source docs from the parent and have
     parent_question_id set, building the variation tree."""
-    await check_entitlement(db, user, Entitlement.GENERATE_PROBLEM)
     if parent.parent_question_id is not None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

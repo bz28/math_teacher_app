@@ -1261,19 +1261,6 @@
         "title": "CheckEmailRequest",
         "type": "object"
       },
-      "CheckoutResponse": {
-        "properties": {
-          "checkout_url": {
-            "title": "Checkout Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "checkout_url"
-        ],
-        "title": "CheckoutResponse",
-        "type": "object"
-      },
       "ClaimSectionInviteRequest": {
         "properties": {
           "token": {
@@ -8583,30 +8570,6 @@
         "title": "UploadWorksheetRequest",
         "type": "object"
       },
-      "UsageResponse": {
-        "description": "Today's GENERATE_PROBLEM usage for a teacher.\n\n`bypass=true` when the user isn't subject to the cap (school\nteacher on an active school, Pro tier, or settings.bypass_subscription).\nThe frontend hides the meter pill entirely in that case.",
-        "properties": {
-          "bypass": {
-            "title": "Bypass",
-            "type": "boolean"
-          },
-          "limit": {
-            "title": "Limit",
-            "type": "integer"
-          },
-          "used": {
-            "title": "Used",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "used",
-          "limit",
-          "bypass"
-        ],
-        "title": "UsageResponse",
-        "type": "object"
-      },
       "UserResponse": {
         "properties": {
           "email": {
@@ -8649,6 +8612,11 @@
           "role": {
             "title": "Role",
             "type": "string"
+          },
+          "school_access_ended": {
+            "default": false,
+            "title": "School Access Ended",
+            "type": "boolean"
           },
           "school_id": {
             "anyOf": [
@@ -13396,36 +13364,9 @@
         ]
       }
     },
-    "/v1/billing/teacher-checkout": {
-      "post": {
-        "description": "Start a Stripe Checkout session for the Teacher Pro plan.\n\nTeacher-only. Returns a hosted-checkout URL the frontend redirects to.",
-        "operationId": "teacher_checkout_v1_billing_teacher_checkout_post",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Teacher Checkout",
-        "tags": [
-          "billing"
-        ]
-      }
-    },
     "/v1/billing/teacher-portal": {
       "get": {
-        "description": "Return a Stripe Customer Portal URL for the current user.\n\nRequires a `stripe_customer_id` on the user (i.e., they've started\na checkout before). 404 if absent \u2014 there's nothing to manage.",
+        "description": "Return a Stripe Customer Portal URL for the current user.\n\nRequires a `stripe_customer_id` on the user (set when they\nsubscribed). 404 if absent \u2014 there's nothing to manage.",
         "operationId": "teacher_portal_v1_billing_teacher_portal_get",
         "responses": {
           "200": {
@@ -13445,33 +13386,6 @@
           }
         ],
         "summary": "Teacher Portal",
-        "tags": [
-          "billing"
-        ]
-      }
-    },
-    "/v1/billing/teacher-usage": {
-      "get": {
-        "description": "Today's generate_problem usage for a teacher.\n\nTeacher-only \u2014 students hit 403 because the meter pill is a\nteacher-only UX surface. The `bypass` flag tells the frontend\nwhen to hide the pill entirely (school teachers, pro, dev\nbypass) so we don't show a stale \"0 / 10\" to someone who isn't\nactually gated.",
-        "operationId": "teacher_usage_v1_billing_teacher_usage_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UsageResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Teacher Usage",
         "tags": [
           "billing"
         ]
