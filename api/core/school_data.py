@@ -434,7 +434,7 @@ async def erase_school(db: AsyncSession, school: School, erased_by: str) -> dict
     await deidentify_llm_calls(db, LLMCall.id.in_(erased_calls))
     for person in members.only_here:
         # The activity log is scanned once below for everyone, not per person.
-        await erase_user_content(db, person, scrub_activity=False)
+        await erase_user_content(db, person, scrub_activity=False, scrub_classes=False)
     await scrub_activity_emails(db, [p.email for p in members.only_here if p.email])
     # Someone who stays loses this school's tutoring sessions only.
     await db.execute(delete(Session).where(
