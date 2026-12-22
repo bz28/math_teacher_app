@@ -250,6 +250,7 @@ async def list_reports(
     about = [r for r in rows if r.student_id]
     schools = await _record_schools(db, about)
     await log_student_record_accesses(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         record_type="problem_report",
@@ -276,6 +277,7 @@ async def get_report(
         student_id = r.student_id
         school_id = (await _record_schools(db, [r]))[r.id]
         await log_student_record_access(
+            db,
             accessor_user_id=current_user.user_id,
             accessor_role=current_user.role,
             target_student_id=student_id,

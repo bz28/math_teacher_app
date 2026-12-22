@@ -106,13 +106,14 @@ async def _log_read(
     Authorization is already settled by `require_admin` and
     `_load_student`.
 
-    The write uses its own session (`log_student_record_accesses`), so a
-    failed log can't touch the objects this handler loaded.
+    The write runs in a savepoint (`log_student_record_accesses`), so a
+    failed log can't expire the objects this handler loaded.
 
     It is still called last, so a handler that dies before returning
     logs nothing — correct, because nothing was disclosed.
     """
     await log_student_record_accesses(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         record_type=record_type,

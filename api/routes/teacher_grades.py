@@ -245,6 +245,7 @@ async def get_course_grades(
     # course-wide access row, like the gradebook. The early return above
     # shows no grade, so it logs nothing.
     await log_student_record_access(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=None,
@@ -295,6 +296,7 @@ async def get_section_gradebook(
     # FERPA: the grid discloses every student's per-homework record at
     # once, like the CSV export — log it as one section-wide access.
     await log_student_record_access(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=None,
@@ -462,8 +464,9 @@ async def get_student_grades(
     # FERPA: a teacher just read one student's full grade record.
     # Authorization is confirmed above (teacher owns the course, student
     # is enrolled in the section), so log the access before returning.
-    # The helper writes its own row in its own session and never raises.
+    # The helper commits its row and never raises.
     await log_student_record_access(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=student_id,
@@ -798,6 +801,7 @@ async def export_course_grades_csv(
     # records. Log it as a single export event (target_student_id=None
     # since it spans the roster), once the file is built.
     await log_student_record_access(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=None,

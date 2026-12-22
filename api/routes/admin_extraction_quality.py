@@ -614,6 +614,7 @@ async def extraction_detail(
     #
     # Last, once the payload is built, so a read that fails logs nothing.
     await log_student_record_access(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=sub.student_id,

@@ -1012,6 +1012,7 @@ async def teacher_get_integrity_detail(
     # FERPA: teacher is reading one student's submission transcript +
     # work extraction. Ownership confirmed above; log before returning.
     await log_student_record_access(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=sub.student_id,

@@ -329,6 +329,7 @@ async def get_section_insights(
     # honest description of an aggregate read across many students.
     # Logged last, once the response is built.
     await log_student_record_access(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=None,

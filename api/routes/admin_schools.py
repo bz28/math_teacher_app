@@ -575,6 +575,7 @@ async def get_school(
     # FERPA: the roster carries every named student's average score, so
     # the page is a school-wide read, like the gradebook. Logged last.
     await log_student_record_access(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=None,

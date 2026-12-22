@@ -27,6 +27,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select, text
 
+from api.core.audit_log import log_student_record_access
 from api.database import get_engine, get_session_factory
 from api.main import app
 from api.models.assignment import Assignment, AssignmentSection, SubmissionAttempt
@@ -34,6 +35,7 @@ from api.models.course import CourseTeacher
 from api.models.section import Section
 from api.models.student_record_access_log import StudentRecordAccessLog
 from api.models.teacher_report import TeacherReport
+from api.models.user import User
 from tests.conftest import auth_headers
 from tests.test_record_access_coverage import _call, school_world  # noqa: F401 — fixture
 
@@ -219,6 +221,8 @@ async def log_writes_fail() -> AsyncIterator[None]:
     disk or a lost connection would. NOT VALID leaves existing rows alone."""
     name = f"ck_test_break_{uuid.uuid4().hex[:8]}"
     async with get_engine().begin() as conn:
+        # Fail fast rather than hang if something holds the table.
+        await conn.execute(text("SET LOCAL lock_timeout = '5s'"))
         await conn.execute(text(
             f"ALTER TABLE student_record_access_log ADD CONSTRAINT {name} CHECK (false) NOT VALID"
         ))
@@ -226,12 +230,18 @@ async def log_writes_fail() -> AsyncIterator[None]:
         yield
     finally:
         async with get_engine().begin() as conn:
+            await conn.execute(text("SET LOCAL lock_timeout = '5s'"))
             await conn.execute(text(f"ALTER TABLE student_record_access_log DROP CONSTRAINT {name}"))
 
 
 async def _log_count() -> int:
     async with get_session_factory()() as s:
         return (await s.execute(select(func.count()).select_from(StudentRecordAccessLog))).scalar_one()
+
+
+async def _log_ids() -> set[uuid.UUID]:
+    async with get_session_factory()() as s:
+        return set((await s.execute(select(StudentRecordAccessLog.id))).scalars().all())
 
 
 def test_every_logged_read_has_a_url_below() -> None:
@@ -245,12 +255,19 @@ def test_every_logged_read_has_a_url_below() -> None:
 async def test_every_logged_read_logs_when_the_write_works(
     client: AsyncClient, every_record: dict[str, Any],
 ) -> None:
-    """The baseline for the failure test: each URL reaches its log call."""
-    for route, (url, token) in _logged_urls(every_record).items():
-        before = await _log_count()
+    """The baseline for the failure test: each URL reaches its log call,
+    and every row it writes is under the record's school."""
+    w = every_record
+    for route, (url, token) in _logged_urls(w).items():
+        before = await _log_ids()
         r = await client.get(url, headers=auth_headers(token))
         assert r.status_code == 200, (route, r.text)
-        assert await _log_count() > before, route
+        async with get_session_factory()() as s:
+            new = (await s.execute(
+                select(StudentRecordAccessLog).where(StudentRecordAccessLog.id.not_in(before))
+            )).scalars().all()
+        assert new, route
+        assert {row.school_id for row in new} == {w["school_id"]}, route
 
 
 async def test_every_logged_read_survives_a_failed_log_write(
@@ -269,3 +286,21 @@ async def test_every_logged_read_survives_a_failed_log_write(
         assert r.status_code == 200, (route, r.text)
         assert "Failed to log student record access" in caplog.text, route
     assert await _log_count() == before
+
+
+async def test_a_failed_log_write_leaves_the_callers_session_alone(
+    school_world: dict[str, Any], log_writes_fail: None,  # noqa: F811
+) -> None:
+    """The structural guarantee the route test relies on: a failed log
+    write neither expires what the caller loaded (reading it again would
+    raise MissingGreenlet in an async handler) nor poisons its session."""
+    w = school_world
+    async with get_session_factory()() as db:
+        student = await db.get(User, w["student_id"])
+        assert student is not None
+        await log_student_record_access(
+            db, accessor_user_id=w["admin_id"], accessor_role="admin",
+            target_student_id=student.id, record_type="test", school_id=w["school_id"],
+        )
+        assert student.name  # still loaded, not expired
+        assert (await db.execute(select(func.count()).select_from(User))).scalar_one() > 0

@@ -17,10 +17,12 @@ Both helpers are designed to be called from inside route handlers
 after authorization has already been confirmed. `record_activity` adds
 a row to the caller's transaction without flushing or committing, so
 the log lives or dies with the surrounding work. `log_student_record_access`
-writes in a session of its own and takes plain ids, never the caller's
-session: a read has no other write to ride on, and a failed log write
-can't roll back, expire or otherwise touch what the request loaded, so
-where in a handler it's called doesn't matter.
+inserts its rows inside a SAVEPOINT on the caller's session and then
+commits (a read has no other write to ride on). A failed insert rolls
+back to the savepoint only: the caller's transaction stays usable and
+nothing it loaded is expired, so where in a handler it's called doesn't
+matter. (A second session would isolate it too, but holds a second pool
+connection per read; see `llm_logging` for why that was ruled out.)
 
 Helpers never raise: a transient DB error in the audit write must not
 break the underlying request. Failures are logged and dropped.
@@ -35,7 +37,6 @@ from fastapi import Request
 from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.database import get_session_factory
 from api.models.activity_log import ActivityLog
 from api.models.assignment import Assignment, Submission
 from api.models.course import Course
@@ -75,6 +76,7 @@ def _as_uuid(value: uuid.UUID | str | None) -> uuid.UUID | None:
 
 
 async def log_student_record_access(
+    db: AsyncSession,
     *,
     accessor_user_id: uuid.UUID | str,
     accessor_role: str,
@@ -94,12 +96,14 @@ async def log_student_record_access(
     district's report. Pass None only when the record has no school.
     Use `school_of_submission` / `schools_of_student` to find it.
 
-    Written and committed in a session of its own, never the caller's.
-    On any failure the row is dropped and the read proceeds: a logging
-    error must not 500 an already-authorized read, and the caller's
-    session and the objects it loaded are untouched either way.
+    Inserted in a SAVEPOINT on `db`, then committed. On any failure the
+    row is dropped and the read proceeds: a logging error must not 500 an
+    already-authorized read. The caller's session is never rolled back,
+    so nothing it loaded is expired, and order in the handler doesn't
+    matter.
     """
     await log_student_record_accesses(
+        db,
         accessor_user_id=accessor_user_id,
         accessor_role=accessor_role,
         record_type=record_type,
@@ -113,6 +117,7 @@ AccessRead = tuple[uuid.UUID | str | None, uuid.UUID | str | None, uuid.UUID | s
 
 
 async def log_student_record_accesses(
+    db: AsyncSession,
     *,
     accessor_user_id: uuid.UUID | str,
     accessor_role: str,
@@ -145,11 +150,19 @@ async def log_student_record_accesses(
             }
             for target, school, record in unique
         ]
-        # Its own session: a failure here rolls back only this write.
-        async with get_session_factory()() as log_db:
-            await log_db.execute(insert(StudentRecordAccessLog), rows)
-            await log_db.commit()
+        # A SAVEPOINT, not a second session (that costs a second pool
+        # connection per read) and not a rollback of `db` (that expires
+        # every object the handler loaded, and its next attribute read
+        # 500s with MissingGreenlet). A Core insert puts nothing in the
+        # identity map, so rolling back to the savepoint touches nothing
+        # of the caller's.
+        async with db.begin_nested():
+            await db.execute(insert(StudentRecordAccessLog), rows)
+        await db.commit()
     except Exception:
+        # Deliberately no `db.rollback()`. If the commit itself failed the
+        # connection is gone; objects already loaded stay readable, and
+        # `get_db` rolls the session back when it closes.
         logger.exception("Failed to log student record access")
 
 

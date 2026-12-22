@@ -594,6 +594,7 @@ async def llm_calls(
     if submission_summary and submission_summary["student_id"]:
         traced = uuid_lib.UUID(submission_summary["id"])
         await log_student_record_access(
+            db,
             accessor_user_id=current_user.user_id,
             accessor_role=current_user.role,
             target_student_id=submission_summary["student_id"],
@@ -603,6 +604,7 @@ async def llm_calls(
             request=request,
         )
     await log_student_record_accesses(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         record_type="ai_call_text",

@@ -76,6 +76,7 @@ async def get_student_context(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Student not found in this section")
 
     await log_student_record_access(
+        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=student_id,
