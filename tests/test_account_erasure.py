@@ -207,23 +207,59 @@ async def test_deleting_an_account_takes_their_name_out_of_stored_prompts(
     client: AsyncClient, world: dict[str, Any],
 ) -> None:
     """A teacher's rubric note can name the student; once the account is gone
-    no roster knows the name, so it leaves the stored prompt now."""
+    no roster knows the name, so the whole name leaves the stored prompt
+    now. Only the whole name: a shared prompt keeps its ordinary words."""
     from api.models.llm_payload import LLMPayload
 
     async with get_session_factory()() as s:
         await s.execute(update(User).where(User.id == world["student_id"]).values(name=STUDENT_NAME))
-        prompt = LLMPayload(sha256="c" * 64, text="Rubric: Ava drops the sign", char_len=26,
+        rubric = LLMPayload(sha256="c" * 64, text="Rubric: Ava Thompson drops the sign", char_len=35,
                             kind="system_prompt", function="ai_grading")
-        s.add(prompt)
+        shared = LLMPayload(sha256="d" * 64, text="Be kind. Ava may ask; an answer will wait.", char_len=42,
+                            kind="system_prompt", function="ai_grading")
+        s.add_all([rubric, shared])
         await s.flush()
-        s.add(LLMCall(function="ai_grading", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
-                      cost_usd=0.1, user_id=world["student_id"], system_prompt_id=prompt.id))
+        for prompt in (rubric, shared):
+            s.add(LLMCall(function="ai_grading", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
+                          cost_usd=0.1, user_id=world["student_id"], system_prompt_id=prompt.id))
         await s.commit()
-        prompt_id = prompt.id
+        rubric_id, shared_id = rubric.id, shared.id
     r = await client.request("DELETE", "/v1/auth/account",
                              headers=auth_headers(world["student_token"]), json={"password": "x"})
     assert r.status_code == 204, r.text
     async with get_session_factory()() as s:
-        kept = await s.get(LLMPayload, prompt_id)
+        kept = await s.get(LLMPayload, rubric_id)
+        same = await s.get(LLMPayload, shared_id)
     assert kept is not None and kept.text == f"Rubric: {NAME_PLACEHOLDER} drops the sign"
     assert kept.sha256 != "c" * 64 and kept.deidentified_at is None
+    assert same is not None and same.text == "Be kind. Ava may ask; an answer will wait." and same.sha256 == "d" * 64
+
+
+async def test_a_prompt_scrubbed_twice_from_the_same_text_gets_distinct_keys(
+    client: AsyncClient, world: dict[str, Any],
+) -> None:
+    """After a re-key, the next call sending the original text makes a new
+    row with the original sha; scrubbing that one too must not collide."""
+    from api.models.llm_payload import LLMPayload
+
+    async with get_session_factory()() as s:
+        await s.execute(update(User).where(User.id == world["student_id"]).values(name=STUDENT_NAME))
+        first = LLMPayload(sha256="e" * 64, text="Watch Ava Thompson", char_len=18,
+                           kind="system_prompt", function="ai_grading")
+        s.add(first)
+        await s.flush()
+        s.add(LLMCall(function="ai_grading", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
+                      cost_usd=0.1, user_id=world["student_id"], system_prompt_id=first.id))
+        await s.commit()
+        first_id = first.id
+    from api.core.deidentify import deidentify_system_prompts
+    async with get_session_factory()() as s:
+        await deidentify_system_prompts(s, [first_id], [STUDENT_NAME], stamp=False)
+        second = LLMPayload(sha256="e" * 64, text="Watch Ava Thompson", char_len=18,
+                            kind="system_prompt", function="ai_grading")
+        s.add(second)
+        await s.flush()
+        await deidentify_system_prompts(s, [second.id], [STUDENT_NAME], stamp=False)
+        await s.commit()
+        keys = (await s.execute(select(LLMPayload.sha256).where(LLMPayload.id.in_([first_id, second.id])))).scalars()
+        assert len(set(keys)) == 2

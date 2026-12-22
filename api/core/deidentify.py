@@ -204,7 +204,9 @@ async def deidentify_system_prompts(
 
     `stamp` (the 60-day pass): only prompts no live call uses, with
     eval_patterns, then stamped so they're never scrubbed again, and kept.
-    Without it (an account delete): just the person's names, at once.
+    Without it (an account delete): only the person's whole name and
+    email, at once. Never the parts of the name: a shared prompt would
+    lose every "Will" and "an" in it, under everyone else's calls.
 
     A prompt whose text changed is re-keyed: its sha256 is the original
     text's, which a new call sending that text would otherwise attach to.
@@ -222,7 +224,13 @@ async def deidentify_system_prompts(
     if not rows:
         return 0
     ids = [r.id for r in rows]
-    patterns = eval_patterns(names, phrases) if stamp else name_patterns(names)
+    if stamp:
+        patterns = eval_patterns(names, phrases)
+    else:
+        whole = exact_pattern(names)
+        patterns = [whole] if whole else []
+    if not patterns and not stamp:
+        return 0
     for i in range(0, len(patterns), PATTERNS_PER_PROMPT_UPDATE):
         await db.execute(
             update(LLMPayload).where(LLMPayload.id.in_(ids))
@@ -236,8 +244,11 @@ async def deidentify_system_prompts(
         if stamp:
             values["deidentified_at"] = func.now()
         if row.text != before[row.id]:
-            values["sha256"] = func.encode(
-                func.sha256(func.convert_to("deidentified:" + LLMPayload.sha256, "UTF8")), "hex")
+            # Keyed off the row's own id: two rows that began with the same
+            # text (one re-created after the other was re-keyed) never
+            # collide on the unique sha256.
+            values["sha256"] = func.encode(func.sha256(func.convert_to(
+                "deidentified:" + cast(LLMPayload.id, Text), "UTF8")), "hex")
         await db.execute(update(LLMPayload).where(LLMPayload.id == row.id).values(**values)
                          .execution_options(synchronize_session=False))
     return len(ids)
