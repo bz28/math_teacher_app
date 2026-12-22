@@ -26,7 +26,7 @@ const ITEMS: ComplianceItem[] = [
   },
   {
     label: "NDPA standard template",
-    body: "We sign the National Data Privacy Agreement template most US districts already use. Send us your filled version and we'll countersign.",
+    body: "On request, we sign the Student Data Privacy Consortium's National Data Privacy Agreement, the template most US districts already use, and its state addenda, including Pennsylvania's Exhibit E.",
     implication: "Use the template you already have.",
     link: { label: "Request the DPA", href: mailto("DPA request") },
   },
@@ -44,7 +44,7 @@ const ITEMS: ComplianceItem[] = [
   },
   {
     label: "School-controlled record",
-    body: "All student-generated content is treated as an education record under your district's policies. You can export, audit, or delete it at any time.",
+    body: "All student-generated content is treated as an education record under your district's policies. We export it within 30 days of your request and delete it within 60, with a written record of what was deleted.",
     implication: "Standard FERPA recordkeeping and retention applies.",
   },
 ];
