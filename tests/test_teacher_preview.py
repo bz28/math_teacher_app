@@ -28,7 +28,7 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 
 from api.core.auth import create_access_token, hash_password
 from api.database import get_session_factory
@@ -437,6 +437,29 @@ async def test_real_student_still_cannot_see_a_draft(client: AsyncClient) -> Non
     )
     assert r.status_code == 403
     assert r.json()["detail"] == "Assignment is not published"
+
+
+async def test_preview_ends_with_the_teachers_school(client: AsyncClient) -> None:
+    """The stand-in acts for its teacher, so a deactivated school's preview
+    loses the draft waiver, and /auth/me flags it like the teacher."""
+    from api.models.school import School
+
+    await _wipe()
+    world = await _teacher_with_homework(client, sections="both", status="draft")
+    preview = await _preview_headers(client, world)
+    school_id = (await client.get("/v1/auth/me", headers=world["headers"])).json()["school_id"]
+    async with get_session_factory()() as s:
+        await s.execute(
+            update(School).where(School.id == uuid.UUID(school_id)).values(is_active=False)
+        )
+        await s.commit()
+
+    r = await client.get(
+        f"/v1/school/student/homework/{world['assignment_id']}", headers=preview,
+    )
+    assert r.status_code == 403
+    assert r.json()["detail"] == "Assignment is not published"
+    assert (await client.get("/v1/auth/me", headers=preview)).json()["school_access_ended"] is True
 
 
 async def test_unenrolled_student_still_blocked(client: AsyncClient) -> None:

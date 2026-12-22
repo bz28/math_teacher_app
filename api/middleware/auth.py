@@ -34,16 +34,18 @@ class CurrentUser:
 
 
 async def teacher_access_ended(
-    db: AsyncSession, role: str, school_id: uuid.UUID | None,
+    db: AsyncSession, role: str, school_id: uuid.UUID | None, *, is_preview: bool = False,
 ) -> bool:
     """True for a teacher whose school an admin has deactivated.
 
     Veradic is sold to schools, so a teacher's access is their school's:
     when the school is deactivated, every teacher route refuses them
-    (`require_teacher`) and `/auth/me` tells the web to say why. Admins
-    aren't tied to a school and are never refused here.
+    (`require_teacher`) and `/auth/me` tells the web to say why. A
+    teacher's "preview as student" stand-in (`is_preview`, which carries
+    the teacher's school) acts for the teacher, so it ends with it too.
+    Admins aren't tied to a school and are never refused here.
     """
-    return role == "teacher" and await school_is_inactive(db, school_id)
+    return (role == "teacher" or is_preview) and await school_is_inactive(db, school_id)
 
 
 async def get_current_user(

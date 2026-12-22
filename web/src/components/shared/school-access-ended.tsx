@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { LogoMark } from "@/components/shared/logo-mark";
 import { Button } from "@/components/ui";
 import { useAuthStore } from "@/stores/auth";
@@ -25,9 +26,17 @@ export function SchoolAccessEnded() {
         {user?.email && (
           <p className="mt-6 text-xs text-text-muted">Signed in as {user.email}</p>
         )}
-        <Button variant="secondary" size="sm" onClick={logout} className="mt-3">
-          Sign out
-        </Button>
+        <div className="mt-3 flex items-center gap-2">
+          <Link
+            href="/account"
+            className="rounded-[--radius-sm] px-3 py-1.5 text-sm font-medium text-text-secondary hover:text-primary"
+          >
+            Your account
+          </Link>
+          <Button variant="secondary" size="sm" onClick={logout}>
+            Sign out
+          </Button>
+        </div>
       </div>
     </main>
   );

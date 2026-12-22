@@ -42,11 +42,20 @@ const teacherMobileNavItems = [
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuthStore();
+  const pathname = usePathname();
   // Admins pass every teacher check in the API, so they share its shell.
   const isTeacher = user?.role === "teacher" || user?.role === "admin";
   // A teacher's access is their school's: once it's deactivated the API
   // refuses every teacher route, so say why instead of a broken portal.
-  if (user?.school_access_ended) return <SchoolAccessEnded />;
+  // Their account stays reachable (download their data, cancel an old
+  // subscription, delete the account), outside the teacher shell.
+  if (user?.school_access_ended) {
+    return pathname === "/account" ? (
+      <main id="main-content" className="flex-1 px-6 py-8">{children}</main>
+    ) : (
+      <SchoolAccessEnded />
+    );
+  }
   // Veradic is schools-only: every student — school-linked, not yet in a
   // class, or a teacher's preview shadow — gets the school-student shell.
   const inner = isTeacher

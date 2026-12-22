@@ -72,7 +72,7 @@ from api.core.submission_rejections import record_submission_rejection
 from api.core.submission_uploads import UploadRejected, validated_upload_files
 from api.core.tutor import completed_chat, step_chat
 from api.database import get_db, get_session_factory
-from api.middleware.auth import get_current_user_full
+from api.middleware.auth import get_current_user_full, teacher_access_ended
 from api.middleware.rate_limit import limiter
 from api.models.assignment import (
     SUBMISSION_ATTEMPT_REOPEN,
@@ -898,9 +898,12 @@ async def _is_teacher_preview_of_course(
     before publishing, not after.
 
     Either way this only applies inside courses the owning teacher
-    actually teaches, so a shadow can't reach anything else.
+    actually teaches, so a shadow can't reach anything else, and only
+    while that teacher's school still has Veradic.
     """
     if not user.is_preview or user.preview_owner_id is None:
+        return False
+    if await teacher_access_ended(db, user.role, user.school_id, is_preview=True):
         return False
     return (await db.execute(
         select(CourseTeacher.course_id)

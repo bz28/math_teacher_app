@@ -42,7 +42,7 @@ export default function AccountPage() {
   const [portalError, setPortalError] = useState<string | null>(null);
   // Stripe portal 404s without a stripe_customer_id (admin-set is_pro=true
   // user, wiped customer row). Disable up-front rather than silent-fail
-  // mid-click — mirrors ActiveTeacherSubscription on /pricing.
+  // mid-click.
   const canManageStripe = !useStripePortal || user?.has_stripe_customer === true;
 
   // Delete account state
@@ -217,9 +217,11 @@ export default function AccountPage() {
         </div>
       </div>
 
-      {/* Subscription card — hidden for school students (no personal
-          subscription to manage). */}
-      {isPro && !isSchoolAffiliated && (
+      {/* Subscription card — a personal subscription to manage: a free
+          student's self-study plan, or a Teacher Pro subscription from
+          before Veradic became schools-only (every teacher has a school,
+          so that one shows whatever the affiliation). */}
+      {isPro && (useStripePortal || !isSchoolAffiliated) && (
         <motion.section
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}

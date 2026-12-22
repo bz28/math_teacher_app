@@ -12,7 +12,7 @@ The primary product surface **and** the marketing site, one Next.js 16 App Route
 - **Auth**: `/login`, `/register` (invite-only: students need a class join code or invite, teachers a teacher invite), `/set-password`, `/invite` (section join).
 - **Student app** (`(app)/`): the classroom surface under `/school/student/*` (courses, homework, per-assignment practice, grades, practice-history). The hidden self-study routes (`/home`, `/learn`, `/practice`, `/mock-test`, `/review`, `/history`) redirect to the user's portal (`web/src/lib/home-path.ts`).
 - **Teacher portal**: `/school/teacher/*` — courses, units, sections, assignments/homework, per-section grade review, per-student drill-down.
-- **Billing**: `/pricing` (Stripe checkout).
+- **Billing**: none self-serve — schools buy through a contract. `/pricing` redirects to the portal; Teacher Pro subscribers from before keep the Stripe portal on `/account`.
 
 ### Mobile — `mobile/` (Expo / React Native)
 The student-facing native app (Expo 54, React Native 0.81, TypeScript, Zustand, KaTeX via WebView). App name/slug **Veradic**. Every student lands on the school tab set:

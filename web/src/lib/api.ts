@@ -466,6 +466,22 @@ function notifySessionEnded() {
   for (const listener of sessionEndedListeners) listener();
 }
 
+/** The API's refusal for a teacher whose school was deactivated
+ *  (`TEACHER_ACCESS_ENDED_DETAIL` in api/middleware/auth.py). /auth/me
+ *  flags it on load; this catches a school deactivated while the tab was
+ *  open, so the next teacher request swaps in the access-ended screen
+ *  instead of an error inside whatever dialog made it. */
+const SCHOOL_ACCESS_ENDED_DETAIL =
+  "Your school's Veradic access has ended. Contact your school administrator.";
+const schoolAccessEndedListeners = new Set<() => void>();
+
+export function onSchoolAccessEnded(listener: () => void): () => void {
+  schoolAccessEndedListeners.add(listener);
+  return () => {
+    schoolAccessEndedListeners.delete(listener);
+  };
+}
+
 // ── Preview mode token stash ──
 
 const TEACHER_TOKEN_KEY = "veradic_teacher_access_token";
@@ -686,6 +702,9 @@ async function apiFetch<T>(
       const body = await res.json().catch(() => ({}));
       if (res.status === 403 && body.error === "entitlement_required") {
         throw new EntitlementError(res.status, body);
+      }
+      if (res.status === 403 && body.detail === SCHOOL_ACCESS_ENDED_DETAIL) {
+        for (const listener of schoolAccessEndedListeners) listener();
       }
       throw new ApiError(res.status, body);
     }
