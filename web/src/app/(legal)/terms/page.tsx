@@ -16,7 +16,7 @@ const sections = [
     id: "acceptance",
     title: "Acceptance of Terms",
     content: `
-      <p>By accessing or using Veradic AI, operated by Veradic LLC ("Veradic," "we," "us," or "our"), including our website at veradicai.com, mobile applications, and related services (collectively, the "Service"), you agree to be bound by these Terms of Service ("Terms").</p>
+      <p>By accessing or using Veradic AI, operated by Veradic LLC, a Wyoming limited liability company ("Veradic," "we," "us," or "our"), including our website at veradicai.com, mobile applications, and related services (collectively, the "Service"), you agree to be bound by these Terms of Service ("Terms").</p>
       <p>If you do not agree to these Terms, you may not use Veradic. If you are using Veradic on behalf of a school or organization, you represent that you have authority to bind that organization to these Terms.</p>
     `,
   },
@@ -192,7 +192,7 @@ const sections = [
     id: "governing-law",
     title: "Governing Law",
     content: `
-      <p>These Terms are governed by and construed in accordance with the laws of the State of [TODO for Ben: Veradic LLC's state], without regard to conflict of law principles. Subject to the arbitration agreement above, any legal action not subject to arbitration shall be brought in the courts located in [TODO for Ben: the same state]. For a school, its agreement with us decides the governing law and courts.</p>
+      <p>These Terms are governed by and construed in accordance with the laws of the Commonwealth of Pennsylvania, without regard to conflict of law principles. Subject to the arbitration agreement above, any legal action not subject to arbitration shall be brought in the state or federal courts located in Pennsylvania. For a school, its agreement with us decides the governing law and courts.</p>
     `,
   },
   {
