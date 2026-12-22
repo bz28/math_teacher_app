@@ -71,7 +71,7 @@ export default function ForDistrictsPage() {
         <DistrictFaq />
         <CloseBand
           headline="Send us your district’s paperwork. We’ve seen it."
-          subhead="We’ll read it and reply within 5 business days. Most districts get a fully countersigned package in under two weeks."
+          subhead="We’ll read it and reply within 5 business days."
           primaryLabel="Email support@veradicai.com"
           primaryHref="mailto:support@veradicai.com?subject=District%20paperwork%20%E2%80%94%20%5BDistrict%20name%5D"
           secondaryLabel="Book a 30-minute demo"

@@ -15,7 +15,7 @@ export const faqs = [
   {
     question: "How long until my class is up and running?",
     answer:
-      "As fast as you want. Most teachers are running their first homework set within a week — we set up the school account, you organize courses and sections, and students join with a 6-character code (no emails, no paperwork). If you're motivated, you can be live the same day.",
+      "As fast as you want. We set up the school account, you organize courses and sections, and students sign up with an email address and a 6-character class code (no roster upload, no paperwork). You can send the first homework as soon as your students have joined, even the same day.",
   },
   {
     question: "How is Veradic different from other AI tools?",
@@ -41,12 +41,12 @@ export const districtFaqs = [
   {
     question: "What state-specific data privacy laws do you cover?",
     answer:
-      "We work through any state addendum your district sends us. We've signed agreements covering NY Education Law §2-d, CA SOPIPA, IL SOPPA, and others. If your state has a custom rider, send it; we'll redline it and return within 5 business days.",
+      "We work through any state addendum your district sends us, including the Pennsylvania and National Data Privacy Agreements, NY Education Law §2-d, CA SOPIPA and IL SOPPA. If your state has a custom rider, send it; we'll redline it and return within 5 business days.",
   },
   {
     question: "Can we run a pilot with a single classroom first?",
     answer:
-      "Yes. Most districts start by running one teacher with one class for 4-8 weeks before signing district-wide. We set up the school account, the teacher organizes their course, students join with a 6-character code. After the pilot, you decide whether to expand.",
+      "Yes. You can start with one teacher and one class for a few weeks before deciding on anything district-wide. We set up the school account, the teacher organizes their course, students join with a 6-character code. After the pilot, you decide whether to expand.",
   },
   {
     question: "What does \"data isolation\" actually mean here?",
