@@ -4,7 +4,7 @@ Revision ID: dr1000109
 Revises: wt1000110
 Create Date: 2026-11-29 00:00:00.000000
 
-Two nullable columns, and no backfill, because null is the true value for
+Three nullable columns, and no backfill, because null is the true value for
 every existing row:
 
 * `llm_calls.deidentified_at`: no call has been de-identified yet. The
@@ -12,6 +12,9 @@ every existing row:
   has cut the students out of them, so a null here is exactly "still to
   do". On the first run it works through the existing backlog of calls
   older than 60 days.
+* `llm_payloads.deidentified_at`: no stored system prompt has been
+  scrubbed yet. The same job scrubs one (names, emails, phones) and stamps
+  it once only de-identified calls use it, and keeps it.
 * `schools.ai_log_retention_days`: an opt-in setting no school has asked
   for yet. Null means "keep the log, de-identified".
 
@@ -32,6 +35,7 @@ depends_on = None
 
 def upgrade() -> None:
     op.add_column("llm_calls", sa.Column("deidentified_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column("llm_payloads", sa.Column("deidentified_at", sa.DateTime(timezone=True), nullable=True))
     op.add_column("schools", sa.Column("ai_log_retention_days", sa.Integer(), nullable=True))
     op.create_check_constraint(
         "ck_schools_ai_log_retention_days_positive",
@@ -68,4 +72,5 @@ def downgrade() -> None:
     op.drop_table("llm_cost_daily")
     op.drop_constraint("ck_schools_ai_log_retention_days_positive", "schools", type_="check")
     op.drop_column("schools", "ai_log_retention_days")
+    op.drop_column("llm_payloads", "deidentified_at")
     op.drop_column("llm_calls", "deidentified_at")

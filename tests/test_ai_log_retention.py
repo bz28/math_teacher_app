@@ -127,7 +127,7 @@ async def test_second_pass_has_nothing_to_do(world: dict[str, Any]) -> None:
         await run_retention(s, now=NOW)
     async with get_session_factory()() as s:
         assert await run_retention(s, now=NOW) == {
-            "rolled_up": 0, "deidentified": 0, "text_deleted": 0, "payloads_deleted": 0,
+            "rolled_up": 0, "deidentified": 0, "text_deleted": 0, "prompts_deidentified": 0,
         }
 
 
@@ -158,7 +158,8 @@ async def test_endpoint_requires_the_operator_token(client: AsyncClient, _token:
     assert (await client.post(url)).status_code == 401
     assert (await client.post(url, headers={"X-Grading-Token": "wrong"})).status_code == 401
     r = await client.post(url, headers={"X-Grading-Token": _token})
-    assert r.status_code == 200 and set(r.json()) == {"rolled_up", "deidentified", "text_deleted", "payloads_deleted"}
+    assert r.status_code == 200
+    assert set(r.json()) == {"rolled_up", "deidentified", "text_deleted", "prompts_deidentified"}
 
 
 async def test_endpoint_unconfigured_is_503(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -224,32 +225,23 @@ async def test_eval_copy_keeps_the_work_and_drops_every_identifier(world: dict[s
     output); what goes is anything that leads back to someone: links in
     call_metadata, the generation job, emails and phone numbers even
     without a roster, and the school's teachers' names."""
-    from api.models.llm_payload import LLMPayload
-
     ids = await _seed(world)
     async with get_session_factory()() as s:
         await s.execute(update(User).where(User.id == world["teacher_id"]).values(name="Grace Okafor"))
-        prompt = LLMPayload(sha256="a" * 64, text="Rubric: Jamie drops the sign", char_len=28, kind="system_prompt",
-                            function="ai_grading")
-        s.add(prompt)
-        await s.flush()
         call = _call(OLD, "Solve 2x+3=7. Ms Okafor says call 610-555-0142 or mail kid@home.net; x=2",
-                     user_id=world["teacher_id"], school_id=ids["school_id"], system_prompt_id=prompt.id,
+                     user_id=world["teacher_id"], school_id=ids["school_id"],
                      call_metadata={"check_id": "c1", "student_id": "s1", "phase": "grade", "problem_id": "p1"})
         s.add(call)
         await s.commit()
-        call_id, prompt_id = call.id, prompt.id
+        call_id = call.id
     async with get_session_factory()() as s:
-        counts = await run_retention(s, now=NOW)
+        await run_retention(s, now=NOW)
     row = await _call_row(call_id)
     assert row.input_text == (
         f"Solve 2x+3=7. Ms {NAME_PLACEHOLDER} says call {NAME_PLACEHOLDER} or mail {NAME_PLACEHOLDER}; x=2"
     )
     assert row.call_metadata == {"phase": "grade", "problem_id": "p1"}
-    assert row.school_id is None and row.user_id is None and row.system_prompt_id is None
-    assert counts["payloads_deleted"] >= 1
-    async with get_session_factory()() as s:
-        assert await s.get(LLMPayload, prompt_id) is None
+    assert row.school_id is None and row.user_id is None
 
 
 async def test_an_opted_in_school_with_a_long_window_loses_text_at_60_days(world: dict[str, Any]) -> None:
@@ -285,3 +277,67 @@ async def test_calls_an_account_delete_already_scrubbed_still_get_the_60_day_pas
     assert row.input_text == f"{NAME_PLACEHOLDER}'s note: ask {NAME_PLACEHOLDER}, see {NAME_PLACEHOLDER}"
     async with get_session_factory()() as s:
         assert (await run_retention(s, now=NOW))["deidentified"] == 0
+
+
+async def _prompt(text: str) -> Any:
+    from api.models.llm_payload import LLMPayload
+
+    async with get_session_factory()() as s:
+        p = LLMPayload(sha256=uuid.uuid4().hex + uuid.uuid4().hex, text=text, char_len=len(text),
+                       kind="system_prompt", function="ai_grading")
+        s.add(p)
+        await s.commit()
+        return p
+
+
+async def _payload(payload_id: uuid.UUID) -> Any:
+    from api.models.llm_payload import LLMPayload
+
+    async with get_session_factory()() as s:
+        return await s.get(LLMPayload, payload_id)
+
+
+async def test_a_prompt_naming_a_student_is_scrubbed_and_kept(world: dict[str, Any]) -> None:
+    """A teacher's rubric notes can name a student. Once only de-identified
+    calls use the prompt it is scrubbed like the calls, kept, stamped and
+    re-keyed, so a new call sending the original text gets a fresh row."""
+    ids = await _seed(world)
+    prompt = await _prompt("Rubric: watch Ava Thompson's sign flips. Algebra notes from ms.t@radnor.org")
+    async with get_session_factory()() as s:
+        s.add(_call(OLD, "grade it", school_id=ids["school_id"], system_prompt_id=prompt.id))
+        await s.commit()
+    async with get_session_factory()() as s:
+        counts = await run_retention(s, now=NOW)
+    kept = await _payload(prompt.id)
+    assert kept is not None and kept.deidentified_at is not None
+    assert kept.text == f"Rubric: watch {NAME_PLACEHOLDER}'s sign flips. Algebra notes from {NAME_PLACEHOLDER}"
+    assert kept.char_len == len(kept.text) and kept.sha256 != prompt.sha256
+    assert counts["prompts_deidentified"] >= 1
+    async with get_session_factory()() as s:
+        assert (await run_retention(s, now=NOW))["prompts_deidentified"] == 0  # never scrubbed again
+
+
+async def test_a_template_prompt_stays_byte_identical(world: dict[str, Any]) -> None:
+    ids = await _seed(world)
+    text = "You grade algebra homework. Full credit needs x = 2 and the work shown.\n\n  Be kind."
+    prompt = await _prompt(text)
+    async with get_session_factory()() as s:
+        s.add(_call(OLD, "grade it", school_id=ids["school_id"], system_prompt_id=prompt.id))
+        await s.commit()
+    async with get_session_factory()() as s:
+        await run_retention(s, now=NOW)
+    kept = await _payload(prompt.id)
+    assert kept.text == text and kept.sha256 == prompt.sha256 and kept.deidentified_at is not None
+
+
+async def test_a_prompt_a_recent_call_still_uses_is_left_alone(world: dict[str, Any]) -> None:
+    ids = await _seed(world)
+    prompt = await _prompt("Rubric: watch Ava Thompson's sign flips.")
+    async with get_session_factory()() as s:
+        s.add_all([_call(OLD, "old", school_id=ids["school_id"], system_prompt_id=prompt.id),
+                   _call(RECENT, "new", school_id=ids["school_id"], system_prompt_id=prompt.id)])
+        await s.commit()
+    async with get_session_factory()() as s:
+        await run_retention(s, now=NOW)
+    kept = await _payload(prompt.id)
+    assert kept.text == prompt.text and kept.deidentified_at is None

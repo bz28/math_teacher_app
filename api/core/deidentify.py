@@ -27,13 +27,14 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import ColumnElement, Text, cast, delete, func, or_, select, update
+from sqlalchemy import ColumnElement, Text, case, cast, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import ARRAY, array
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.models.activity_log import ActivityLog
 from api.models.assignment import Submission
 from api.models.llm_call import LLMCall
+from api.models.llm_payload import LLMPayload
 from api.models.session import Session
 from api.models.teacher_report import TeacherReport
 from api.models.user import User
@@ -120,6 +121,15 @@ def exact_pattern(phrases: Iterable[str | None]) -> str | None:
     return r"\y(" + "|".join(re.escape(p) for p in given) + r")\y"
 
 
+def eval_patterns(names: Iterable[str | None], phrases: Iterable[str | None] = ()) -> list[str]:
+    """The 60-day pass's scrub, in order: emails and phones first (a name
+    scrubbed inside an address, "lee.[name]@lincolnsd.org", would hide the
+    rest of it), then whole course and school names, then people's names.
+    The one source for AI call text and stored system prompts alike."""
+    exact = exact_pattern(phrases)
+    return [EMAIL_PATTERN, PHONE_PATTERN, *([exact] if exact else []), *name_patterns(names)]
+
+
 async def deidentify_llm_calls(
     db: AsyncSession,
     condition: ColumnElement[bool],
@@ -154,10 +164,7 @@ async def deidentify_llm_calls(
         values["school_id"] = None
         values["generation_job_id"] = None
         values["call_metadata"] = LLMCall.call_metadata.op("-")(cast(array(LINK_KEYS), ARRAY(Text)))
-        # Emails and phones first: a name scrubbed inside an address
-        # ("lee.[name]@lincolnsd.org") would hide the rest of it.
-        exact = exact_pattern(phrases)
-        patterns = [EMAIL_PATTERN, PHONE_PATTERN, *([exact] if exact else []), *patterns]
+        patterns = eval_patterns(names, phrases)
     if patterns:
         values["input_text"] = _scrubbed(LLMCall.input_text, patterns)
         values["output_text"] = _scrubbed(LLMCall.output_text, patterns)
@@ -165,6 +172,45 @@ async def deidentify_llm_calls(
         update(LLMCall)
         .where(condition)
         .values(**values)
+        .execution_options(synchronize_session=False)
+    )
+    return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+
+async def deidentify_system_prompts(
+    db: AsyncSession,
+    candidates: ColumnElement[bool],
+    names: Iterable[str | None] = (),
+    phrases: Iterable[str | None] = (),
+) -> int:
+    """Scrub stored system prompts (`llm_payloads`) that only de-identified
+    calls use any more, with the same patterns as the calls, and keep them,
+    stamped so they're never scrubbed again. A prompt can carry a teacher's
+    rubric notes ("Jamie drops the sign"); a template with no names comes
+    out byte-identical.
+
+    A prompt whose text changed is re-keyed: its sha256 is the original
+    text's, which a new call sending that text would otherwise attach to.
+    Returns rows stamped."""
+    # Live: any call that hasn't had the 60-day pass, including one an
+    # account delete de-identified but whose school link still stands.
+    live = select(LLMCall.id).where(LLMCall.system_prompt_id == LLMPayload.id, still_linked())
+    scrubbed = _scrubbed(LLMPayload.text, eval_patterns(names, phrases))
+    result = await db.execute(
+        update(LLMPayload)
+        .where(
+            candidates, LLMPayload.kind == "system_prompt",
+            LLMPayload.deidentified_at.is_(None), ~exists(live),
+        )
+        .values(
+            text=scrubbed,
+            char_len=func.length(scrubbed),
+            sha256=case(
+                (scrubbed == LLMPayload.text, LLMPayload.sha256),
+                else_=func.encode(func.sha256(func.convert_to("deidentified:" + LLMPayload.sha256, "UTF8")), "hex"),
+            ),
+            deidentified_at=func.now(),
+        )
         .execution_options(synchronize_session=False)
     )
     return int(result.rowcount or 0)  # type: ignore[attr-defined]

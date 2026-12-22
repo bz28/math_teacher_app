@@ -131,6 +131,11 @@ class LLMPayload(Base):
     # "system_prompt" or "tool_schema".
     kind: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
 
+    # When the 60-day pass scrubbed this system prompt (names, course and
+    # school names, emails, phones) because only de-identified calls used
+    # it. Kept, never scrubbed again (api/core/deidentify.py).
+    deidentified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
     # The call site that FIRST stored this payload, e.g. "ai_grading".
     #
     # Not authoritative, and deliberately named on the read endpoint as

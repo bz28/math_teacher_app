@@ -24,9 +24,12 @@ rollup and the strip cover the same whole days.
    and teachers) become "[name]", and so does any email address or phone
    number. For a call with no school, the names are the person's it's
    linked to. Nobody ever tries to re-identify a call.
-1b. **Stored system prompts** (`llm_payloads`) that no un-de-identified
-   call uses any more are deleted: they can carry a teacher's rubric notes,
-   which can name a student or a class.
+1b. **Stored system prompts** (`llm_payloads`) that only de-identified
+   calls use any more get the same scrub as the calls (they can carry a
+   teacher's rubric notes, which can name a student or a class), and are
+   kept, stamped so they're never scrubbed again
+   (`deidentify_system_prompts`). A template with no names comes out
+   byte-identical.
 First, **delete text** for schools that opted in (`ai_log_retention_days`):
    their calls older than that many days lose their input and output
    text. It runs before step 1, which clears the school link, and step 1
@@ -38,10 +41,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, delete, exists, or_, select, update
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.deidentify import deidentify_llm_calls, still_linked
+from api.core.deidentify import deidentify_llm_calls, deidentify_system_prompts, still_linked
 from api.core.llm_cost_rollup import day_start, roll_up_before
 from api.models.assignment import Assignment, Submission
 from api.models.course import Course, CourseTeacher
@@ -61,7 +64,7 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
     cutoff = day_start((now - DEIDENTIFY_AFTER).astimezone(UTC).date())
     counts = {
         "rolled_up": await roll_up_before(db, cutoff),
-        "deidentified": 0, "text_deleted": 0, "payloads_deleted": 0,
+        "deidentified": 0, "text_deleted": 0, "prompts_deidentified": 0,
     }
     await db.commit()
 
@@ -115,9 +118,16 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
                 .values(input_text=None, output_text=None)
                 .execution_options(synchronize_session=False)
             )
+        # The prompts these calls sent, before the school link that finds them goes.
+        prompts = list((await db.execute(
+            select(LLMCall.system_prompt_id).where(
+                pending, LLMCall.school_id == school_id, LLMCall.system_prompt_id.is_not(None)).distinct()
+        )).scalars())
         counts["deidentified"] += await deidentify_llm_calls(
             db, and_(pending, LLMCall.school_id == school_id), names, for_evals=True, phrases=phrases,
         )
+        counts["prompts_deidentified"] += await deidentify_system_prompts(
+            db, LLMPayload.id.in_(prompts), names, phrases)
         await db.commit()
 
     # 1b. Calls with no school: scrub the student each is linked to.
@@ -144,21 +154,10 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
         )
     # 1c. Whatever is left names no student we know: clear their links, stamp it.
     counts["deidentified"] += await deidentify_llm_calls(db, unschooled, for_evals=True)
-    counts["payloads_deleted"] = await _delete_unused_system_prompts(db)
+    # 1d. Prompts only unschooled de-identified calls use: emails and phones.
+    counts["prompts_deidentified"] += await deidentify_system_prompts(db, LLMPayload.id.in_(
+        select(LLMCall.system_prompt_id).where(LLMCall.created_at < cutoff, LLMCall.school_id.is_(None))))
     await db.commit()
 
     return counts
 
-
-async def _delete_unused_system_prompts(db: AsyncSession) -> int:
-    """System prompts only de-identified calls point at. Tool schemas are
-    the output contracts from our code and hold no one's data, so they stay."""
-    # NOT EXISTS, not NOT IN: an anti-join, where NOT IN over 60 days of
-    # calls degrades to a rescan per row.
-    live = select(LLMCall.id).where(
-        LLMCall.system_prompt_id == LLMPayload.id, LLMCall.deidentified_at.is_(None))
-    result = await db.execute(
-        delete(LLMPayload).where(LLMPayload.kind == "system_prompt", ~exists(live))
-        .execution_options(synchronize_session=False)
-    )
-    return int(result.rowcount or 0)  # type: ignore[attr-defined]
