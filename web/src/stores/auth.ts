@@ -7,6 +7,7 @@ import {
   clearTokens,
   hasStoredTokens,
   isMfaChallenge,
+  onSchoolAccessEnded,
   onSessionEnded,
   ApiError,
   type User,
@@ -212,5 +213,12 @@ onSessionEnded(() => {
   // rejected on the sign-in page is just a fresh visit.
   if (useAuthStore.getState().user) {
     useAuthStore.setState({ user: null, loading: false, sessionEnded: true });
+  }
+});
+
+onSchoolAccessEnded(() => {
+  const user = useAuthStore.getState().user;
+  if (user && !user.school_access_ended) {
+    useAuthStore.setState({ user: { ...user, school_access_ended: true } });
   }
 });

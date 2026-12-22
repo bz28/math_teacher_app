@@ -9,7 +9,6 @@ from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import stripe
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import Date, cast, distinct, func, or_, select
@@ -621,44 +620,8 @@ async def update_user_subscription(
 
     old_tier, old_status = user.subscription_tier, user.subscription_status
 
-    # Pro → free for a Stripe-paying teacher: cancel the live Stripe
-    # subscription before the DB flip, otherwise we keep charging their
-    # card while hiding the manage-portal button in the UI. Demote and
-    # the bill keeps coming. Belt-and-suspenders: try Stripe first; if
-    # cancellation fails we abort the DB change so admin/billing stay
-    # consistent (rather than DB-says-free + Stripe-says-active).
-    is_demote_to_free = body.tier == "free" and old_tier == "pro"
-    stripe_sub_id = user.stripe_subscription_id
-    stripe_cancelled = False
-    if (
-        is_demote_to_free
-        and user.subscription_provider == "stripe"
-        and stripe_sub_id
-    ):
-        try:
-            await asyncio.to_thread(stripe.Subscription.cancel, stripe_sub_id)
-            logger.info(
-                "AUDIT: admin=%s cancelled Stripe sub=%s for user=%s",
-                current_user.user_id, stripe_sub_id, user_id,
-            )
-            user.stripe_subscription_id = None
-            stripe_cancelled = True
-        except stripe.StripeError as e:
-            logger.error(
-                "Stripe cancel failed for user=%s sub=%s: %s — aborting demote",
-                user_id, stripe_sub_id, e,
-            )
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="Failed to cancel Stripe subscription; demote aborted.",
-            ) from e
-
     user.subscription_tier = body.tier
-    # If we actually cancelled the Stripe sub, force status='cancelled'
-    # regardless of what the admin posted — otherwise an admin POSTing
-    # tier=free + status=active would leave the user in a nonsensical
-    # 'free + active' state. The cancel is the source of truth.
-    user.subscription_status = "cancelled" if stripe_cancelled else body.status
+    user.subscription_status = body.status
     if body.tier == "pro" and body.status == "active":
         user.subscription_provider = user.subscription_provider or "admin"
     user.updated_by_id = current_user.user_id
@@ -672,7 +635,6 @@ async def update_user_subscription(
         {
             "old_tier": old_tier, "old_status": old_status,
             "new_tier": user.subscription_tier, "new_status": user.subscription_status,
-            "stripe_cancelled": stripe_cancelled,
         },
         request=request,
     )

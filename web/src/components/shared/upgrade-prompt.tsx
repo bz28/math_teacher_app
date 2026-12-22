@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Modal } from "@/components/ui/modal";
 import { FREE_DAILY_SESSION_LIMIT, FREE_DAILY_SCAN_LIMIT, FREE_DAILY_CHAT_LIMIT } from "@/lib/constants";
 
@@ -21,18 +20,7 @@ const FEATURE_LABELS: Record<string, { title: string; description: string }> = {
     title: "Daily Chat Limit Reached",
     description: `Free accounts are limited to ${FREE_DAILY_CHAT_LIMIT} chat messages per day. Upgrade to Pro for unlimited chat.`,
   },
-  generate_problem: {
-    title: "You've hit today's free limit",
-    description:
-      "Independent teacher accounts can generate 10 AI problems per day. School accounts have no daily limit.",
-  },
 };
-
-// Entitlements that belong to the teacher tier. Veradic is sold to
-// schools (no self-serve plans; /pricing redirects to the portal), so
-// their CTA books a demo. The student entitlements belong to the hidden
-// self-study app and get no CTA.
-const TEACHER_ENTITLEMENTS = new Set(["generate_problem"]);
 
 const DEFAULT_FEATURE = {
   title: "Pro Feature Required",
@@ -48,7 +36,6 @@ interface UpgradePromptProps {
 
 export function UpgradePrompt({ open, onClose, entitlement, message }: UpgradePromptProps) {
   const feature = entitlement ? FEATURE_LABELS[entitlement] ?? DEFAULT_FEATURE : DEFAULT_FEATURE;
-  const isTeacherTier = entitlement ? TEACHER_ENTITLEMENTS.has(entitlement) : false;
 
   return (
     // outerClassName: z-[80] so the upgrade prompt paints above a host
@@ -73,17 +60,8 @@ export function UpgradePrompt({ open, onClose, entitlement, message }: UpgradePr
             onClick={onClose}
             className="flex-1 rounded-[--radius-pill] border border-border-light py-2.5 text-sm font-bold text-text-secondary transition-colors hover:bg-primary-bg"
           >
-            {isTeacherTier ? "Maybe Later" : "Close"}
+            Close
           </button>
-          {isTeacherTier && (
-            <Link
-              href="/demo"
-              onClick={onClose}
-              className="flex-1 rounded-[--radius-pill] bg-primary py-2.5 text-center text-sm font-bold text-white transition-colors hover:bg-primary-dark"
-            >
-              Book a demo
-            </Link>
-          )}
         </div>
       </div>
     </Modal>

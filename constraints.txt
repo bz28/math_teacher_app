@@ -19,7 +19,7 @@
 #
 # To upgrade a package: bump it here, run the backend checks, and open a PR.
 # To regenerate wholesale, from a venv with the dev extra installed:
-#   pip freeze | grep -iE '^(alembic|anthropic|asyncpg|bcrypt|boto3|email-validator|fastapi|httpx|moto|mypy|pillow|playwright|pypdfium2|pydantic-settings|pyjwt|pytest|pytest-asyncio|pytest-xdist|python-jose|resend|ruff|sentry-sdk|slowapi|sqlalchemy|stripe|types-python-jose|uvicorn)=='
+#   pip freeze | grep -iE '^(alembic|anthropic|asyncpg|bcrypt|boto3|email-validator|fastapi|httpx|moto|mypy|pillow|playwright|pypdfium2|pydantic-settings|pyjwt|pytest|pytest-asyncio|pytest-xdist|python-jose|resend|ruff|sentry-sdk|slowapi|sqlalchemy|types-python-jose|uvicorn)=='
 
 alembic==1.18.5
 anthropic==0.116.0
@@ -45,6 +45,5 @@ ruff==0.15.21
 sentry-sdk==2.64.0
 slowapi==0.1.10
 sqlalchemy==2.0.51
-stripe==15.5.1
 types-python-jose==3.5.0.20260408
 uvicorn==0.51.0

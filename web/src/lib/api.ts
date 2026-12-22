@@ -96,7 +96,9 @@ export interface User {
   subscription_provider: string | null;
   subscription_expires_at: string | null;
   is_pro: boolean;
-  has_stripe_customer: boolean;
+  /** A teacher whose school was deactivated: the API refuses every teacher
+   *  route, and the app shows why in place of the portal. */
+  school_access_ended: boolean;
   is_preview: boolean;
   mfa_enabled: boolean;
   /** First-run onboarding tours already seen, keyed by persona
@@ -463,6 +465,28 @@ function notifySessionEnded() {
   for (const listener of sessionEndedListeners) listener();
 }
 
+/** The API's refusal for a teacher whose school was deactivated
+ *  (`TEACHER_ACCESS_ENDED_DETAIL` in api/middleware/auth.py). /auth/me
+ *  flags it on load; this catches a school deactivated while the tab was
+ *  open, so the next teacher request swaps in the access-ended screen
+ *  instead of an error inside whatever dialog made it. */
+const SCHOOL_ACCESS_ENDED_DETAIL =
+  "Your school's Veradic access has ended. Contact your school administrator.";
+const schoolAccessEndedListeners = new Set<() => void>();
+
+function noticeSchoolAccessEnded(status: number, body: { detail?: unknown }) {
+  if (status === 403 && body.detail === SCHOOL_ACCESS_ENDED_DETAIL) {
+    for (const listener of schoolAccessEndedListeners) listener();
+  }
+}
+
+export function onSchoolAccessEnded(listener: () => void): () => void {
+  schoolAccessEndedListeners.add(listener);
+  return () => {
+    schoolAccessEndedListeners.delete(listener);
+  };
+}
+
 // ── Preview mode token stash ──
 
 const TEACHER_TOKEN_KEY = "veradic_teacher_access_token";
@@ -684,6 +708,7 @@ async function apiFetch<T>(
       if (res.status === 403 && body.error === "entitlement_required") {
         throw new EntitlementError(res.status, body);
       }
+      noticeSchoolAccessEnded(res.status, body);
       throw new ApiError(res.status, body);
     }
 
@@ -2046,7 +2071,9 @@ export const teacher = {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) {
-      throw new ApiError(res.status, await res.json().catch(() => ({})));
+      const body = await res.json().catch(() => ({}));
+      noticeSchoolAccessEnded(res.status, body);
+      throw new ApiError(res.status, body);
     }
     const blob = await res.blob();
     // Server sends a content-disposition with a date-stamped filename;
@@ -3888,28 +3915,5 @@ export const contact = {
       keepalive: true,
       body: JSON.stringify(data),
     });
-  },
-};
-
-// Teacher Stripe billing (separate from RevenueCat-based student plans
-// in @/services/revenuecat). The backend endpoints are gated to
-// role=teacher (checkout) and to users with a stripe_customer_id
-// (portal) — the frontend mirrors that gating in /pricing.
-export const billing = {
-  teacherCheckout() {
-    return apiFetch<{ checkout_url: string }>("/billing/teacher-checkout", {
-      method: "POST",
-      body: "{}",
-    });
-  },
-
-  teacherPortal() {
-    return apiFetch<{ portal_url: string }>("/billing/teacher-portal");
-  },
-
-  teacherUsage() {
-    return apiFetch<{ used: number; limit: number; bypass: boolean }>(
-      "/billing/teacher-usage",
-    );
   },
 };

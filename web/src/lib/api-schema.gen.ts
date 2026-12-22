@@ -1304,77 +1304,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/billing/teacher-checkout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Teacher Checkout
-         * @description Start a Stripe Checkout session for the Teacher Pro plan.
-         *
-         *     Teacher-only. Returns a hosted-checkout URL the frontend redirects to.
-         */
-        post: operations["teacher_checkout_v1_billing_teacher_checkout_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/billing/teacher-portal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Teacher Portal
-         * @description Return a Stripe Customer Portal URL for the current user.
-         *
-         *     Requires a `stripe_customer_id` on the user (i.e., they've started
-         *     a checkout before). 404 if absent — there's nothing to manage.
-         */
-        get: operations["teacher_portal_v1_billing_teacher_portal_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/billing/teacher-usage": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Teacher Usage
-         * @description Today's generate_problem usage for a teacher.
-         *
-         *     Teacher-only — students hit 403 because the meter pill is a
-         *     teacher-only UX surface. The `bypass` flag tells the frontend
-         *     when to hide the pill entirely (school teachers, pro, dev
-         *     bypass) so we don't show a stale "0 / 10" to someone who isn't
-         *     actually gated.
-         */
-        get: operations["teacher_usage_v1_billing_teacher_usage_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/contact/lead": {
         parameters: {
             query?: never;
@@ -4326,42 +4255,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/webhooks/stripe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Stripe Webhook
-         * @description Handle Stripe subscription lifecycle for teacher accounts.
-         *
-         *     Events we care about:
-         *       - checkout.session.completed       → flip to Pro + active, track sub id
-         *       - customer.subscription.updated    → reflect status (only for current sub)
-         *       - customer.subscription.deleted    → flip back to free, clear sub id
-         *
-         *     Hardened against (a) redelivery — every event_id is recorded in
-         *     stripe_processed_events and reprocessing short-circuits — and
-         *     (b) out-of-order delivery — `customer.subscription.updated` only
-         *     acts when the event's subscription id matches the user's tracked
-         *     `stripe_subscription_id`, so a late `active` event for an
-         *     already-deleted sub can't re-promote a cancelled user.
-         *
-         *     Signature verification is enforced in production. In dev (no
-         *     webhook secret configured) we skip it so the Stripe CLI can fire
-         *     test events without setup overhead.
-         */
-        post: operations["stripe_webhook_v1_webhooks_stripe_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/work/submit": {
         parameters: {
             query?: never;
@@ -4809,11 +4702,6 @@ export interface components {
              * Format: email
              */
             email: string;
-        };
-        /** CheckoutResponse */
-        CheckoutResponse: {
-            /** Checkout Url */
-            checkout_url: string;
         };
         /** ClaimSectionInviteRequest */
         ClaimSectionInviteRequest: {
@@ -6049,11 +5937,6 @@ export interface components {
             at: string;
             /** Byte Count */
             byte_count: number;
-        };
-        /** PortalResponse */
-        PortalResponse: {
-            /** Portal Url */
-            portal_url: string;
         };
         /** PracticeActivitySetSummary */
         PracticeActivitySetSummary: {
@@ -7615,33 +7498,12 @@ export interface components {
              */
             unit_id: string;
         };
-        /**
-         * UsageResponse
-         * @description Today's GENERATE_PROBLEM usage for a teacher.
-         *
-         *     `bypass=true` when the user isn't subject to the cap (school
-         *     teacher on an active school, Pro tier, or settings.bypass_subscription).
-         *     The frontend hides the meter pill entirely in that case.
-         */
-        UsageResponse: {
-            /** Bypass */
-            bypass: boolean;
-            /** Limit */
-            limit: number;
-            /** Used */
-            used: number;
-        };
         /** UserResponse */
         UserResponse: {
             /** Email */
             email: string;
             /** Grade Level */
             grade_level: number;
-            /**
-             * Has Stripe Customer
-             * @default false
-             */
-            has_stripe_customer: boolean;
             /**
              * Id
              * Format: uuid
@@ -7666,6 +7528,11 @@ export interface components {
             name: string;
             /** Role */
             role: string;
+            /**
+             * School Access Ended
+             * @default false
+             */
+            school_access_ended: boolean;
             /** School Id */
             school_id?: string | null;
             /** School Name */
@@ -9866,66 +9733,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    teacher_checkout_v1_billing_teacher_checkout_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckoutResponse"];
-                };
-            };
-        };
-    };
-    teacher_portal_v1_billing_teacher_portal_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PortalResponse"];
-                };
-            };
-        };
-    };
-    teacher_usage_v1_billing_teacher_usage_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UsageResponse"];
                 };
             };
         };
@@ -14749,39 +14556,6 @@ export interface operations {
             query?: never;
             header?: {
                 authorization?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    stripe_webhook_v1_webhooks_stripe_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "stripe-signature"?: string | null;
             };
             path?: never;
             cookie?: never;

@@ -35,7 +35,6 @@ from api.core.entitlements import (
     get_daily_decomp_count,
     get_daily_llm_call_count,
     is_pro,
-    is_school_active_teacher,
     is_school_enrolled,
     usage_cutoff,
 )
@@ -52,7 +51,7 @@ from api.core.mfa import (
 )
 from api.core.school_status import INACTIVE_SCHOOL_DETAIL, school_is_inactive
 from api.database import get_db
-from api.middleware.auth import get_current_user_full
+from api.middleware.auth import get_current_user_full, teacher_access_ended
 from api.middleware.rate_limit import address_key, limiter
 from api.models.app_stat import AppStat
 from api.models.course import Course, CourseTeacher
@@ -626,16 +625,10 @@ async def me(
         school = (await db.execute(select(School.name).where(School.id == user.school_id))).scalar_one_or_none()
         school_name = school
 
-    # Single source of truth for is_pro across the frontend: fold in
-    # BOTH school-paid paths so a school-covered user reads back as
-    # pro from /auth/me. Without this, the pricing page (reads
-    # user.is_pro) treats school-covered users as free and shows them
-    # the upgrade flow.
-    #   - is_school_enrolled: students linked via SectionEnrollment
-    #   - is_school_active_teacher: teachers carrying school_id directly
-    # is_pro(user) covers self-pay (Stripe/RevenueCat); the OR-chain
-    # adds school-coverage for both audiences.
-    is_pro_via_school = await is_school_enrolled(db, user.id) or await is_school_active_teacher(db, user)
+    # is_pro is the hidden self-study app's plan: self-pay (is_pro) or a
+    # student enrolled at a school. Teachers have no plan; their access
+    # is their school's (school_access_ended).
+    is_pro_via_school = await is_school_enrolled(db, user.id)
     return UserResponse(
         id=user.id,
         email=user.email,
@@ -649,7 +642,9 @@ async def me(
         subscription_provider=user.subscription_provider,
         subscription_expires_at=user.subscription_expires_at,
         is_pro=is_pro(user) or is_pro_via_school,
-        has_stripe_customer=bool(user.stripe_customer_id),
+        school_access_ended=await teacher_access_ended(
+            db, user.role, user.school_id, is_preview=user.is_preview,
+        ),
         is_preview=user.is_preview,
         mfa_enabled=user.mfa_enabled,
         tours_seen=user.tours_seen,
@@ -849,13 +844,8 @@ async def entitlements(
     db: AsyncSession = Depends(get_db),
 ) -> EntitlementsResponse:
     """Return the current user's entitlement state."""
-    # Match /auth/me's is_pro fold so the two endpoints agree on
-    # school-covered users (both students AND teachers).
-    user_is_pro = (
-        is_pro(user)
-        or await is_school_enrolled(db, user.id)
-        or await is_school_active_teacher(db, user)
-    )
+    # Match /auth/me's is_pro fold so the two endpoints agree.
+    user_is_pro = is_pro(user) or await is_school_enrolled(db, user.id)
     cutoff = usage_cutoff(user)
     problems_used = await get_daily_decomp_count(db, user.id, cutoff)
     scans_used = await get_daily_llm_call_count(db, user.id, "image_extract", cutoff)

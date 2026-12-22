@@ -131,10 +131,9 @@ class UserResponse(BaseModel):
     subscription_expires_at: datetime | None = None
     is_pro: bool = False
     mfa_enabled: bool = False
-    # True when the user has a stripe_customer_id on file. Lets the
-    # frontend conditionally render the "Manage Subscription" button
-    # without leaking the actual customer id to the client.
-    has_stripe_customer: bool = False
+    # True for a teacher whose school was deactivated: every teacher
+    # route refuses them, and the web shows why in place of the portal.
+    school_access_ended: bool = False
     # Shadow-student preview marker. Lets the student app's layout
     # guard admit preview accounts even when school_id is null (solo
     # teachers don't have one), so the "Preview as student" flow works

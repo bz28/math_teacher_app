@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/shared/logo-mark";
 import { SkipToMainLink } from "@/components/shared/skip-to-main-link";
 import { SchoolStudentLayout } from "@/components/school/student/school-student-layout";
-import { TeacherUsagePill } from "@/components/shared/teacher-usage-pill";
+import { SchoolAccessEnded } from "@/components/shared/school-access-ended";
 import { useToast } from "@/components/ui";
 import { useTour } from "@/components/tour";
 import {
@@ -42,8 +42,20 @@ const teacherMobileNavItems = [
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuthStore();
+  const pathname = usePathname();
   // Admins pass every teacher check in the API, so they share its shell.
   const isTeacher = user?.role === "teacher" || user?.role === "admin";
+  // A teacher's access is their school's: once it's deactivated the API
+  // refuses every teacher route, so say why instead of a broken portal.
+  // Their account stays reachable (download their data, two-factor,
+  // delete the account), outside the teacher shell.
+  if (user?.school_access_ended) {
+    return pathname === "/account" ? (
+      <main id="main-content" className="flex-1 px-6 py-8">{children}</main>
+    ) : (
+      <SchoolAccessEnded />
+    );
+  }
   // Veradic is schools-only: every student — school-linked, not yet in a
   // class, or a teacher's preview shadow — gets the school-student shell.
   const inner = isTeacher
@@ -295,11 +307,6 @@ function TeacherLayout({ children }: { children: React.ReactNode }) {
 
         {/* Bottom */}
         <div className="border-t border-border-light px-3 py-3">
-          {/* Status-weight meter for free independent teachers — sits with
-              identity at the bottom, matches SaaS convention. Server-gated;
-              renders null for school / Pro / non-teacher. */}
-          <TeacherUsagePill />
-
           <Link
             href="/account"
             className={cn(
@@ -358,8 +365,6 @@ function TeacherLayout({ children }: { children: React.ReactNode }) {
             />
           </div>
           <div className="flex items-center gap-2">
-            {/* Compact meter for free teachers — same gating as the sidebar pill. */}
-            <TeacherUsagePill compact />
             <button
               onClick={logout}
               className="rounded-[--radius-sm] px-2 py-1 text-xs font-medium text-text-muted hover:text-error"

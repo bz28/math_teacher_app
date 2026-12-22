@@ -320,11 +320,8 @@ export const ACTIVITY_ACTIONS: Record<ActivityFamily, ActivityAction[]> = {
       action: "user.subscription_change",
       label: "Changed subscription",
       detail: (m) =>
-        join(
-          `${str(m, "old_tier")}/${str(m, "old_status")} → ` +
-            `${str(m, "new_tier")}/${str(m, "new_status")}`,
-          m.stripe_cancelled === true && "Stripe cancelled",
-        ),
+        `${str(m, "old_tier")}/${str(m, "old_status")} → ` +
+        `${str(m, "new_tier")}/${str(m, "new_status")}`,
     },
     {
       action: "user.activate",

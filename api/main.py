@@ -16,7 +16,6 @@ from api.middleware.setup import configure_middleware
 from api.routes.admin import router as admin_router
 from api.routes.admin_audit_logs import router as admin_audit_logs_router
 from api.routes.auth import router as auth_router
-from api.routes.billing import router as billing_router
 from api.routes.contact import router as contact_router
 from api.routes.dev_photos import router as dev_photos_router
 from api.routes.extraction_drain import router as extraction_drain_router
@@ -174,7 +173,6 @@ app.include_router(admin_audit_logs_router, prefix="/v1")
 app.include_router(grading_drain_router, prefix="/v1")
 app.include_router(extraction_drain_router, prefix="/v1")
 app.include_router(webhook_router, prefix="/v1")
-app.include_router(billing_router, prefix="/v1")
 app.include_router(contact_router, prefix="/v1")
 app.include_router(teacher_router, prefix="/v1")
 app.include_router(school_student_router, prefix="/v1")

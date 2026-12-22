@@ -10,14 +10,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.audit_log import record_activity
-from api.core.entitlements import Entitlement, check_entitlement
 from api.core.question_bank_jobs import schedule_generation_job
 from api.database import get_db
-from api.middleware.auth import CurrentUser, get_current_user_full, require_teacher
+from api.middleware.auth import CurrentUser, require_teacher
 from api.middleware.rate_limit import limiter
 from api.models.assignment import Assignment, AssignmentSection
 from api.models.section import Section
-from api.models.user import User
 from api.routes.teacher_assignments import get_teacher_assignment
 from api.routes.teacher_courses import get_teacher_course
 from api.services.assignment_duplicate import (
@@ -51,16 +49,12 @@ async def clone_homework_as_practice(
     course_id: uuid.UUID, hw_id: uuid.UUID,
     body: ClonePracticeRequest | None = None,
     current_user: CurrentUser = Depends(require_teacher),
-    user: User = Depends(get_current_user_full),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Make a draft practice set from a homework: `count` new versions of
     each chosen problem, for the chosen periods. The teacher approves
     each version in the review queue, then publishes."""
     body = body or ClonePracticeRequest()
-    # Ownership/existence checks first so a teacher poking at someone
-    # else's homework gets 404, not a misleading 'limit reached' that
-    # would confirm the resource exists.
     await get_teacher_course(db, course_id, current_user.user_id)
     source = await get_teacher_assignment(db, hw_id, current_user.user_id)
     # Cross-course clone would leak one course's content into another.
@@ -90,12 +84,6 @@ async def clone_homework_as_practice(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Pick periods this homework is assigned to",
             )
-
-    # Each problem fires its own generation call, so gate behind the
-    # same cap as direct generation. Runs AFTER the ownership and content
-    # checks so 'limit reached' never leaks resources the teacher
-    # couldn't have touched.
-    await check_entitlement(db, user, Entitlement.GENERATE_PROBLEM)
 
     # "[Practice]" keeps cross-type surfaces (search, activity log) from
     # confusing the set with its homework; a set for some of the
@@ -145,7 +133,6 @@ async def add_practice_problems(
     course_id: uuid.UUID, practice_id: uuid.UUID,
     body: PracticeProblemsRequest,
     current_user: CurrentUser = Depends(require_teacher),
-    user: User = Depends(get_current_user_full),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Write versions of more homework problems into an existing practice
@@ -168,7 +155,6 @@ async def add_practice_problems(
             detail="Only practice made from a homework can take its problems",
         )
     parents = await homework_bank_items(db, course_id, source, body.item_ids)
-    await check_entitlement(db, user, Entitlement.GENERATE_PROBLEM)
 
     job_ids = queue_variation_jobs(db, practice, parents, body.count, current_user.user_id)
     await db.commit()

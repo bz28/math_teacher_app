@@ -12,7 +12,7 @@ The primary product surface **and** the marketing site, one Next.js 16 App Route
 - **Auth**: `/login`, `/register` (invite-only: students need a class join code or invite, teachers a teacher invite), `/set-password`, `/invite` (section join).
 - **Student app** (`(app)/`): the classroom surface under `/school/student/*` (courses, homework, per-assignment practice, grades, practice-history). The hidden self-study routes (`/home`, `/learn`, `/practice`, `/mock-test`, `/review`, `/history`) redirect to the user's portal (`web/src/lib/home-path.ts`).
 - **Teacher portal**: `/school/teacher/*` — courses, units, sections, assignments/homework, per-section grade review, per-student drill-down.
-- **Billing**: `/pricing` (Stripe checkout).
+- **Billing**: none self-serve — schools buy through a contract; `/pricing` redirects to the portal.
 
 ### Mobile — `mobile/` (Expo / React Native)
 The student-facing native app (Expo 54, React Native 0.81, TypeScript, Zustand, KaTeX via WebView). App name/slug **Veradic**. Every student lands on the school tab set:
@@ -27,8 +27,8 @@ Internal ops + AI-quality console (Vite 7, React Router, Recharts). Default land
 
 ### Backend — `api/` (FastAPI + Postgres)
 FastAPI (Python 3.12, SQLAlchemy 2 async, Alembic, asyncpg) serving everything under `/v1`. Anthropic Claude for all AI. Auth is JWT + refresh-token rotation (bcrypt, email-OTP MFA, brute-force lockout).
-- **Data model** (`api/models/`): users (roles: student / teacher / admin); schools (institutional vs individual/indie-teacher) → courses → units → sections → enrollments/invites; assignments → submissions → grades; integrity-check submissions/problems/conversation-turns; question bank + generation jobs; self-study sessions; practice activity; billing (Stripe events, subscriptions); and ops tables (LLM calls, quality scores, audit logs).
-- **Endpoint groups** (`api/routes/`, mounted in `api/main.py`): `auth`, `session` (learn/practice/mock-test), `practice`, `image` (extraction), `work` (work diagnosis), `integrity_check`, `weak_spots`, `teacher/*` (courses, sections, units, assignments, grades, documents, question-bank, practice-activity, preview, visibility), `school_student_practice`, `billing` + `webhook`, `contact`, and `admin/*` (schools, users, grading-quality, extraction-quality, reports, llm) + `admin_audit_logs`.
+- **Data model** (`api/models/`): users (roles: student / teacher / admin); schools (institutional vs individual/indie-teacher) → courses → units → sections → enrollments/invites; assignments → submissions → grades; integrity-check submissions/problems/conversation-turns; question bank + generation jobs; self-study sessions; practice activity; self-study subscriptions (RevenueCat); and ops tables (LLM calls, quality scores, audit logs).
+- **Endpoint groups** (`api/routes/`, mounted in `api/main.py`): `auth`, `session` (learn/practice/mock-test), `practice`, `image` (extraction), `work` (work diagnosis), `integrity_check`, `weak_spots`, `teacher/*` (courses, sections, units, assignments, grades, documents, question-bank, practice-activity, preview, visibility), `school_student_practice`, `webhook` (RevenueCat), `contact`, and `admin/*` (schools, users, grading-quality, extraction-quality, reports, llm) + `admin_audit_logs`.
 - **AI core** (`api/core/`): step decomposition, tutor, grading (`grading_ai`), integrity (`integrity_ai` + `integrity_pipeline`), document vision + image extraction, assignment/question-bank generation, subjects, a geometry figure engine, cost tracking + LLM logging.
 
 ### Harness — `tests/harness/`
@@ -70,7 +70,7 @@ Tests & checks: `pytest tests/ -m "not integration"` (unit), `ruff check api/ te
   Teachers ──▶ web/ (Next.js) ──┘            │
                                              ├──▶  Anthropic Claude  (grading, integrity,
   Ops/sales ─▶ dashboard/ (Vite) ────────────┘        tutoring, generation)
-                                             ├──▶  Stripe (web) / RevenueCat (mobile)  — billing
+                                             ├──▶  RevenueCat  — hidden self-study plans
   Sales ─────▶ demo/ (Vite SPA, no API) ──▶ bundled JSON (self-contained)
 ```
 

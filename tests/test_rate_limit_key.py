@@ -77,7 +77,7 @@ def test_signed_out_routes_count_by_address_even_with_a_token() -> None:
         "api.routes.auth.login", "api.routes.auth.login_verify_mfa",
         "api.routes.auth.forgot_password", "api.routes.auth.set_password",
         "api.routes.contact.submit_contact_form", "api.routes.contact.submit_lead_outcome",
-        "api.routes.webhook.revenuecat_webhook", "api.routes.webhook.stripe_webhook",
+        "api.routes.webhook.revenuecat_webhook",
     }
     for name in signed_out:
         limits = limiter._route_limits[name]

@@ -7,7 +7,6 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { TOUR_IDS } from "@/components/tour";
 import {
   ApiError,
-  EntitlementError,
   teacher,
   type InsightsHomework,
   type InsightsPractice,
@@ -20,7 +19,6 @@ import { Button } from "@/components/ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageErrorState } from "@/components/ui/page-error-state";
 import { useAsyncAction } from "@/components/school/shared/use-async-action";
-import { useUpgradePrompt } from "@/hooks/use-upgrade-prompt";
 import { ReteachReasons } from "./_pieces/reteach-reasons";
 
 /**
@@ -533,7 +531,6 @@ function PracticeTray({
   const router = useRouter();
   const [versions, setVersions] = useState<number>(VERSION_CHOICES[0]);
   const { busy, error, run } = useAsyncAction();
-  const { showUpgrade, UpgradeModal } = useUpgradePrompt();
   const setHref = (id: string) =>
     `/school/teacher/courses/${courseId}/homework/${id}`;
   // Reviewing is the next step once versions are written, so it's a
@@ -546,23 +543,15 @@ function PracticeTray({
         item_ids: basketed.map((p) => p.bank_item_id),
         count: versions,
       };
-      try {
-        const res = practice
-          ? await teacher.addPracticeProblems(courseId, practice.id, body)
-          : await teacher.cloneHomeworkAsPractice(courseId, homework.id, {
-              ...body,
-              section_ids: [sectionId],
-            });
-        // The set's page reads these to show the writing progress.
-        sessionStorage.setItem(`hw-gen-${res.id}`, JSON.stringify(res.job_ids));
-        router.push(setHref(res.id));
-      } catch (e) {
-        if (e instanceof EntitlementError && e.isLimit) {
-          showUpgrade(e.entitlement, e.message);
-          return;
-        }
-        throw e;
-      }
+      const res = practice
+        ? await teacher.addPracticeProblems(courseId, practice.id, body)
+        : await teacher.cloneHomeworkAsPractice(courseId, homework.id, {
+            ...body,
+            section_ids: [sectionId],
+          });
+      // The set's page reads these to show the writing progress.
+      sessionStorage.setItem(`hw-gen-${res.id}`, JSON.stringify(res.job_ids));
+      router.push(setHref(res.id));
     }, "Couldn't start the practice set. Try again.");
 
   // Sticks above the phone's fixed bottom nav (h-16); flush on desktop.
@@ -652,7 +641,6 @@ function PracticeTray({
           </p>
         )}
       </div>
-      {UpgradeModal}
     </div>
   );
 }

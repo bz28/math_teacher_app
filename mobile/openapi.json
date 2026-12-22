@@ -1261,19 +1261,6 @@
         "title": "CheckEmailRequest",
         "type": "object"
       },
-      "CheckoutResponse": {
-        "properties": {
-          "checkout_url": {
-            "title": "Checkout Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "checkout_url"
-        ],
-        "title": "CheckoutResponse",
-        "type": "object"
-      },
       "ClaimSectionInviteRequest": {
         "properties": {
           "token": {
@@ -4314,19 +4301,6 @@
           "byte_count"
         ],
         "title": "PasteEvent",
-        "type": "object"
-      },
-      "PortalResponse": {
-        "properties": {
-          "portal_url": {
-            "title": "Portal Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "portal_url"
-        ],
-        "title": "PortalResponse",
         "type": "object"
       },
       "PracticeActivitySetSummary": {
@@ -8583,30 +8557,6 @@
         "title": "UploadWorksheetRequest",
         "type": "object"
       },
-      "UsageResponse": {
-        "description": "Today's GENERATE_PROBLEM usage for a teacher.\n\n`bypass=true` when the user isn't subject to the cap (school\nteacher on an active school, Pro tier, or settings.bypass_subscription).\nThe frontend hides the meter pill entirely in that case.",
-        "properties": {
-          "bypass": {
-            "title": "Bypass",
-            "type": "boolean"
-          },
-          "limit": {
-            "title": "Limit",
-            "type": "integer"
-          },
-          "used": {
-            "title": "Used",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "used",
-          "limit",
-          "bypass"
-        ],
-        "title": "UsageResponse",
-        "type": "object"
-      },
       "UserResponse": {
         "properties": {
           "email": {
@@ -8616,11 +8566,6 @@
           "grade_level": {
             "title": "Grade Level",
             "type": "integer"
-          },
-          "has_stripe_customer": {
-            "default": false,
-            "title": "Has Stripe Customer",
-            "type": "boolean"
           },
           "id": {
             "format": "uuid",
@@ -8649,6 +8594,11 @@
           "role": {
             "title": "Role",
             "type": "string"
+          },
+          "school_access_ended": {
+            "default": false,
+            "title": "School Access Ended",
+            "type": "boolean"
           },
           "school_id": {
             "anyOf": [
@@ -13393,87 +13343,6 @@
         "summary": "Set Password",
         "tags": [
           "auth"
-        ]
-      }
-    },
-    "/v1/billing/teacher-checkout": {
-      "post": {
-        "description": "Start a Stripe Checkout session for the Teacher Pro plan.\n\nTeacher-only. Returns a hosted-checkout URL the frontend redirects to.",
-        "operationId": "teacher_checkout_v1_billing_teacher_checkout_post",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckoutResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Teacher Checkout",
-        "tags": [
-          "billing"
-        ]
-      }
-    },
-    "/v1/billing/teacher-portal": {
-      "get": {
-        "description": "Return a Stripe Customer Portal URL for the current user.\n\nRequires a `stripe_customer_id` on the user (i.e., they've started\na checkout before). 404 if absent \u2014 there's nothing to manage.",
-        "operationId": "teacher_portal_v1_billing_teacher_portal_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PortalResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Teacher Portal",
-        "tags": [
-          "billing"
-        ]
-      }
-    },
-    "/v1/billing/teacher-usage": {
-      "get": {
-        "description": "Today's generate_problem usage for a teacher.\n\nTeacher-only \u2014 students hit 403 because the meter pill is a\nteacher-only UX surface. The `bypass` flag tells the frontend\nwhen to hide the pill entirely (school teachers, pro, dev\nbypass) so we don't show a stale \"0 / 10\" to someone who isn't\nactually gated.",
-        "operationId": "teacher_usage_v1_billing_teacher_usage_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UsageResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Teacher Usage",
-        "tags": [
-          "billing"
         ]
       }
     },
@@ -21588,60 +21457,6 @@
           }
         },
         "summary": "Revenuecat Webhook",
-        "tags": [
-          "webhooks"
-        ]
-      }
-    },
-    "/v1/webhooks/stripe": {
-      "post": {
-        "description": "Handle Stripe subscription lifecycle for teacher accounts.\n\nEvents we care about:\n  - checkout.session.completed       \u2192 flip to Pro + active, track sub id\n  - customer.subscription.updated    \u2192 reflect status (only for current sub)\n  - customer.subscription.deleted    \u2192 flip back to free, clear sub id\n\nHardened against (a) redelivery \u2014 every event_id is recorded in\nstripe_processed_events and reprocessing short-circuits \u2014 and\n(b) out-of-order delivery \u2014 `customer.subscription.updated` only\nacts when the event's subscription id matches the user's tracked\n`stripe_subscription_id`, so a late `active` event for an\nalready-deleted sub can't re-promote a cancelled user.\n\nSignature verification is enforced in production. In dev (no\nwebhook secret configured) we skip it so the Stripe CLI can fire\ntest events without setup overhead.",
-        "operationId": "stripe_webhook_v1_webhooks_stripe_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "stripe-signature",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Stripe-Signature"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Stripe Webhook V1 Webhooks Stripe Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Stripe Webhook",
         "tags": [
           "webhooks"
         ]
