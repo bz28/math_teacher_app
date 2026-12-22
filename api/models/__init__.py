@@ -24,7 +24,6 @@ from api.models import (  # noqa: F401
     section_enrollment,
     section_invite,
     session,
-    stripe_event,
     student_record_access_log,
     teacher_invite,
     teacher_report,
