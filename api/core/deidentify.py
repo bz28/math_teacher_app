@@ -113,10 +113,12 @@ def still_linked() -> ColumnElement[bool]:
     )
 
 
-def exact_pattern(phrases: Iterable[str | None]) -> str | None:
+def exact_pattern(phrases: Iterable[str | None], *, min_len: int = 4) -> str | None:
     """Whole phrases only (a course or school name), never their words:
-    "Algebra" alone is math, "Lincoln HS Algebra P3" is a class."""
-    given = sorted({p.strip() for p in phrases if p and len(p.strip()) >= 4}, key=len, reverse=True)
+    "Algebra" alone is math, "Lincoln HS Algebra P3" is a class. Course
+    names under 4 characters are skipped (a "P1" would hit the math); a
+    person's whole name passes `min_len=2` ("Li" is a name)."""
+    given = sorted({p.strip() for p in phrases if p and len(p.strip()) >= min_len}, key=len, reverse=True)
     if not given:
         return None
     return r"\y(" + "|".join(re.escape(p) for p in given) + r")\y"
@@ -227,7 +229,7 @@ async def deidentify_system_prompts(
     if stamp:
         patterns = eval_patterns(names, phrases)
     else:
-        whole = exact_pattern(names)
+        whole = exact_pattern(names, min_len=2)
         patterns = [whole] if whole else []
     if not patterns and not stamp:
         return 0

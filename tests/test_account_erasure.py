@@ -263,3 +263,24 @@ async def test_a_prompt_scrubbed_twice_from_the_same_text_gets_distinct_keys(
         await s.commit()
         keys = (await s.execute(select(LLMPayload.sha256).where(LLMPayload.id.in_([first_id, second.id])))).scalars()
         assert len(set(keys)) == 2
+
+
+async def test_a_short_whole_name_still_leaves_stored_prompts(client: AsyncClient, world: dict[str, Any]) -> None:
+    from api.models.llm_payload import LLMPayload
+
+    async with get_session_factory()() as s:
+        await s.execute(update(User).where(User.id == world["student_id"]).values(name="Li"))
+        prompt = LLMPayload(sha256="f" * 64, text="Rubric: Li drops the sign", char_len=25,
+                            kind="system_prompt", function="ai_grading")
+        s.add(prompt)
+        await s.flush()
+        s.add(LLMCall(function="ai_grading", model="m", input_tokens=1, output_tokens=1, latency_ms=1.0,
+                      cost_usd=0.1, user_id=world["student_id"], system_prompt_id=prompt.id))
+        await s.commit()
+        prompt_id = prompt.id
+    r = await client.request("DELETE", "/v1/auth/account",
+                             headers=auth_headers(world["student_token"]), json={"password": "x"})
+    assert r.status_code == 204, r.text
+    async with get_session_factory()() as s:
+        kept = await s.get(LLMPayload, prompt_id)
+    assert kept is not None and kept.text == f"Rubric: {NAME_PLACEHOLDER} drops the sign"
