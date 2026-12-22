@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,6 +21,12 @@ class School(Base):
     contact_email: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Opt-in, set by Veradic staff when a district asks: delete the text of
+    # this school's AI call log once it is this many days old. Null (every
+    # school by default) keeps the log, de-identified after 60 days
+    # (api/core/ai_log_retention.py). Nothing a teacher or student sees is
+    # affected either way: the log is internal.
+    ai_log_retention_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -30,3 +36,10 @@ class School(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     updated_by_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "ai_log_retention_days IS NULL OR ai_log_retention_days >= 1",
+            name="ck_schools_ai_log_retention_days_positive",
+        ),
+    )
