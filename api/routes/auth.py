@@ -50,7 +50,9 @@ from api.core.mfa import (
     send_mfa_code_email,
     verify_code,
 )
+from api.core.school_authorization import require_authorized_class
 from api.core.school_status import INACTIVE_SCHOOL_DETAIL, school_is_inactive
+from api.core.terms import TERMS_VERSION
 from api.database import get_db
 from api.middleware.auth import get_current_user_full, teacher_access_ended
 from api.middleware.rate_limit import address_key, limiter
@@ -156,6 +158,11 @@ async def register(
         body.enforce_invite_only_signup()
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    if body.accept_terms is False:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please agree to the Terms of Service and Privacy Policy to create an account.",
+        )
 
     # Handle teacher invite flow
     school_id = None
@@ -199,6 +206,8 @@ async def register(
                 detail="Email does not match invite",
             )
         role = "student"
+        if section_course is not None:
+            await require_authorized_class(db, section_course.id)
         if section_course and section_course.school_id is not None:
             school_id = section_course.school_id
 
@@ -234,6 +243,7 @@ async def register(
             )
         if join_course and join_course.school_id is not None:
             school_id = join_course.school_id
+        await require_authorized_class(db, join_section_obj.course_id)
         # Join codes are a student-only enrollment path. Force the role
         # to student so a malicious caller can't combine role=teacher
         # with a leaked join code to escalate into a teacher attached
@@ -253,6 +263,8 @@ async def register(
         grade_level=body.grade_level,
         role=role,
         school_id=school_id,
+        terms_version=TERMS_VERSION if body.accept_terms else None,
+        terms_accepted_at=datetime.now(UTC) if body.accept_terms else None,
     )
     db.add(user)
     await db.flush()
@@ -358,6 +370,7 @@ async def claim_section_invite(
         )
     )).scalar_one_or_none()
     if not already_enrolled:
+        await require_authorized_class(db, course.id)
         # Block if the student is in a different section of this course.
         other_section = (await db.execute(
             select(Section.name)
@@ -654,7 +667,23 @@ async def me(
         is_preview=user.is_preview,
         mfa_enabled=user.mfa_enabled,
         tours_seen=user.tours_seen,
+        # Preview "students" are a teacher's own shadow account, not a person.
+        needs_terms_acceptance=not user.is_preview and user.terms_version != TERMS_VERSION,
+        deletion_requested_at=user.deletion_requested_at,
+        school_authorized_at=user.school_authorized_at,
     )
+
+
+@router.post("/me/accept-terms", status_code=status.HTTP_204_NO_CONTENT)
+async def accept_terms(
+    user: User = Depends(get_current_user_full),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Record that the user agreed to the current Terms and Privacy Policy,
+    from the one-time "we've updated our terms" screen."""
+    user.terms_version = TERMS_VERSION
+    user.terms_accepted_at = datetime.now(UTC)
+    await db.commit()
 
 
 @router.post("/me/tour-seen", status_code=status.HTTP_204_NO_CONTENT)
@@ -802,6 +831,17 @@ async def delete_account(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """Permanently delete the current user's account with hybrid anonymization."""
+    # A school's student records are the school's, under FERPA and the
+    # district's data agreement: a student can't erase graded work out of a
+    # teacher's gradebook. The school asks Veradic, which deletes the student
+    # (admin delete, or the school-wide erase in api/core/school_data.py).
+    # A student with no school (joined a course that belongs to none) has no
+    # one to ask, so they keep the right to delete themselves.
+    if user.role == "student" and user.school_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account belongs to your school. Request deletion and your teacher will review it.",
+        )
     if not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Incorrect password")
 

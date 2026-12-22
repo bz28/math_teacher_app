@@ -104,6 +104,7 @@ NOT_A_STUDENT_RECORD = {
     "/v1/teacher/courses/{course_id}/submissions-inbox": "per-homework counts",
     "/v1/teacher/courses/{course_id}/units": "the course's units",
     "/v1/teacher/courses/{course_id}/visibility": "what students can see",
+    "/v1/teacher/deletion-requests": "students asking to delete their account (directory information)",
     "/v1/teacher/drafts": "the teacher's unpublished homework",
     # Ben's call (open): each row names a student and whether their work
     # waits on the teacher, including "the understanding check is worth a

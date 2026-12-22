@@ -24,7 +24,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from httpx import ASGITransport, AsyncClient
 from PIL import Image
-from sqlalchemy import text
+from sqlalchemy import event, text
 
 from api.core.auth import create_access_token, hash_password
 from api.core.background_tasks import wait_for_running
@@ -35,7 +35,7 @@ from api.core.reteach_reasons import drain_refresh_tasks as drain_reasons_kicks
 from api.database import Base, get_engine, get_session_factory
 from api.main import app
 from api.models.assignment import Assignment, AssignmentSection
-from api.models.course import Course
+from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall  # noqa: F401 — register models with Base
 from api.models.question_bank import QuestionBankItem
 from api.models.section import Section
@@ -121,6 +121,17 @@ def auth_headers(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+async def add_course_teacher(s: Any, course: Course) -> User:
+    """A teacher on `course` (authorized, like every test teacher), so its
+    first student may join (api/core/school_authorization.py)."""
+    teacher = User(email=f"ct_{uuid.uuid4().hex[:8]}@t.com", password_hash="x", grade_level=12,
+                   role="teacher", name="Course Teacher")
+    s.add(teacher)
+    await s.flush()
+    s.add(CourseTeacher(course_id=course.id, teacher_id=teacher.id, role="owner"))
+    return teacher
+
+
 async def make_join_code() -> str:
     """A fresh, open class join code, for tests that sign a student up.
 
@@ -131,8 +142,11 @@ async def make_join_code() -> str:
     code = f"T{uuid.uuid4().hex[:7].upper()}"
     async with get_session_factory()() as s:
         course = Course(name=f"Signup course {code}", subject="math")
-        s.add(course)
+        teacher = User(email=f"jc_{code.lower()}@t.com", password_hash="x", grade_level=12,
+                       role="teacher", name="Code Teacher")
+        s.add_all([course, teacher])
         await s.flush()
+        s.add(CourseTeacher(course_id=course.id, teacher_id=teacher.id, role="owner"))
         s.add(Section(course_id=course.id, name="Period 1", join_code=code))
         await s.commit()
     return code
@@ -357,6 +371,28 @@ def _mock_integrity_ai() -> Any:
         ),
     ):
         yield
+
+
+# Teachers in tests have confirmed their school authorized Veradic, as
+# every real teacher must before a class's first student joins
+# (api/core/school_authorization.py). A test of that gate asks for
+# `unauthorized_teachers` to turn this off.
+_AUTHORIZE_TEACHERS = {"on": True}
+
+
+@event.listens_for(User, "before_insert")
+def _teachers_are_authorized(_mapper: Any, _conn: Any, user: User) -> None:
+    if _AUTHORIZE_TEACHERS["on"] and user.role == "teacher" and user.school_authorized_at is None:
+        user.school_authorized_at = datetime.now(UTC)
+
+
+@pytest.fixture
+def unauthorized_teachers() -> Iterator[None]:
+    _AUTHORIZE_TEACHERS["on"] = False
+    try:
+        yield
+    finally:
+        _AUTHORIZE_TEACHERS["on"] = True
 
 
 @pytest.fixture(autouse=True)

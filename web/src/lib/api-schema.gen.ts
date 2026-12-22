@@ -984,6 +984,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/account/deletion-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Deletion */
+        post: operations["request_deletion_v1_auth_account_deletion_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/check-email": {
         parameters: {
             query?: never;
@@ -1187,6 +1204,27 @@ export interface paths {
         get: operations["me_v1_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/me/accept-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Terms
+         * @description Record that the user agreed to the current Terms and Privacy Policy,
+         *     from the one-time "we've updated our terms" screen.
+         */
+        post: operations["accept_terms_v1_auth_me_accept_terms_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3473,6 +3511,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/teacher/deletion-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deletion Requests */
+        get: operations["list_deletion_requests_v1_teacher_deletion_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/deletion-requests/{student_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Deletion */
+        post: operations["approve_deletion_v1_teacher_deletion_requests__student_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/deletion-requests/{student_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline Deletion */
+        post: operations["decline_deletion_v1_teacher_deletion_requests__student_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/teacher/drafts": {
         parameters: {
             query?: never;
@@ -3982,6 +4071,28 @@ export interface paths {
         get: operations["list_rubric_sources_v1_teacher_rubric_sources_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/teacher/school-authorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm School Authorization
+         * @description The teacher confirms their school authorized them to use Veradic with
+         *     students. Needed before a class's first student joins
+         *     (api/core/school_authorization.py); recorded once, with an activity row.
+         */
+        post: operations["confirm_school_authorization_v1_teacher_school_authorization_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6211,6 +6322,8 @@ export interface components {
         };
         /** RegisterRequest */
         RegisterRequest: {
+            /** Accept Terms */
+            accept_terms?: boolean | null;
             /**
              * Email
              * Format: email
@@ -7550,6 +7663,8 @@ export interface components {
         };
         /** UserResponse */
         UserResponse: {
+            /** Deletion Requested At */
+            deletion_requested_at?: string | null;
             /** Email */
             email: string;
             /** Grade Level */
@@ -7576,6 +7691,11 @@ export interface components {
             mfa_enabled: boolean;
             /** Name */
             name: string;
+            /**
+             * Needs Terms Acceptance
+             * @default false
+             */
+            needs_terms_acceptance: boolean;
             /** Role */
             role: string;
             /**
@@ -7583,6 +7703,8 @@ export interface components {
              * @default false
              */
             school_access_ended: boolean;
+            /** School Authorized At */
+            school_authorized_at?: string | null;
             /** School Id */
             school_id?: string | null;
             /** School Name */
@@ -9355,6 +9477,24 @@ export interface operations {
             };
         };
     };
+    request_deletion_v1_auth_account_deletion_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     check_email_v1_auth_check_email_post: {
         parameters: {
             query?: never;
@@ -9651,6 +9791,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserResponse"];
                 };
+            };
+        };
+    };
+    accept_terms_v1_auth_me_accept_terms_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -13544,6 +13702,88 @@ export interface operations {
             };
         };
     };
+    list_deletion_requests_v1_teacher_deletion_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: {
+                            [key: string]: unknown;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    approve_deletion_v1_teacher_deletion_requests__student_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_deletion_v1_teacher_deletion_requests__student_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_drafts_v1_teacher_drafts_get: {
         parameters: {
             query?: never;
@@ -14330,6 +14570,24 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    confirm_school_authorization_v1_teacher_school_authorization_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

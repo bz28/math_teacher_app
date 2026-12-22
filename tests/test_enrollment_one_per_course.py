@@ -15,6 +15,7 @@ from api.database import get_session_factory
 from api.models.course import Course
 from api.models.section import Section
 from api.models.user import User
+from tests.conftest import add_course_teacher
 
 from .conftest import auth_headers
 
@@ -51,6 +52,8 @@ async def two_sections_one_course() -> dict[str, str]:
         geom = Course(name=f"Geometry {tag}", subject="math")
         s.add(geom)
         await s.flush()
+        await add_course_teacher(s, course)
+        await add_course_teacher(s, geom)
         g1 = Section(
             course_id=geom.id, name="Block A",
             join_code=f"G{tag}",

@@ -25,6 +25,7 @@ import { GradesTab } from "@/components/school/teacher/grades-tab";
 import { StudentInsightsTab } from "@/components/school/teacher/student-insights-tab";
 import { SettingsTab } from "@/components/school/teacher/settings-tab";
 import { SetupChecklist } from "@/components/school/teacher/setup/setup-checklist";
+import { SchoolAuthorizationCheck } from "@/components/school/teacher/setup/school-authorization";
 import { shouldReadSetup } from "@/components/school/teacher/setup/setup-steps";
 import { ErrorBoundary } from "@/components/ui";
 import { PencilIcon } from "@/components/ui/icons";
@@ -350,6 +351,7 @@ function CourseWorkspaceContent({ params }: { params: Promise<{ id: string }> })
               "what's pressing in this course right now" without
               clicking into the Submissions tab. */}
           <CourseStatusRow course={course} />
+          {setupStatus && !setupStatus.has_student && <SchoolAuthorizationCheck />}
           {setupStatus && (
             <SetupChecklist courseName={course.name} status={setupStatus} onAction={onSetupAction} />
           )}
