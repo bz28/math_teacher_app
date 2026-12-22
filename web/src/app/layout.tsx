@@ -17,6 +17,7 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import ServiceStatusBanner from "@/components/service-status-banner";
 import { MotionConfig } from "framer-motion";
 import { ToastProvider } from "@/components/ui/toast";
+import { SELF_CANONICAL, siteOpenGraph, siteTwitter } from "@/lib/share-metadata";
 import "./globals.css";
 
 const inter = Inter({
@@ -136,23 +137,10 @@ export const metadata: Metadata = {
   publisher: "Veradic AI",
   applicationName: "Veradic AI",
   category: "Education",
-  openGraph: {
-    title: "Veradic AI: Built for your classroom",
-    description:
-      "Measures what students understand. Grades their homework. Gives every student endless practice.",
-    url: "https://veradicai.com",
-    siteName: "Veradic AI",
-    locale: "en_US",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Veradic AI: Built for your classroom",
-    description:
-      "Measures what students understand. Grades their homework. Gives every student endless practice.",
-    creator: "@veradicai",
-    site: "@veradicai",
-  },
+  // Site-wide share defaults only: every page without its own openGraph
+  // inherits these, so homepage copy here would show up on every page.
+  openGraph: siteOpenGraph,
+  twitter: siteTwitter,
   robots: {
     index: true,
     follow: true,
@@ -165,7 +153,7 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: "https://veradicai.com",
+    canonical: SELF_CANONICAL,
   },
 };
 

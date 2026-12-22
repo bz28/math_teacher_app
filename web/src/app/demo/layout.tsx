@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/seo";
+import { siteOpenGraph, siteTwitter } from "@/lib/share-metadata";
 
 export const metadata: Metadata = {
   title: "Book a Demo",
   description:
     "See Veradic for your class: a 30-minute video call. Bring a topic you're teaching if you like. Every grade is approved by the teacher before students see it.",
   openGraph: {
+    ...siteOpenGraph,
     title: "Book a Demo | Veradic AI",
     description:
       "See Veradic for your class. A 30-minute video call; bring a topic you're teaching if you like.",
-    url: `${SITE_URL}/demo`,
   },
   twitter: {
+    ...siteTwitter,
     title: "Book a Demo | Veradic AI",
     description:
       "See Veradic for your class. A 30-minute video call; bring a topic you're teaching if you like.",
