@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -152,3 +152,21 @@ class LLMPayload(Base):
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False,
     )
+
+
+class LLMPayloadSource(Base):
+    """Where a stored system prompt's calls came from (a school, or a person
+    with no school), noted by the 60-day pass before it clears the calls'
+    links, so the prompt is scrubbed with every roster it needs once its
+    last call is de-identified. Deleted as soon as the prompt is stamped."""
+
+    __tablename__ = "llm_payload_sources"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid(),
+    )
+    payload_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("llm_payloads.id", ondelete="CASCADE"), nullable=False, index=True,
+    )
+    school_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)

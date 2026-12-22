@@ -39,9 +39,11 @@ First, **delete text** for schools that opted in (`ai_log_retention_days`):
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import ColumnElement, and_, delete, insert, literal, or_, select, update
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.deidentify import deidentify_llm_calls, deidentify_system_prompts, still_linked
@@ -49,7 +51,7 @@ from api.core.llm_cost_rollup import day_start, roll_up_before
 from api.models.assignment import Assignment, Submission
 from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall
-from api.models.llm_payload import LLMPayload
+from api.models.llm_payload import LLMPayload, LLMPayloadSource
 from api.models.school import School
 from api.models.section_enrollment import SectionEnrollment
 from api.models.session import Session
@@ -92,42 +94,26 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
     opted_ids = {school_id for school_id, _ in opted_in}
     pending = and_(LLMCall.created_at < cutoff, still_linked())
 
+    rosters = _Rosters(db)
+
     # 1a. Calls that belong to a school: scrub everyone in its roster.
     school_ids = (await db.execute(
         select(LLMCall.school_id).where(pending, LLMCall.school_id.is_not(None)).distinct()
     )).scalars().all()
     for school_id in school_ids:
-        courses = select(Course.id).where(Course.school_id == school_id)
-        # Everyone the school's calls can mention: stamped with it, in or
-        # teaching its courses, or with homework in them (who left).
-        roster = (await db.execute(
-            select(User.name, User.email).where(or_(
-                User.school_id == school_id,
-                User.id.in_(select(SectionEnrollment.student_id).where(SectionEnrollment.course_id.in_(courses))),
-                User.id.in_(select(CourseTeacher.teacher_id).where(CourseTeacher.course_id.in_(courses))),
-                User.id.in_(select(Submission.student_id).join(Assignment, Assignment.id == Submission.assignment_id)
-                            .where(Assignment.course_id.in_(courses))),
-            ))
-        )).all()
-        names = [value for row in roster for value in row]
-        phrases = [*(await db.execute(select(Course.name).where(Course.school_id == school_id))).scalars(),
-                   *(await db.execute(select(School.name).where(School.id == school_id))).scalars()]
+        assert school_id is not None
+        names, phrases = await rosters.school(school_id)
+        this_school = and_(pending, LLMCall.school_id == school_id)
         if school_id in opted_ids:
             await db.execute(
-                update(LLMCall).where(pending, LLMCall.school_id == school_id)
+                update(LLMCall).where(this_school)
                 .values(input_text=None, output_text=None)
                 .execution_options(synchronize_session=False)
             )
-        # The prompts these calls sent, before the school link that finds them goes.
-        prompts = list((await db.execute(
-            select(LLMCall.system_prompt_id).where(
-                pending, LLMCall.school_id == school_id, LLMCall.system_prompt_id.is_not(None)).distinct()
-        )).scalars())
+        await _note_prompt_sources(db, this_school, school_id=school_id)
         counts["deidentified"] += await deidentify_llm_calls(
-            db, and_(pending, LLMCall.school_id == school_id), names, for_evals=True, phrases=phrases,
+            db, this_school, names, for_evals=True, phrases=phrases,
         )
-        counts["prompts_deidentified"] += await deidentify_system_prompts(
-            db, LLMPayload.id.in_(prompts), names, phrases)
         await db.commit()
 
     # 1b. Calls with no school: scrub the student each is linked to.
@@ -142,22 +128,103 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
         ))
     )).scalars().all()
     for person in people:
+        theirs = and_(unschooled, or_(
+            LLMCall.user_id == person.id,
+            LLMCall.session_id.in_(select(Session.id).where(Session.user_id == person.id)),
+            LLMCall.submission_id.in_(select(Submission.id).where(Submission.student_id == person.id)),
+        ))
+        await _note_prompt_sources(db, theirs, user_id=person.id)
         counts["deidentified"] += await deidentify_llm_calls(
-            db,
-            and_(unschooled, or_(
-                LLMCall.user_id == person.id,
-                LLMCall.session_id.in_(select(Session.id).where(Session.user_id == person.id)),
-                LLMCall.submission_id.in_(select(Submission.id).where(Submission.student_id == person.id)),
-            )),
-            names=[person.name, person.email],
-            for_evals=True,
+            db, theirs, names=[person.name, person.email], for_evals=True,
         )
     # 1c. Whatever is left names no student we know: clear their links, stamp it.
+    await _note_prompt_sources(db, unschooled)
     counts["deidentified"] += await deidentify_llm_calls(db, unschooled, for_evals=True)
-    # 1d. Prompts only unschooled de-identified calls use: emails and phones.
-    counts["prompts_deidentified"] += await deidentify_system_prompts(db, LLMPayload.id.in_(
-        select(LLMCall.system_prompt_id).where(LLMCall.created_at < cutoff, LLMCall.school_id.is_(None))))
+    await db.commit()
+
+    # 1d. Stored system prompts only de-identified calls use any more: the
+    # same scrub, with every roster any of their calls came from (a prompt
+    # can be shared by two schools, or by a school's call and a call whose
+    # student had no school stamp), then kept and stamped.
+    counts["prompts_deidentified"] = await _deidentify_prompts(db, rosters)
     await db.commit()
 
     return counts
 
+
+class _Rosters:
+    """Names and phrases to scrub per school and per person, read once a pass."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+        self._schools: dict[uuid.UUID, tuple[list[str | None], list[str]]] = {}
+
+    async def school(self, school_id: uuid.UUID) -> tuple[list[str | None], list[str]]:
+        if school_id not in self._schools:
+            db = self.db
+            courses = select(Course.id).where(Course.school_id == school_id)
+            # Everyone the school's calls can mention: stamped with it, in or
+            # teaching its courses, or with homework in them (who left).
+            roster = (await db.execute(
+                select(User.name, User.email).where(or_(
+                    User.school_id == school_id,
+                    User.id.in_(select(SectionEnrollment.student_id).where(SectionEnrollment.course_id.in_(courses))),
+                    User.id.in_(select(CourseTeacher.teacher_id).where(CourseTeacher.course_id.in_(courses))),
+                    User.id.in_(select(Submission.student_id)
+                                .join(Assignment, Assignment.id == Submission.assignment_id)
+                                .where(Assignment.course_id.in_(courses))),
+                ))
+            )).all()
+            phrases = [*(await db.execute(select(Course.name).where(Course.school_id == school_id))).scalars(),
+                       *(await db.execute(select(School.name).where(School.id == school_id))).scalars()]
+            self._schools[school_id] = ([v for row in roster for v in row], phrases)
+        return self._schools[school_id]
+
+    async def person(self, user_id: uuid.UUID) -> list[str | None]:
+        row = (await self.db.execute(select(User.name, User.email).where(User.id == user_id))).first()
+        return [*row] if row else []
+
+
+async def _note_prompt_sources(
+    db: AsyncSession, calls: ColumnElement[bool],
+    *, school_id: uuid.UUID | None = None, user_id: uuid.UUID | None = None,
+) -> None:
+    """Remember where these calls' prompts came from, before the links that
+    say so are cleared, so a prompt is scrubbed with every roster it needs."""
+    prompts = select(LLMCall.system_prompt_id).where(calls, LLMCall.system_prompt_id.is_not(None)).distinct()
+    await db.execute(
+        insert(LLMPayloadSource).from_select(
+            ["payload_id", "school_id", "user_id"],
+            select(prompts.subquery().c.system_prompt_id, literal(school_id, UUID(as_uuid=True)),
+                   literal(user_id, UUID(as_uuid=True))),
+        )
+    )
+
+
+async def _deidentify_prompts(db: AsyncSession, rosters: _Rosters) -> int:
+    """Scrub each noted prompt that only de-identified calls use, with all
+    its sources' names, and drop the notes of prompts that are done."""
+    stamped = 0
+    notes = (await db.execute(
+        select(LLMPayloadSource.payload_id, LLMPayloadSource.school_id, LLMPayloadSource.user_id)
+    )).all()
+    sources: dict[uuid.UUID, list[tuple[uuid.UUID | None, uuid.UUID | None]]] = {}
+    for payload_id, school_id, user_id in notes:
+        sources.setdefault(payload_id, []).append((school_id, user_id))
+    for payload_id, found in sources.items():
+        names: list[str | None] = []
+        phrases: list[str] = []
+        for school_id, user_id in set(found):
+            if school_id is not None:
+                n, p = await rosters.school(school_id)
+                names += n
+                phrases += p
+            if user_id is not None:
+                names += await rosters.person(user_id)
+        stamped += await deidentify_system_prompts(db, LLMPayload.id == payload_id, names, phrases)
+    # Notes are only needed until their prompt is stamped (or gone).
+    await db.execute(delete(LLMPayloadSource).where(or_(
+        LLMPayloadSource.payload_id.in_(select(LLMPayload.id).where(LLMPayload.deidentified_at.is_not(None))),
+        LLMPayloadSource.payload_id.not_in(select(LLMPayload.id)),
+    )))
+    return stamped

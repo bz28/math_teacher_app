@@ -191,7 +191,10 @@ async def deidentify_system_prompts(
 
     A prompt whose text changed is re-keyed: its sha256 is the original
     text's, which a new call sending that text would otherwise attach to.
-    Returns rows stamped."""
+    A call logged in the same instant can still attach to the row by its
+    old id (it read the id before the re-key); it then points at the
+    scrubbed text, which hides nothing and leaks nothing. Returns rows
+    stamped."""
     # Live: any call that hasn't had the 60-day pass, including one an
     # account delete de-identified but whose school link still stands.
     live = select(LLMCall.id).where(LLMCall.system_prompt_id == LLMPayload.id, still_linked())

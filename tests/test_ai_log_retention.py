@@ -341,3 +341,45 @@ async def test_a_prompt_a_recent_call_still_uses_is_left_alone(world: dict[str, 
         await run_retention(s, now=NOW)
     kept = await _payload(prompt.id)
     assert kept.text == prompt.text and kept.deidentified_at is None
+
+
+async def test_a_prompt_shared_with_an_unstamped_students_call_keeps_the_schools_scrub(
+    world: dict[str, Any],
+) -> None:
+    """A call takes its student's school stamp, so one class's calls can be
+    split between the school and no school. The prompt both used must
+    still lose the school's roster names, not only emails and phones."""
+    from api.models.llm_payload import LLMPayloadSource
+
+    ids = await _seed(world)
+    prompt = await _prompt("Rubric: watch Ava Thompson's sign flips.")
+    async with get_session_factory()() as s:
+        s.add_all([_call(OLD, "a", school_id=ids["school_id"], system_prompt_id=prompt.id),
+                   _call(OLD, "b", user_id=world["outsider_id"], system_prompt_id=prompt.id)])
+        await s.commit()
+    async with get_session_factory()() as s:
+        await run_retention(s, now=NOW)
+    kept = await _payload(prompt.id)
+    assert kept.text == f"Rubric: watch {NAME_PLACEHOLDER}'s sign flips." and kept.deidentified_at is not None
+    async with get_session_factory()() as s:
+        assert (await s.execute(select(LLMPayloadSource))).first() is None  # scratch notes cleared
+
+
+async def test_a_prompt_two_schools_share_is_scrubbed_with_both_rosters(world: dict[str, Any]) -> None:
+    ids = await _seed(world)
+    async with get_session_factory()() as s:
+        other = School(name="Lower Merion", contact_name="L", contact_email="l@lm.org")
+        s.add(other)
+        await s.flush()
+        s.add(User(email="omar.k@lm.org", password_hash="x", grade_level=9, role="student", name="Omar Khan",
+                   school_id=other.id))
+        await s.commit()
+        other_id = other.id
+    prompt = await _prompt("Watch Ava Thompson and Omar Khan.")
+    async with get_session_factory()() as s:
+        s.add_all([_call(OLD, "a", school_id=ids["school_id"], system_prompt_id=prompt.id),
+                   _call(OLD, "b", school_id=other_id, system_prompt_id=prompt.id)])
+        await s.commit()
+    async with get_session_factory()() as s:
+        await run_retention(s, now=NOW)
+    assert (await _payload(prompt.id)).text == f"Watch {NAME_PLACEHOLDER} and {NAME_PLACEHOLDER}."

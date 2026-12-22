@@ -18,7 +18,9 @@ every existing row:
 * `schools.ai_log_retention_days`: an opt-in setting no school has asked
   for yet. Null means "keep the log, de-identified".
 
-And one new table, `llm_cost_daily`, empty here: the same job fills it
+And two new tables, empty here. `llm_payload_sources` is scratch for the
+same job: where a stored prompt's calls came from, kept only until the
+prompt is scrubbed. `llm_cost_daily`: the same job fills it
 for every day before it strips that day's calls, so the admin cost charts
 keep their history past 60 days. It has no student column.
 """
@@ -62,6 +64,15 @@ def upgrade() -> None:
         sa.Column("cache_write_tokens", sa.BigInteger(), nullable=False),
         sa.Column("cost_usd", sa.Float(), nullable=False),
     )
+    op.create_table(
+        "llm_payload_sources",
+        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
+        sa.Column("payload_id", postgresql.UUID(as_uuid=True),
+                  sa.ForeignKey("llm_payloads.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("school_id", postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column("user_id", postgresql.UUID(as_uuid=True), nullable=True),
+    )
+    op.create_index("ix_llm_payload_sources_payload_id", "llm_payload_sources", ["payload_id"])
     op.create_index("ix_llm_cost_daily_day", "llm_cost_daily", ["day"])
     op.create_index("ix_llm_cost_daily_school_id", "llm_cost_daily", ["school_id"])
     op.create_index("ix_llm_cost_daily_teacher_id", "llm_cost_daily", ["teacher_id"])
@@ -69,6 +80,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_table("llm_payload_sources")
     op.drop_table("llm_cost_daily")
     op.drop_constraint("ck_schools_ai_log_retention_days_positive", "schools", type_="check")
     op.drop_column("schools", "ai_log_retention_days")
