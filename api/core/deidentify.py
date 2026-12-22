@@ -9,7 +9,8 @@ Two kinds of data are involved, and they are treated differently.
 * **Our internal AI call log** (`llm_calls`): kept for debugging and cost
   tracking, but **de-identified**. On account deletion, the links to the
   person, their session and their submission are cleared, and their name
-  and email are replaced in the logged text. After 60 days every call is
+  and email are replaced in the logged text and in the grading text their
+  teachers wrote (`scrub_class_texts`), which later prompts are built from. After 60 days every call is
   de-identified for evals (api/core/ai_log_retention.py): every link to a
   student, teacher, class or school goes, with names, emails and phone
   numbers in the text; the problem, the work, the AI's output and the
@@ -28,14 +29,17 @@ import uuid
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import ColumnElement, Text, cast, delete, exists, func, or_, select, update
+from sqlalchemy import ColumnElement, Text, bindparam, cast, delete, exists, func, or_, select, union, update
 from sqlalchemy.dialects.postgresql import ARRAY, array
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.core.class_rubric import rubric_revision
 from api.models.activity_log import ActivityLog
-from api.models.assignment import Submission
+from api.models.assignment import Assignment, Submission, SubmissionGrade
+from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall
 from api.models.llm_payload import LLMPayload
+from api.models.section_enrollment import SectionEnrollment
 from api.models.session import Session
 from api.models.teacher_report import TeacherReport
 from api.models.user import User
@@ -256,7 +260,9 @@ async def deidentify_system_prompts(
     return len(ids)
 
 
-async def erase_user_content(db: AsyncSession, user: User, *, scrub_activity: bool = True) -> None:
+async def erase_user_content(
+    db: AsyncSession, user: User, *, scrub_activity: bool = True, scrub_classes: bool = True,
+) -> None:
     """Everything a deleted account leaves behind that a cascade doesn't reach.
 
     Call before deleting the user row, in the same transaction. Submissions,
@@ -297,6 +303,11 @@ async def erase_user_content(db: AsyncSession, user: User, *, scrub_activity: bo
         ),
         names=[value for p in people for value in (p.name, p.email)],
     )
+    # Their teachers' grading text can name them too ("Ava always drops the
+    # sign"), and it is sent with every later grading call in the class.
+    # (`scrub_classes=False` from a school erase, which deletes the classes next.)
+    if scrub_classes:
+        await scrub_class_texts(db, ids, [value for p in people for value in (p.name, p.email)])
     await db.execute(delete(Session).where(Session.user_id.in_(ids)))
     # Teacher reports outlive the person (their links SET NULL) and carry a
     # snapshot of names: drop the person's, and their name from the note.
@@ -311,6 +322,106 @@ async def erase_user_content(db: AsyncSession, user: User, *, scrub_activity: bo
     )
     if scrub_activity:
         await scrub_activity_emails(db, [p.email for p in people if p.email])
+
+
+async def scrub_class_texts(
+    db: AsyncSession, student_ids: list[uuid.UUID], names: Iterable[str | None],
+) -> int:
+    """Replace a deleted student's whole name in what their teachers wrote
+    for the grader: the class rubric (`Course.rubric`, whose revision is
+    bumped so an editor opened before can't save the name back), each
+    homework's rubric and answer key, and the rubric each grade froze
+    (`SubmissionGrade.rubric_snapshot`, scrubbed alongside so the frozen
+    copy still matches the live one and no grade reads as graded under an
+    older rubric). These outlive the student and are sent with every later
+    grading call, so a name left in them reaches new prompt rows.
+
+    The account delete's own prompt scrub, applied to these: whole names
+    and email addresses only (`exact_pattern`, `min_len=2`), never their
+    parts. A one-word name is left alone here: the text is the teacher's
+    and shared by the class, and "Will" or "Max" is also a word in it.
+    Only string values change; JSON keys and shape stay.
+
+    The classes are every class of the teachers who taught the student
+    (where the student is enrolled or handed work in), since a teacher
+    copies a homework, its rubric with it, to their other classes.
+    Returns rows changed."""
+    whole = exact_pattern((n for n in names if n and (len(n.split()) > 1 or "@" in n)), min_len=2)
+    if not whole or not student_ids:
+        return 0
+    theirs = union(
+        select(SectionEnrollment.course_id).where(SectionEnrollment.student_id.in_(student_ids)),
+        select(Assignment.course_id).join(Submission, Submission.assignment_id == Assignment.id)
+        .where(Submission.student_id.in_(student_ids)),
+    ).subquery()
+    teachers = select(CourseTeacher.teacher_id).where(CourseTeacher.course_id.in_(select(theirs.c[0])))
+    in_courses = select(CourseTeacher.course_id).where(CourseTeacher.teacher_id.in_(teachers)).union(
+        select(theirs.c[0]))
+    targets: list[tuple[Any, Any, str, Any]] = []  # (model, id, column, value)
+    for row in (await db.execute(select(Course.id, Course.rubric).where(
+            Course.id.in_(in_courses), Course.rubric.is_not(None)))).all():
+        targets.append((Course, row.id, "rubric", row.rubric))
+    for row in (await db.execute(select(Assignment.id, Assignment.rubric, Assignment.answer_key).where(
+            Assignment.course_id.in_(in_courses)))).all():
+        targets.append((Assignment, row.id, "rubric", row.rubric))
+        targets.append((Assignment, row.id, "answer_key", row.answer_key))
+    for row in (await db.execute(
+        select(SubmissionGrade.id, SubmissionGrade.rubric_snapshot)
+        .join(Submission, Submission.id == SubmissionGrade.submission_id)
+        .join(Assignment, Assignment.id == Submission.assignment_id)
+        .where(Assignment.course_id.in_(in_courses), SubmissionGrade.rubric_snapshot.is_not(None))
+    )).all():
+        targets.append((SubmissionGrade, row.id, "rubric_snapshot", row.rubric_snapshot))
+
+    # A NUL can't go into a Postgres text[]; no name is hidden behind one.
+    texts = sorted({t for *_, value in targets for t in _json_strings(value) if "\x00" not in t})
+    if not texts:
+        return 0
+    given = bindparam("texts", texts, type_=ARRAY(Text))
+    each = func.unnest(given).column_valued("value")
+    scrubbed = {
+        before: after for before, after in (await db.execute(
+            select(each, _scrubbed(each, [whole]))
+        )).all() if before != after
+    }
+    if not scrubbed:
+        return 0
+    changed = 0
+    for model, row_id, column, value in targets:
+        if not any(t in scrubbed for t in _json_strings(value)):
+            continue
+        new_value = _json_replaced(value, scrubbed)
+        if model is Course and isinstance(new_value, dict):
+            new_value["rev"] = rubric_revision(value) + 1
+        await db.execute(
+            update(model).where(model.id == row_id)
+            .values({column: new_value})
+            .execution_options(synchronize_session=False)
+        )
+        changed += 1
+    return changed
+
+
+def _json_strings(value: Any) -> Iterable[str]:
+    """Every string value in a JSON document (not its keys)."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for v in value.values():
+            yield from _json_strings(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _json_strings(v)
+
+
+def _json_replaced(value: Any, replacements: dict[str, str]) -> Any:
+    if isinstance(value, str):
+        return replacements.get(value, value)
+    if isinstance(value, dict):
+        return {k: _json_replaced(v, replacements) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_json_replaced(v, replacements) for v in value]
+    return value
 
 
 async def scrub_activity_emails(db: AsyncSession, emails: list[str]) -> None:
