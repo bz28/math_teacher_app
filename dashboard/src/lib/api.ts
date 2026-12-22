@@ -724,9 +724,6 @@ export interface SubmissionSummary {
   student_name: string | null;
   school_id: string | null;
   school_name: string | null;
-  /** "institutional" for a real school. Anything else is a school the
-   *  rail's switcher doesn't list, so it is never published as scope. */
-  school_kind: string | null;
   assignment_title: string | null;
   assignment_type: string | null;
   ai_score: number | null;
@@ -1083,10 +1080,8 @@ export interface TeacherStudentsData {
     subscription_tier: string;
     subscription_status: string;
     school_id: string | null;
-    /** School context for the header breadcrumb. `kind` is
-     *  "institutional" (→ School page) for every invite-only teacher;
-     *  anything else falls back to the Users directory. */
-    school: { id: string; name: string; kind: string } | null;
+    /** School context for the header breadcrumb (→ School page). */
+    school: { id: string; name: string } | null;
     /** Latest of: a logged action, something they created, or a call
      *  they caused — drives the header active/dormant verdict. Was
      *  ActivityLog alone, which read NOT STARTED on teachers whose own
@@ -1135,7 +1130,7 @@ export interface UsersData {
     registered: string;
     subscription_tier: string;
     subscription_status: string;
-    /** Institutional school affiliation, or null (solo / indie). */
+    /** School affiliation, or null (a school-less student). */
     school: { id: string; name: string } | null;
     daily_usage: {
       sessions: number;
@@ -1410,7 +1405,7 @@ export interface StudentDetailData {
     role: string;
     is_active: boolean;
     registered: string;
-    school: { id: string; name: string; kind: string } | null;
+    school: { id: string; name: string } | null;
     subscription_tier: string | null;
     subscription_status: string | null;
     /** Two different questions: when they were last active AT ALL

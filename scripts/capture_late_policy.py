@@ -39,7 +39,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment, AssignmentSection, Submission, SubmissionGrade
 from api.models.course import Course, CourseTeacher
 from api.models.question_bank import QuestionBankItem
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -76,7 +76,7 @@ async def seed() -> dict[str, Any]:
     now = datetime.now(UTC)
     async with get_session_factory()() as s:
         school = School(
-            name="Lincoln High", kind=SCHOOL_KIND_INDIVIDUAL,
+            name="Lincoln High",
             contact_name="Demo", contact_email=f"late_{suffix}@t.com",
         )
         s.add(school)

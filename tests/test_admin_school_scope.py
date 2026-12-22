@@ -31,7 +31,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment, Submission, SubmissionGrade
 from api.models.course import Course
 from api.models.llm_call import LLMCall
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.session import Session
 from api.models.teacher_report import TeacherReport
@@ -64,7 +64,7 @@ async def _school(
     """
     recent = datetime.now(UTC) - timedelta(hours=1)
     school = School(
-        name=name, kind=SCHOOL_KIND_INSTITUTIONAL,
+        name=name,
         contact_name="C", contact_email=f"c_{uuid.uuid4().hex[:6]}@s.edu",
     )
     s.add(school)

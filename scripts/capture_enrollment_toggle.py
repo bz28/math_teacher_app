@@ -22,7 +22,7 @@ from pathlib import Path
 from api.core.auth import create_access_token, create_refresh_token, hash_password
 from api.database import get_session_factory
 from api.models.course import Course, CourseTeacher
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
@@ -42,7 +42,7 @@ async def seed() -> dict[str, str]:
         # literal collides the second time this script is used.
         join_code = f"3FH{suffix[:3].upper()}"
         school = School(
-            name="Lincoln High", kind=SCHOOL_KIND_INDIVIDUAL,
+            name="Lincoln High",
             contact_name="Demo", contact_email=f"enroll_{suffix}@t.com",
         )
         s.add(school)

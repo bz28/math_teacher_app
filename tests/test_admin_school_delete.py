@@ -40,7 +40,7 @@ from api.models.assignment import (
 )
 from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.teacher_invite import TeacherInvite
@@ -79,7 +79,6 @@ async def _seed_full_school() -> dict[str, uuid.UUID | str]:
         )
         school = School(
             name="Doomed High",
-            kind=SCHOOL_KIND_INSTITUTIONAL,
             contact_name="Contact", contact_email=f"c_{uuid.uuid4().hex[:6]}@s.com",
         )
         s.add_all([admin, school])

@@ -34,7 +34,7 @@ from api.models.assignment import Assignment, AssignmentSection
 from api.models.course import Course, CourseTeacher
 from api.models.practice_activity import PracticeActivity
 from api.models.question_bank import QuestionBankItem
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -69,7 +69,7 @@ async def seed() -> tuple[uuid.UUID, uuid.UUID, str, str]:
     sfx = uuid.uuid4().hex[:6]
     now = datetime.now(UTC)
     async with get_session_factory()() as s:
-        school = School(name="Lincoln High", kind=SCHOOL_KIND_INDIVIDUAL,
+        school = School(name="Lincoln High",
                         contact_name="Demo", contact_email=f"pr_{sfx}@t.com")
         s.add(school)
         await s.flush()

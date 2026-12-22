@@ -42,11 +42,7 @@ from sqlalchemy import text
 
 from api.core.auth import create_access_token, hash_password
 from api.database import get_session_factory
-from api.models.school import (
-    SCHOOL_KIND_INDIVIDUAL,
-    SCHOOL_KIND_INSTITUTIONAL,
-    School,
-)
+from api.models.school import School
 from api.models.user import User
 from tests.conftest import auth_headers
 
@@ -115,11 +111,11 @@ async def _seed() -> str:
             role="admin", name="Admin",
         )
         institutional = School(
-            name="Lincoln High", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name="Lincoln High",
             contact_name="C", contact_email=f"c_{uuid.uuid4().hex[:6]}@s.com",
         )
         personal = School(
-            name="Indie's classroom", kind=SCHOOL_KIND_INDIVIDUAL,
+            name="Indie's classroom",
             contact_name="I", contact_email=f"i_{uuid.uuid4().hex[:6]}@s.com",
         )
         s.add_all([admin, institutional, personal])

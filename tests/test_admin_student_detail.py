@@ -22,7 +22,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment, Submission, SubmissionGrade
 from api.models.course import Course, CourseTeacher
 from api.models.grading_job import GradingJob
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
@@ -70,7 +70,7 @@ async def _seed() -> dict[str, str]:
             grade_level=12, role="admin", name="Admin",
         )
         school = School(
-            name=f"School {tag}", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name=f"School {tag}",
             contact_name="Contact", contact_email=f"c_{tag}@s.com",
         )
         s.add_all([admin, school])

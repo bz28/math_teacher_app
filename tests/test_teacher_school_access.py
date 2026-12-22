@@ -19,7 +19,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.unit import Unit
 from api.models.user import User
 
@@ -28,12 +28,12 @@ from .conftest import auth_headers
 ACCESS_ENDED = "Your school's Veradic access has ended. Contact your school administrator."
 
 
-async def _teacher_with_course(*, kind: str = "institutional") -> dict[str, Any]:
+async def _teacher_with_course() -> dict[str, Any]:
     """A teacher at an (active) school, owning a course with a unit and a
     draft homework, plus a student at the same school."""
     tag = uuid.uuid4().hex[:6]
     async with get_session_factory()() as s:
-        school = School(name=f"School {tag}", kind=kind, contact_name="C",
+        school = School(name=f"School {tag}", contact_name="C",
                         contact_email=f"c_{tag}@s.org")
         s.add(school)
         await s.flush()
@@ -96,9 +96,8 @@ async def _generate(client: AsyncClient, fx: dict[str, Any]) -> Any:
 
 async def test_teacher_generates_past_the_old_daily_cap(client: AsyncClient) -> None:
     """No teacher tier: a teacher who already generated 20 times today
-    (twice the old free cap, on a personal-classroom school that the cap
-    used to apply to) still generates."""
-    fx = await _teacher_with_course(kind=SCHOOL_KIND_INDIVIDUAL)
+    (twice the old free cap) still generates."""
+    fx = await _teacher_with_course()
     await _log_generations(fx["teacher_id"], 20)
     r = await _generate(client, fx)
     assert r.status_code == 202, r.text

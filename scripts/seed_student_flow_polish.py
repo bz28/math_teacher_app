@@ -41,7 +41,7 @@ from api.models.integrity_check import (
     IntegrityConversationTurn,
 )
 from api.models.question_bank import QuestionBankItem
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -99,7 +99,7 @@ async def seed():
     suffix = uuid.uuid4().hex[:6]
     async with get_session_factory()() as s:
         school = School(
-            name="Lincoln High", kind=SCHOOL_KIND_INDIVIDUAL,
+            name="Lincoln High",
             contact_name="Demo", contact_email=f"demo_{suffix}@t.com",
         )
         s.add(school)

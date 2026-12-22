@@ -38,7 +38,7 @@ from api.core.auth import hash_password
 from api.database import get_session_factory
 from api.models.assignment import Assignment, Submission, SubmissionGrade
 from api.models.course import Course
-from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.unit import Unit
 from api.models.user import User
@@ -149,7 +149,7 @@ async def main() -> None:
 
     async with get_session_factory()() as s:
         school = School(
-            name="Holy Ghost Prep", kind=SCHOOL_KIND_INDIVIDUAL,
+            name="Holy Ghost Prep",
             contact_name="Console Admin", contact_email="admin@veradic.test",
         )
         s.add(school)

@@ -18,7 +18,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment, Submission
 from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
@@ -52,7 +52,7 @@ async def _seed() -> dict[str, str]:
             grade_level=12, role="admin", name="A",
         )
         school = School(
-            name=f"Lincoln {tag}", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name=f"Lincoln {tag}",
             contact_name="Contact", contact_email=f"c_{tag}@s.com",
         )
         s.add_all([admin, school])
@@ -154,7 +154,7 @@ async def test_schools_list_metrics_zero_for_empty_school(client: AsyncClient) -
             grade_level=12, role="admin", name="A",
         )
         school = School(
-            name=f"Empty {tag}", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name=f"Empty {tag}",
             contact_name="C", contact_email=f"e_{tag}@s.com",
         )
         s.add_all([admin, school])

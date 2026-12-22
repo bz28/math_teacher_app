@@ -45,7 +45,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment, Submission
 from api.models.course import Course, CourseTeacher
 from api.models.llm_call import LLMCall
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.unit import Unit
 from api.models.user import User
@@ -79,7 +79,7 @@ async def world() -> dict[str, Any]:
             "course_teachers, courses, schools, users RESTART IDENTITY CASCADE"
         ))
         school = School(
-            name="Holy Prep", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name="Holy Prep",
             contact_name="C", contact_email="c@holyprep.edu",
         )
         s.add(school)

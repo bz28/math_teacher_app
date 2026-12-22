@@ -120,13 +120,12 @@ async def _attach_school(world: dict[str, Any]) -> uuid.UUID:
     The shared fixture builds a school-less course, which would make
     every school_id assertion in this file vacuous.
     """
-    from api.models.school import SCHOOL_KIND_INDIVIDUAL, School
-
+    from api.models.school import School
     async with get_session_factory()() as s:
         # Built through the ORM so the model's column defaults (is_active
         # and friends) apply — a raw INSERT has to restate them all.
         school = School(
-            name=_SCHOOL_NAME, kind=SCHOOL_KIND_INDIVIDUAL,
+            name=_SCHOOL_NAME,
             contact_name="T", contact_email="t@t.com",
         )
         s.add(school)

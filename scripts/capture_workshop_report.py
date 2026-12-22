@@ -32,7 +32,7 @@ from api.database import get_session_factory
 from api.models.assignment import Assignment
 from api.models.course import Course, CourseTeacher
 from api.models.question_bank import QuestionBankItem
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.teacher_report import TeacherReport
 from api.models.unit import Unit
 from api.models.user import User
@@ -94,7 +94,7 @@ async def seed() -> dict[str, str]:
     svg = render_figure_or_none(SPEC)
     tag = uuid.uuid4().hex[:6]
     async with get_session_factory()() as s:
-        school = School(name="Lincoln High", kind=SCHOOL_KIND_INSTITUTIONAL,
+        school = School(name="Lincoln High",
                         contact_name="Demo", contact_email=f"wsr_{tag}@s.com")
         s.add(school)
         await s.flush()

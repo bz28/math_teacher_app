@@ -45,7 +45,7 @@ from api.models.assignment import (
 from api.models.course import Course, CourseTeacher
 from api.models.integrity_check import IntegrityCheckSubmission
 from api.models.question_bank import QuestionBankItem
-from api.models.school import SCHOOL_KIND_INSTITUTIONAL, School
+from api.models.school import School
 from api.models.section import Section
 from api.models.section_enrollment import SectionEnrollment
 from api.models.unit import Unit
@@ -140,7 +140,7 @@ async def seed() -> dict:
 
     async with get_session_factory()() as s:
         school = School(
-            name="Lincoln High School", kind=SCHOOL_KIND_INSTITUTIONAL,
+            name="Lincoln High School",
             contact_name="Dana Reyes", contact_email=f"dana_{suffix}@lincoln.k12.us",
         )
         s.add(school)
