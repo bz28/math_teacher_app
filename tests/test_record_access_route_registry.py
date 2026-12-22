@@ -86,8 +86,6 @@ NOT_A_STUDENT_RECORD = {
     "/v1/admin/users/{teacher_id}/assignments": "a teacher's homework list",
     "/v1/admin/users/{teacher_id}/students": "a teacher's roster (directory information)",
     "/v1/admin/users/{user_id}/delete-impact": "counts of what a delete would remove",
-    "/v1/billing/teacher-portal": "billing",
-    "/v1/billing/teacher-usage": "billing usage counts",
     "/v1/teacher/assignments": "the teacher's homework list",
     "/v1/teacher/assignments/{assignment_id}": "one homework as the teacher built it",
     "/v1/teacher/courses": "the teacher's courses",
