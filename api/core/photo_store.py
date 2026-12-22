@@ -324,12 +324,14 @@ def pages_out(entries: list[dict[str, Any]] | None) -> list[dict[str, Any]] | No
 DELETE_BATCH = 1000
 
 
-async def delete_pages(entries: list[dict[str, Any]]) -> None:
+async def delete_pages(entries: list[dict[str, Any]]) -> int:
     """Best-effort removal of pages: ones a failed request uploaded, or
     the pages of submissions whose delete has COMMITTED. Never raises — a
     page that won't delete is logged by key (never a URL or credential),
-    and the request that removed its row still succeeds."""
+    and the request that removed its row still succeeds. Returns how many
+    the store confirmed deleted."""
     keys = list(dict.fromkeys(entry["key"] for entry in entries))
+    confirmed = 0
     for i in range(0, len(keys), DELETE_BATCH):
         batch = keys[i:i + DELETE_BATCH]
         try:
@@ -341,6 +343,8 @@ async def delete_pages(entries: list[dict[str, Any]]) -> None:
             logger.warning(
                 "couldn't delete %d photo object(s) (%s): %s", len(failed), cause, ", ".join(failed),
             )
+        confirmed += len(batch) - len(set(failed) & set(batch))
+    return confirmed
 
 
 # Every bucket key in the given submissions' `files` and their earlier

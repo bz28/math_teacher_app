@@ -3,6 +3,7 @@
 import asyncio
 import html
 import logging
+import os
 import secrets
 import uuid
 from collections import defaultdict
@@ -10,14 +11,17 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.background import BackgroundTask
 
 from api.config import settings
-from api.core.audit_log import log_student_record_access
+from api.core.audit_log import log_student_record_access, log_student_record_accesses, record_activity
 from api.core.email import send_email
 from api.core.llm_attribution import call_owners, not_preview
+from api.core.school_data import NothingToEraseError, build_export, erase_school, school_members
 from api.database import get_db
 from api.middleware.auth import CurrentUser, require_admin
 from api.models.activity_log import ActivityLog
@@ -640,6 +644,100 @@ async def delete_school(
         "teachers_unlinked": teacher_count,
         "invites_deleted": invite_count,
     }
+
+
+# ── District data requests (PA data agreement 2.2, 4.6) ─────────────────────
+
+
+class EraseSchoolRequest(BaseModel):
+    # The school's exact name, typed by the admin: this can't be undone.
+    confirm_name: str
+
+
+@router.get("/schools/{school_id}/export")
+async def export_school_data(
+    school_id: uuid.UUID,
+    request: Request,
+    student_id: uuid.UUID | None = None,
+    current_user: CurrentUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> FileResponse:
+    """A ZIP of the school's student data, or one student's
+    (api/core/school_data.py). Recorded in the activity log, and in the
+    student-record access log once per student exported."""
+    school = (await db.execute(select(School).where(School.id == school_id))).scalar_one_or_none()
+    if not school:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="School not found")
+    students = [u.id for u in (await school_members(db, school)).students()
+                if student_id is None or u.id == student_id]
+    if student_id is not None and not students:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not in this school")
+    path = await build_export(db, school, student_id)
+    try:
+        await record_activity(
+            db, current_user, "school.export", "school", school.id,
+            {"student_id": str(student_id) if student_id else None}, request=request, school_id=school.id,
+        )
+        await db.commit()
+        # The export hands over each student's whole record: one access row
+        # per student, under this school, like every other record read.
+        await log_student_record_accesses(
+            db, accessor_user_id=current_user.user_id, accessor_role=current_user.role,
+            record_type="school_export", reads=[(sid, school.id, None) for sid in students],
+            request=request,
+        )
+    except BaseException:
+        # The file holds a school's student data: never leave it behind.
+        os.unlink(path)
+        raise
+    scope = f"student-{student_id}" if student_id else "school"
+    # Streamed from disk; the temp file is removed once the response is sent.
+    return FileResponse(
+        path,
+        media_type="application/zip",
+        filename=f"veradic-{scope}-export.zip",
+        # Already a ZIP of mostly photos: an explicit encoding makes the gzip
+        # middleware pass it through instead of recompressing hundreds of MB
+        # on the event loop (and it keeps Content-Length for a progress bar).
+        headers={"Content-Encoding": "identity"},
+        background=BackgroundTask(os.unlink, path),
+    )
+
+
+@router.post("/schools/{school_id}/erase")
+async def erase_school_data(
+    school_id: uuid.UUID,
+    body: EraseSchoolRequest,
+    request: Request,
+    current_user: CurrentUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Permanently delete every account and all coursework in the school,
+    for a district's deletion request or contract end. Returns the
+    deletion record to send the district (api/core/school_data.py)."""
+    school = (await db.execute(select(School).where(School.id == school_id))).scalar_one_or_none()
+    if not school:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="School not found")
+    if body.confirm_name.strip() != school.name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Type the school's exact name to confirm.",
+        )
+    # Logged before the erase, in the same transaction, so the trail
+    # survives the accounts it describes.
+    await record_activity(
+        db, current_user, "school.erase", "school", school.id, {"name": school.name},
+        request=request, school_id=school.id,
+    )
+    try:
+        record = await erase_school(db, school, erased_by=current_user.name or str(current_user.user_id))
+    except NothingToEraseError:
+        # Rolled back with the request: no activity row, no empty record.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="This school has nothing left to erase.",
+        ) from None
+    logger.info("AUDIT: admin=%s erased school=%s: %s", current_user.user_id, school_id, record)
+    return record
 
 
 # ── Teacher Invites ──────────────────────────────────────────────────────────
