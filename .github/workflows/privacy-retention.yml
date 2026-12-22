@@ -5,9 +5,11 @@ name: AI log retention
 # teacher or student sees is touched. See api/core/ai_log_retention.py.
 
 on:
-  # No schedule yet: the first pass would cut the links the orphan cleanup
-  # (dm1000109, #1096) finds deleted accounts' AI calls by. #1096 turns the
-  # daily schedule on once that cleanup has run in production.
+  # Comes on with the orphan cleanup (dm1000109): a pass before it would cut
+  # the links that migration finds deleted accounts' AI calls by. Merge this
+  # PR only once its deploy can finish before the next 07:23 UTC run.
+  schedule:
+    - cron: "23 7 * * *" # daily, off-peak for US schools
   workflow_dispatch: # manual kick, for verifying the wiring
 
 concurrency:
