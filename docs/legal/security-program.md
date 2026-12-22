@@ -28,7 +28,8 @@ We align to the NIST Cybersecurity Framework's five functions, at a scale that f
 | Authorization | Role checks on every request; teachers limited to their own sections | `api/middleware/auth.py` |
 | Staff access | Separate admin accounts; exports, deletions and student-record views logged | `api/core/audit_log.py` |
 | Data minimization | No date of birth, ID numbers or location; no analytics in the product; no student identity in error reports or signup emails | `web/src/lib/marketing-paths.ts`, `api/main.py`, `api/routes/auth.py` |
-| AI provider | Zero data retention agreement with Anthropic; no training | Contract on file |
+| AI provider | Anthropic processes what we send only to generate responses, keeps it up to 30 days for safety review, and never trains on it | Anthropic's commercial terms |
+| Backups | Database backups encrypted, stored in the US by Railway, access-restricted; deleted student data never restored except to recover from a system failure | `retention-policy.md` |
 | Public repository | Debug tooling may only send teacher-authoring calls with no student attached | `api/routes/admin_llm.py` |
 | Retention | Written retention policy, enforced in code | `retention-policy.md` |
 | Secrets | Held in the hosting provider's secret store; never in client code | |
