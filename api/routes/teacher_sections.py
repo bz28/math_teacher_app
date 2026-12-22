@@ -320,8 +320,8 @@ async def invite_student(
         teacher_name=current_user.name,
     )
     logger.info(
-        "AUDIT: teacher=%s invited email=%s to section=%s, invite=%s",
-        current_user.user_id, email, section_id, invite.id,
+        "AUDIT: teacher=%s invited a student to section=%s, invite=%s",
+        current_user.user_id, section_id, invite.id,
     )
     return {
         "status": "invited",
@@ -623,6 +623,6 @@ def _send_invite_email(
                 html=body_html,
             )
         except Exception:
-            logger.exception("Failed to send invite email to %s", email)
+            logger.exception("Failed to send a section invite email")
 
     asyncio.create_task(_send_with_logging())

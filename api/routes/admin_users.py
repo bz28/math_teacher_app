@@ -493,7 +493,7 @@ async def invite_admin(
     db.add(user)
     await db.commit()
 
-    logger.info("AUDIT: admin=%s invited new admin email=%s", current_user.user_id, body.email)
+    logger.info("AUDIT: admin=%s invited a new admin", current_user.user_id)
     _send_admin_invite_email(inviter_name=current_user.name, email=body.email.lower(), raw_token=raw_token)
 
     return {"status": "ok"}
@@ -828,7 +828,7 @@ async def delete_user(
     if str(user.id) == str(current_user.user_id):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot delete your own account")
 
-    logger.info("AUDIT: admin=%s deleted user=%s (email=%s)", current_user.user_id, user_id, user.email)
+    logger.info("AUDIT: admin=%s deleted user=%s", current_user.user_id, user_id)
     # Stamp the audit row before the delete — target_id is a plain UUID (no FK),
     # so it survives the user row; email/role are captured here for the trail.
     await record_activity(

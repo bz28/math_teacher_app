@@ -27,7 +27,8 @@ async def deliver_email(*, to: list[str], subject: str, html: str) -> bool:
     """``send_email`` for a caller that has to know: True once Resend took
     the message, False when it was skipped (no key) or failed (logged)."""
     if not _configure():
-        logger.warning("RESEND_API_KEY not set — skipping email to %s", to)
+        # Never the addresses: logs outlive the people they'd name.
+        logger.warning("RESEND_API_KEY not set — skipping email to %d recipient(s)", len(to))
         return False
 
     try:
@@ -40,8 +41,8 @@ async def deliver_email(*, to: list[str], subject: str, html: str) -> bool:
                 "html": html,
             },
         )
-        logger.info("Email sent to %s — subject: %s", to, subject)
+        logger.info("Email sent to %d recipient(s)", len(to))
         return True
     except Exception:
-        logger.exception("Failed to send email to %s — subject: %s", to, subject)
+        logger.exception("Failed to send email to %d recipient(s)", len(to))
         return False

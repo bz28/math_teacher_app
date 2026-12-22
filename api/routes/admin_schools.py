@@ -685,8 +685,8 @@ async def invite_teacher(
 
     invite_url = f"{settings.frontend_url}/register?invite={token}"
     logger.info(
-        "AUDIT: admin=%s invited teacher email=%s to school=%s (%s), invite_id=%s",
-        current_user.user_id, body.email, school_id, school.name, invite.id,
+        "AUDIT: admin=%s invited a teacher to school=%s, invite_id=%s",
+        current_user.user_id, school_id, invite.id,
     )
 
     # Fire-and-forget invite email to teacher. Escape the school name,

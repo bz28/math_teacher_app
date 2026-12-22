@@ -216,7 +216,7 @@ async def test_grade_numbers_are_bounded(client: AsyncClient, world: dict[str, A
     assert lst["reports"] == []
 
 
-async def test_email_is_sent_escaped_without_student_name(
+async def test_email_carries_only_the_kind_and_links(
     client: AsyncClient, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import asyncio
@@ -237,10 +237,12 @@ async def test_email_is_sent_escaped_without_student_name(
     assert len(sent) == 1
     m = sent[0]
     assert m["to"] == ["founder@t.com"]
-    assert m["subject"] == "[Report] Grade or reasoning is wrong · Solving Systems · Problem 4"
-    assert "<img src=x" not in m["html"] and "&lt;img src=x" in m["html"]
-    assert "Ms. Okafor" in m["html"] and "D. Park" not in m["html"]
-    assert "Full · 100%" in m["html"] and "Partial · 50%" in m["html"]
+    assert m["subject"] == "[Report] Grade or reasoning is wrong"
+    # No note, grades, AI reasoning, problem or names: those stay in the
+    # admin console, which needs a sign-in.
+    for kept_out in ("img src", "one line only", "Ms. Okafor", "D. Park", "100%", "50%",
+                     "matches key", "Solving Systems", "@t.com"):
+        assert kept_out not in m["html"], kept_out
     assert "/reports/" in m["html"]
     # The primary link lands on the student's work at the reported
     # problem; the report page stays beside it. Ids only in the URLs.
@@ -291,7 +293,7 @@ async def test_email_context_free_report_links_only_the_report(
     assert "/submissions/" not in html
     assert f'href="https://admin.veradicai.com/reports/{rid}"' in html
     assert "Open in admin console" in html
-    assert "teacher login only" in html
+    assert "Page froze" not in html and "veradicai.com/school" not in html
 
 
 @pytest.mark.parametrize(
@@ -488,14 +490,13 @@ async def test_inbox_list_leaves_the_snapshot_out(
     assert lst["reports"][0]["problem_id"] == world["problem_id"]
 
 
-async def test_workshop_email_names_the_question_and_chat(
+async def test_workshop_email_leaves_the_question_and_chat_out(
     client: AsyncClient, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     await _set_chat(world["problem_id"], _CHAT, title="<b>Graphing</b>")
     _, html = await _capture_email(client, world, monkeypatch,
                                    {"kind": "broken", "problem_id": world["problem_id"]})
-    assert "From the Workshop:" in html and "&lt;b&gt;Graphing&lt;/b&gt;" in html
-    assert "answer (2, 3)" in html and "2 chat requests attached" in html
+    assert "Graphing" not in html and "(2, 3)" not in html
     assert "Open in admin console" in html
 
 

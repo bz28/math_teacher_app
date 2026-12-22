@@ -15,7 +15,6 @@ import asyncio
 import html
 import logging
 import uuid
-from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
@@ -89,18 +88,6 @@ class CreateReportRequest(BaseModel):
     teacher_grade: ReportedTeacherGrade | None = None
 
 
-def _grade_label(g: dict[str, Any] | None) -> str:
-    if not g or not g.get("score_status"):
-        return "not set"
-    st = g["score_status"]
-    pct = g.get("percent")
-    if st == "full":
-        return "Full · 100%"
-    if st == "zero":
-        return "No credit · 0%"
-    return f"Partial · {round(pct)}%" if pct is not None else "Partial"
-
-
 ADMIN_CONSOLE_URL = "https://admin.veradicai.com"
 _PRIMARY_LINK_STYLE = (
     "display:inline-block;padding:10px 16px;background:#0E5238;color:#fff;"
@@ -142,63 +129,21 @@ def _email_links(report: TeacherReport) -> str:
 
 
 def _notify(report: TeacherReport) -> None:
-    """Email the founders. Everything teacher-controlled is escaped —
-    this lands in an inbox as HTML."""
+    """Email the founders that a report came in, and where to open it.
+
+    Only the kind and the admin console links: the note, the grades, the
+    AI's reasoning, the problem, the Workshop item and every name stay in
+    the console, which needs a sign-in. Email leaves our systems and sits
+    in an inbox indefinitely."""
     if not settings.admin_alert_emails:
         return
-    # No student name here on purpose — email leaves our systems; the
-    # admin console link carries the full case.
-    where = " · ".join(
-        html.escape(x) for x in (
-            report.course_name, report.assignment_title,
-            f"Problem {report.problem_position}" if report.problem_position else None,
-        ) if x
-    ) or "no submission attached"
-    note_block = (
-        f"<blockquote style=\"border-left:3px solid #A66B15;margin:0;padding:8px 12px;"
-        f"background:#F5E8C7\">{html.escape(report.note)}</blockquote>"
-        if report.note else "<p><em>No note.</em></p>"
-    )
-    ai = report.ai_grade or {}
-    conf = ai.get("confidence")
-    conf_str = f" · confidence {round(conf * 100)}%" if conf is not None else ""
-    grades = (
-        f"<ul><li><strong>AI gave:</strong> {html.escape(_grade_label(ai))}{conf_str}</li>"
-        f"<li><strong>Teacher gave:</strong> {html.escape(_grade_label(report.teacher_grade))}</li></ul>"
-        if report.submission_id else ""
-    )
-    reasoning = (
-        f"<p><strong>AI reasoning:</strong> {html.escape(ai['reasoning'])}</p>"
-        if ai.get("reasoning") else ""
-    )
-    question = (
-        f"<p><strong>Problem:</strong> {html.escape(report.problem_question)}</p>"
-        if report.problem_question else ""
-    )
-    ws = report.workshop_snapshot or {}
-    if ws:
-        asks = sum(1 for m in ws.get("chat") or [] if m.get("role") == "teacher")
-        answer = f" · answer {html.escape(ws['final_answer'])}" if ws.get("final_answer") else ""
-        question += (
-            f"<p><strong>From the Workshop:</strong> {html.escape(ws.get('title') or 'Untitled')}"
-            f"{answer} · {asks} chat request{'' if asks == 1 else 's'} attached</p>"
-        )
-    subject_where = " · ".join(x for x in (
-        report.assignment_title, f"Problem {report.problem_position}" if report.problem_position else None,
-    ) if x)
-    subject = f"[Report] {KIND_LABELS.get(report.kind, report.kind)}" + (f" · {subject_where}" if subject_where else "")
+    kind = KIND_LABELS.get(report.kind, report.kind)
+    subject = f"[Report] {kind}"
     body = (
-        f"<h2>{html.escape(KIND_LABELS.get(report.kind, report.kind))}</h2>"
-        f"<p><strong>{html.escape(report.teacher_name or 'A teacher')}</strong>"
-        f" ({html.escape(report.teacher_email or '')}) reported a problem — {where}.</p>"
-        f"{note_block}{grades}{question}{reasoning}"
+        f"<h2>{html.escape(kind)}</h2>"
+        "<p>A teacher reported a problem. The details are in the admin console.</p>"
         f"<p>{_email_links(report)}</p>"
     )
-    if report.page_url:
-        body += (
-            "<p style=\"color:#64748b;font-size:12px\">Teacher's page (teacher login only): "
-            f"{html.escape(report.page_url)}</p>"
-        )
 
     async def _send() -> None:
         try:
