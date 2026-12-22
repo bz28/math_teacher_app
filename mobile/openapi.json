@@ -11306,7 +11306,7 @@
     },
     "/v1/admin/schools/{school_id}/export": {
       "get": {
-        "description": "A ZIP of the school's student data, or one student's\n(api/core/school_data.py). Recorded in the activity log.",
+        "description": "A ZIP of the school's student data, or one student's\n(api/core/school_data.py). Recorded in the activity log, and in the\nstudent-record access log once per student exported.",
         "operationId": "export_school_data_v1_admin_schools__school_id__export_get",
         "parameters": [
           {

@@ -484,7 +484,8 @@ export interface paths {
         /**
          * Export School Data
          * @description A ZIP of the school's student data, or one student's
-         *     (api/core/school_data.py). Recorded in the activity log.
+         *     (api/core/school_data.py). Recorded in the activity log, and in the
+         *     student-record access log once per student exported.
          */
         get: operations["export_school_data_v1_admin_schools__school_id__export_get"];
         put?: never;
