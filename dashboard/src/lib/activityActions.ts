@@ -411,6 +411,32 @@ export const ACTIVITY_ACTIONS: Record<ActivityFamily, ActivityAction[]> = {
           : "Served a practice variation",
     },
     {
+      // The practice funnel: open → start → finish. Open is logged from
+      // the set's detail read (once per 30-minute visit); start and
+      // finish once per run. Counts only, never answers.
+      action: "practice.open",
+      label: "Opened practice",
+      detail: () => "Opened a practice set",
+    },
+    {
+      action: "practice.start",
+      label: "Started practice",
+      detail: (m) =>
+        join(
+          str(m, "mode") === "learn" ? "Started a Learn run" : "Started a practice run",
+          plural(num(m, "problem_count"), "problem"),
+        ),
+    },
+    {
+      action: "practice.finish",
+      label: "Finished practice",
+      detail: (m) =>
+        join(
+          str(m, "mode") === "learn" ? "Finished a Learn run" : "Finished a practice run",
+          plural(num(m, "problem_count"), "problem"),
+        ),
+    },
+    {
       action: "practice.learn_start",
       label: "Started Learn",
       detail: () => "Pivoted a practised problem into a Learn walkthrough",

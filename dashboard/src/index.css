@@ -2990,3 +2990,65 @@ table.dt tr:last-child td { border-bottom: none; }
 .ws-steps { margin-top: 8px; font-size: 12.5px; color: var(--ink-soft); }
 .ws-steps summary { cursor: pointer; color: var(--muted); }
 .ws-steps ol { margin: 6px 0 0; padding-left: 18px; }
+
+/* ── Practice (pages/Practice.tsx) ──
+   The funnel is the page's one picture: nested bars over the enrolled
+   roster, each step inside the last, so a drop-off is the gap at the
+   right edge. Ink deepens as the funnel narrows — opened is a wash,
+   finished is moss (done). */
+.prx-caveat {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 78ch;
+  margin: -12px 0 20px;
+  padding-left: 12px;
+  border-left: 2px solid var(--rule-strong);
+}
+.prx-set { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.prx-set-title { color: var(--ink); font-weight: 500; }
+.prx-set-where { font-size: 12px; color: var(--muted); white-space: normal; }
+
+.prx-funnel { display: flex; flex-direction: column; gap: 6px; }
+.prx-funnel-track {
+  position: relative;
+  height: 10px;
+  background: var(--paper-2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.prx-funnel-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+}
+.prx-funnel-opened { background: var(--info-soft); }
+.prx-funnel-started { background: var(--info); opacity: 0.55; }
+.prx-funnel-finished { background: var(--ok); }
+.prx-funnel-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.prx-funnel-count strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--ink);
+}
+.prx-funnel-count-finished strong { color: var(--ok); }
+.prx-funnel-of { color: var(--muted-2); }
+
+.prx-hw { display: flex; flex-direction: column; gap: 6px; }
+.prx-hw-title { font-size: 13px; color: var(--ink-soft); }
+.prx-hw-groups { display: flex; gap: 20px; }
+.prx-score { display: flex; flex-direction: column; gap: 1px; }
+.prx-score-mean {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  color: var(--ink);
+}
+.prx-score-label { font-size: 12px; color: var(--muted); }

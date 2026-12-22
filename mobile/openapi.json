@@ -2,7 +2,7 @@
   "components": {
     "schemas": {
       "ActivityRowIn": {
-        "description": "One problem's outcome from a finished practice/learn session.",
+        "description": "One problem's outcome in a practice/learn run.",
         "properties": {
           "bank_item_id": {
             "format": "uuid",
@@ -27,6 +27,18 @@
               }
             ],
             "title": "Outcome"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
           },
           "tutor_message_count": {
             "default": 0,
@@ -3018,6 +3030,34 @@
         "title": "ForgotPasswordRequest",
         "type": "object"
       },
+      "Funnel": {
+        "properties": {
+          "enrolled": {
+            "title": "Enrolled",
+            "type": "integer"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "integer"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "started": {
+            "title": "Started",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enrolled",
+          "opened",
+          "started",
+          "finished"
+        ],
+        "title": "Funnel",
+        "type": "object"
+      },
       "GenerateRequest": {
         "properties": {
           "assignment_id": {
@@ -4067,6 +4107,45 @@
         "title": "MovePreviewSeatRequest",
         "type": "object"
       },
+      "NextHomework": {
+        "properties": {
+          "assignment_id": {
+            "title": "Assignment Id",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "not_practiced": {
+            "$ref": "#/components/schemas/ScoreGroup"
+          },
+          "practiced": {
+            "$ref": "#/components/schemas/ScoreGroup"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assignment_id",
+          "title",
+          "due_at",
+          "practiced",
+          "not_practiced"
+        ],
+        "title": "NextHomework",
+        "type": "object"
+      },
       "NextVariationEmpty": {
         "properties": {
           "status": {
@@ -4396,6 +4475,59 @@
         "title": "PracticeCheckResponse",
         "type": "object"
       },
+      "PracticeEventIn": {
+        "description": "A run beginning or reaching its summary.",
+        "properties": {
+          "event": {
+            "enum": [
+              "started",
+              "finished"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "practice",
+              "learn"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "problem_count": {
+            "default": 0,
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Problem Count",
+            "type": "integer"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "mode",
+          "run_id"
+        ],
+        "title": "PracticeEventIn",
+        "type": "object"
+      },
+      "PracticeEventResponse": {
+        "properties": {
+          "recorded": {
+            "title": "Recorded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recorded"
+        ],
+        "title": "PracticeEventResponse",
+        "type": "object"
+      },
       "PracticeGenerateRequest": {
         "properties": {
           "count": {
@@ -4476,6 +4608,22 @@
         "title": "PracticeGenerateResponse",
         "type": "object"
       },
+      "PracticeOverview": {
+        "properties": {
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeSetRow"
+            },
+            "title": "Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sets"
+        ],
+        "title": "PracticeOverview",
+        "type": "object"
+      },
       "PracticeProblem": {
         "properties": {
           "answer": {
@@ -4529,6 +4677,111 @@
           }
         },
         "title": "PracticeProblemsRequest",
+        "type": "object"
+      },
+      "PracticeSetRow": {
+        "properties": {
+          "course_id": {
+            "title": "Course Id",
+            "type": "string"
+          },
+          "course_name": {
+            "title": "Course Name",
+            "type": "string"
+          },
+          "funnel": {
+            "$ref": "#/components/schemas/Funnel"
+          },
+          "learn_runs": {
+            "$ref": "#/components/schemas/Runs"
+          },
+          "next_homework": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextHomework"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "practice_id": {
+            "title": "Practice Id",
+            "type": "string"
+          },
+          "practice_runs": {
+            "$ref": "#/components/schemas/Runs"
+          },
+          "problem_count": {
+            "title": "Problem Count",
+            "type": "integer"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "school_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Id"
+          },
+          "school_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "School Name"
+          },
+          "teacher_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Name"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "practice_id",
+          "title",
+          "course_id",
+          "course_name",
+          "school_id",
+          "school_name",
+          "teacher_name",
+          "published_at",
+          "problem_count",
+          "funnel",
+          "practice_runs",
+          "learn_runs",
+          "next_homework"
+        ],
+        "title": "PracticeSetRow",
         "type": "object"
       },
       "PracticedSection": {
@@ -5048,6 +5301,49 @@
           }
         },
         "title": "RespondRequest",
+        "type": "object"
+      },
+      "Runs": {
+        "properties": {
+          "finished": {
+            "title": "Finished",
+            "type": "integer"
+          },
+          "started": {
+            "title": "Started",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "started",
+          "finished"
+        ],
+        "title": "Runs",
+        "type": "object"
+      },
+      "ScoreGroup": {
+        "properties": {
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "n",
+          "mean"
+        ],
+        "title": "ScoreGroup",
         "type": "object"
       },
       "SectionDueDate": {
@@ -10795,6 +11091,61 @@
         ]
       }
     },
+    "/v1/admin/practice": {
+      "get": {
+        "operationId": "practice_overview_v1_admin_practice_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "school_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "School Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Practice Overview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/v1/admin/reports": {
       "get": {
         "operationId": "list_reports_v1_admin_reports_get",
@@ -14740,7 +15091,7 @@
     },
     "/v1/school/student/practice/{assignment_id}/activity": {
       "post": {
-        "description": "Append a finished session's per-problem outcomes for a practice\nset. Append-only \u2014 each call inserts one row per supplied problem.\n\nAuth reuses the practice surface's own gate: the assignment must be\na published practice the student is enrolled in (404/403 otherwise),\nand every `bank_item_id` must be an approved item of THIS practice\nset (a row pointing elsewhere is rejected 404). `section_id` is\nderived from the student's enrollment, never trusted from the body.",
+        "description": "Record problems a student resolved in a practice/learn run.\n\nThe runner posts each problem as it's resolved. Idempotent per\n(student, run, problem, mode): a row already recorded is skipped,\nso a retry or a double-fire can't count a problem twice.\n\nEvery `bank_item_id` must be an approved item of THIS practice set\n(a row pointing elsewhere is rejected 404).",
         "operationId": "record_practice_activity_v1_school_student_practice__assignment_id__activity_post",
         "parameters": [
           {
@@ -14796,6 +15147,65 @@
           }
         ],
         "summary": "Record Practice Activity",
+        "tags": [
+          "school-student"
+        ]
+      }
+    },
+    "/v1/school/student/practice/{assignment_id}/events": {
+      "post": {
+        "description": "Log `practice.start` / `practice.finish` for one run. Once per\nrun per event: a repeat (a re-render, a retry) records nothing.",
+        "operationId": "record_practice_event_v1_school_student_practice__assignment_id__events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assignment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assignment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeEventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeEventResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record Practice Event",
         "tags": [
           "school-student"
         ]
