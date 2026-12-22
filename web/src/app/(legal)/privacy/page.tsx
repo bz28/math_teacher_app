@@ -28,7 +28,7 @@ const sections = [
       <p>These are the commitments the rest of this policy explains:</p>
       <ul>
         <li><strong>Your school or district owns its data.</strong> We use it only to provide Veradic to that school.</li>
-        <li><strong>No AI model is trained on student data,</strong> neither ours nor our AI provider's. Our AI provider keeps none of what we send it.</li>
+        <li><strong>No AI model is trained on student data,</strong> neither ours nor our AI provider's. Our AI provider keeps what we send it for at most 30 days, for safety review only.</li>
         <li><strong>We keep only de-identified AI request copies after 60 days,</strong> to check Veradic's accuracy, and we never try to re-identify them.</li>
         <li><strong>There is no advertising,</strong> no selling of data and no profiling of students.</li>
         <li><strong>We say who can see student data:</strong> the student, their teachers, and Veradic staff who support the school.</li>
@@ -84,7 +84,7 @@ const sections = [
         <li>guiding a student through a practice problem step by step, without giving them the answer;</li>
         <li>helping teachers write practice problems, which are checked before students see them.</li>
       </ul>
-      <p><strong>No AI model is trained on student data.</strong> Student data is never used to train, fine-tune or improve any AI model, including Anthropic's. Our agreement with Anthropic prohibits it, and under our <strong>zero data retention agreement</strong> Anthropic keeps nothing after it answers. Claude is a general model trained by Anthropic; Veradic and our users' data do not contribute to its training.</p>
+      <p><strong>No AI model is trained on student data.</strong> Student data is never used to train, fine-tune or improve any AI model, including Anthropic's. Anthropic processes what we send it only to generate a response. It keeps that data for up to 30 days for safety review, then deletes it, and it never uses it to train its models. Claude is a general model trained by Anthropic; Veradic and our users' data do not contribute to its training.</p>
       <p><strong>A teacher makes every grading decision.</strong> An AI-suggested grade is never shown to a student until a teacher approves it. An understanding check never marks a student as cheating; it can only point out to the teacher that a conversation is worth a closer look.</p>
       <p>A teacher decides, for each assignment, whether AI grading and understanding checks are used. A district decides whether to use Veradic at all through its agreement with us.</p>
     `,
@@ -123,16 +123,15 @@ const sections = [
     id: "service-providers",
     title: "Service providers we share data with",
     content: `
-      <p>We use a small number of companies to run Veradic. Each one may use the data only to provide its service to us, under its agreement with us, and processes data in the United States. Apple and Google are the exception: they handle an in-app purchase under the user's own App Store or Google Play account and terms.</p>
+      <p>We use a small number of companies to run Veradic. Each one may use the data only to provide its service to us, under its agreement with us. Our servers, database, backups and homework photos are in the United States, and Railway, Vercel, Resend, Sentry and RevenueCat process data in the United States. Apple and Google handle an in-app purchase under the user's own App Store or Google Play account and terms.</p>
       <table>
         <thead><tr><th>Provider</th><th>What it does for us</th><th>What it receives</th></tr></thead>
         <tbody>
-          <tr><td>Anthropic</td><td>The AI model (Claude)</td><td>Homework photos and text, and the conversations needed for each task. Zero data retention; never used for training.</td></tr>
-          <tr><td>Railway (photo storage through its provider, Tigris Data)</td><td>Hosts our servers, database and homework photo storage</td><td>All Veradic data, encrypted in transit and at rest.</td></tr>
+          <tr><td>Anthropic</td><td>The AI model (Claude)</td><td>Homework photos and text, and the conversations needed for each task. Kept up to 30 days for safety review; never used for training.</td></tr>
+          <tr><td>Railway (photo storage through its provider, Tigris Data)</td><td>Hosts our servers, database and homework photo storage (photos are stored in US East, Virginia)</td><td>All Veradic data, encrypted in transit and at rest.</td></tr>
           <tr><td>Vercel</td><td>Hosts our website</td><td>Web requests. Its visitor analytics run only on our public marketing pages, never on pages that students or teachers use.</td></tr>
           <tr><td>Resend</td><td>Sends account emails and homework reminders</td><td>The recipient's email address and the email's content.</td></tr>
           <tr><td>Sentry</td><td>Tells us when something breaks</td><td>Error reports with technical details only. They never include request contents or student work.</td></tr>
-          <tr><td>Stripe</td><td>Billing, for teachers who pay for a plan themselves</td><td>The teacher's email address and subscription status. Never student data.</td></tr>
           <tr><td>RevenueCat</td><td>Subscriptions for individual plans, in the mobile app and on our website</td><td>The user's Veradic account ID (a random identifier, with no name or email) and subscription status. For a plan bought on our website, also the email address on the user's Veradic account, which we pass to its checkout, and the payment details entered there. Never student work, and never anything about an account that belongs to a school: those accounts are not sent to RevenueCat at all.</td></tr>
           <tr><td>Apple and Google</td><td>In-app purchases in the mobile app</td><td>The purchase, made through the user's own App Store or Google Play account. We receive only whether it succeeded.</td></tr>
         </tbody>
@@ -167,7 +166,7 @@ const sections = [
           <tr><td>The instructions Veradic sends the AI with each request (which can include a teacher's rubric notes)</td><td>De-identified the same way as the requests once every request that used them has been (no later than 60 days after their last use): names, email addresses and phone numbers are removed, and the instructions are kept to check Veradic's accuracy.</td></tr>
           <tr><td>A teacher's account, if the teacher deletes it</td><td>Deleted immediately, along with their tutoring conversations. Their AI request log is de-identified at the same time and may be kept in that form (section 5).</td></tr>
           <tr><td>A student's account, when their teacher approves their request, or the school asks us</td><td>Deleted immediately, with their homework, photos, grades, understanding checks and tutoring conversations in every class. Their AI request log is de-identified at the same time and may be kept in that form (section 5).</td></tr>
-          <tr><td>Database backups</td><td>Kept only so we can recover from a disaster, and overwritten within [TODO for Ben: backup window] days. We never restore deleted data from a backup except to recover from a disaster, and if we ever do, we delete it again.</td></tr>
+          <tr><td>Database backups</td><td>Encrypted, stored in the United States by our hosting provider, and open only to the staff who run Veradic. Data deleted from the live system can remain in a backup until that backup is deleted. We never restore deleted student data from a backup except to recover from a system failure, and if we ever do, we delete it again.</td></tr>
         </tbody>
       </table>
       <p>We never keep student data longer than the school's educational purpose needs. This section is our written data retention policy: the table above says how long we keep each kind of data, and the paragraphs below say how a school exports or deletes it. We review it at least once a year.</p>
@@ -210,7 +209,7 @@ const sections = [
       </ul>
       <p><strong>State laws.</strong></p>
       <ul>
-        <li><strong>Pennsylvania:</strong> we sign the Pennsylvania student data privacy agreement and offer its Exhibit E to every Pennsylvania district.</li>
+        <li><strong>Pennsylvania:</strong> on request, we sign the Student Data Privacy Consortium's National Data Privacy Agreement with the Pennsylvania addendum (Exhibit E).</li>
         <li><strong>New York:</strong> Education Law 2-d, with the district's Parents' Bill of Rights and supplemental information attached, and alignment with the NIST Cybersecurity Framework.</li>
         <li><strong>California:</strong> SOPIPA and Education Code 49073.1; pupil records stay the district's property.</li>
         <li><strong>Illinois:</strong> SOPPA, with breach notice within 30 days and our subcontractor list published on this page.</li>
@@ -235,7 +234,7 @@ const sections = [
     id: "contact",
     title: "Contact us",
     content: `
-      <p>For any question about privacy or a data request, email ${mail}. Veradic LLC, United States.</p>
+      <p>For any question about privacy or a data request, email ${mail}. Veradic LLC, a Wyoming limited liability company, United States.</p>
     `,
   },
 ];

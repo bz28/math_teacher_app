@@ -41,7 +41,7 @@ export const districtFaqs = [
   {
     question: "What state-specific data privacy laws do you cover?",
     answer:
-      "We work through any state addendum your district sends us, including the Pennsylvania and National Data Privacy Agreements, NY Education Law §2-d, CA SOPIPA and IL SOPPA. If your state has a custom rider, send it; we'll redline it and return within 5 business days.",
+      "On request, we sign the Student Data Privacy Consortium's National Data Privacy Agreement and its state addenda, including Pennsylvania's Exhibit E, and we work through NY Education Law §2-d, CA SOPIPA, IL SOPPA and any other addendum your district sends us. If your state has a custom rider, send it; we'll redline it and return within 5 business days.",
   },
   {
     question: "Can we run a pilot with a single classroom first?",

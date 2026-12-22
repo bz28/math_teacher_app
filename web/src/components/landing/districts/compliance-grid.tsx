@@ -26,7 +26,7 @@ const ITEMS: ComplianceItem[] = [
   },
   {
     label: "NDPA standard template",
-    body: "We sign the National Data Privacy Agreement template most US districts already use. Send us your filled version and we'll countersign.",
+    body: "On request, we sign the Student Data Privacy Consortium's National Data Privacy Agreement, the template most US districts already use, and its state addenda, including Pennsylvania's Exhibit E.",
     implication: "Use the template you already have.",
     link: { label: "Request the DPA", href: mailto("DPA request") },
   },

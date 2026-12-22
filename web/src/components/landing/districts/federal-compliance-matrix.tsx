@@ -82,7 +82,7 @@ const ROWS: ComplianceRow[] = [
   },
   {
     requirement: "Data Privacy Agreement",
-    how: "Veradic signs the NDPA standard template most US districts use. Send your filled version and we countersign; state-specific addenda available on request.",
+    how: "On request, Veradic signs the Student Data Privacy Consortium's National Data Privacy Agreement, the template most US districts use, and its state addenda, including Pennsylvania's Exhibit E.",
     evidence: {
       label: "Request the DPA",
       href: mailto("DPA request"),
