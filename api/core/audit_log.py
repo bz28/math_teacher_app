@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
 from sqlalchemy import insert, select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.models.activity_log import ActivityLog
@@ -159,11 +160,30 @@ async def log_student_record_accesses(
         async with db.begin_nested():
             await db.execute(insert(StudentRecordAccessLog), rows)
         await db.commit()
-    except Exception:
-        # Deliberately no `db.rollback()`. If the commit itself failed the
-        # connection is gone; objects already loaded stay readable, and
-        # `get_db` rolls the session back when it closes.
+    except Exception as exc:
         logger.exception("Failed to log student record access")
+        await _reset_if_unusable(db, exc)
+
+
+async def _reset_if_unusable(db: AsyncSession, exc: Exception) -> None:
+    """Roll `db` back only when the failure left it unable to run SQL.
+
+    The common failure, the insert itself (a constraint, a lock timeout, a
+    bad value), is rolled back to the savepoint and leaves `db` usable:
+    no rollback, so nothing the caller loaded is expired. A failed COMMIT,
+    a failed flush of the caller's own pending changes before the
+    savepoint, or a dropped connection leaves the session's transaction
+    inactive or its connection invalid, and every later query in the
+    handler would raise until it is rolled back. Rolling back there
+    expires loaded objects, but the transaction is already gone.
+    """
+    tx = db.sync_session.get_transaction()
+    dead_connection = isinstance(exc, DBAPIError) and exc.connection_invalidated
+    if dead_connection or (tx is not None and not tx.is_active):
+        try:
+            await db.rollback()
+        except Exception:
+            logger.exception("Failed to reset the session after a failed access log")
 
 
 async def school_of_submission(

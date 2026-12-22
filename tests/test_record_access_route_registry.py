@@ -234,6 +234,33 @@ async def log_writes_fail() -> AsyncIterator[None]:
             await conn.execute(text(f"ALTER TABLE student_record_access_log DROP CONSTRAINT {name}"))
 
 
+@pytest.fixture
+async def log_commits_fail() -> AsyncIterator[None]:
+    """The insert succeeds but the COMMIT carrying it fails: a deferred
+    constraint trigger raises at commit time, as a lost connection or a
+    serialization failure would. The session is left unable to run SQL
+    until it is rolled back."""
+    suffix = uuid.uuid4().hex[:8]
+    fn, trig = f"test_break_fn_{suffix}", f"test_break_trg_{suffix}"
+    async with get_engine().begin() as conn:
+        await conn.execute(text("SET LOCAL lock_timeout = '5s'"))
+        await conn.execute(text(
+            f"CREATE FUNCTION {fn}() RETURNS trigger LANGUAGE plpgsql AS "
+            "$$ BEGIN RAISE EXCEPTION 'access log commit refused'; END $$"
+        ))
+        await conn.execute(text(
+            f"CREATE CONSTRAINT TRIGGER {trig} AFTER INSERT ON student_record_access_log "
+            f"DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION {fn}()"
+        ))
+    try:
+        yield
+    finally:
+        async with get_engine().begin() as conn:
+            await conn.execute(text("SET LOCAL lock_timeout = '5s'"))
+            await conn.execute(text(f"DROP TRIGGER {trig} ON student_record_access_log"))
+            await conn.execute(text(f"DROP FUNCTION {fn}()"))
+
+
 async def _log_count() -> int:
     async with get_session_factory()() as s:
         return (await s.execute(select(func.count()).select_from(StudentRecordAccessLog))).scalar_one()
@@ -275,8 +302,8 @@ async def test_every_logged_read_survives_a_failed_log_write(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A failed access-log write is dropped and the read still answers,
-    wherever in the handler the log call sits. The write runs in its own
-    session, so it can't roll back or expire what the handler loaded;
+    wherever in the handler the log call sits. The write runs in a
+    savepoint, so it can't roll back or expire what the handler loaded;
     before that, Student Insights and the grades export 500'd here."""
     before = await _log_count()
     for route, (url, token) in _logged_urls(every_record).items():
@@ -304,3 +331,33 @@ async def test_a_failed_log_write_leaves_the_callers_session_alone(
         )
         assert student.name  # still loaded, not expired
         assert (await db.execute(select(func.count()).select_from(User))).scalar_one() > 0
+
+
+async def test_a_failed_commit_leaves_the_session_usable(
+    school_world: dict[str, Any], log_commits_fail: None,  # noqa: F811
+) -> None:
+    """When the COMMIT itself fails, the helper resets the session, so a
+    handler that queries after logging doesn't 500 on a dead transaction."""
+    w = school_world
+    async with get_session_factory()() as db:
+        await log_student_record_access(
+            db, accessor_user_id=w["admin_id"], accessor_role="admin",
+            target_student_id=w["student_id"], record_type="test", school_id=w["school_id"],
+        )
+        assert (await db.execute(select(func.count()).select_from(User))).scalar_one() > 0
+    assert await _log_count() == 0
+
+
+async def test_every_logged_read_survives_a_failed_commit(
+    client: AsyncClient, every_record: dict[str, Any], log_commits_fail: None,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The same sweep as above, with the commit failing instead of the
+    insert: the reads that keep querying after their log call still answer."""
+    for route, (url, token) in _logged_urls(every_record).items():
+        caplog.clear()
+        with caplog.at_level(logging.ERROR, logger="api.core.audit_log"):
+            r = await client.get(url, headers=auth_headers(token))
+        assert r.status_code == 200, (route, r.text)
+        assert "Failed to log student record access" in caplog.text, route
+    assert await _log_count() == 0

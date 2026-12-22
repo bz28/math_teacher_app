@@ -250,7 +250,8 @@ async def get_course_grades(
         accessor_role=current_user.role,
         target_student_id=None,
         record_type="grades_roster",
-        record_id=course_id,
+        # The section when the roster is filtered to one, as the gradebook.
+        record_id=section_id or course_id,
         school_id=school_id,
         request=request,
     )
