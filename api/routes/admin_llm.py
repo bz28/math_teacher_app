@@ -586,7 +586,7 @@ async def llm_calls(
     # FERPA: the rows carry the full text of each AI call, which is a
     # student's own work and conversation for every call made for one.
     # One access row per student (and school) on the page, logged last
-    # once the response is built (see `admin_students._log_read`).
+    # once the response is built.
     # The single-submission trace names the student with their grade and
     # check outcome even when no call is on the page (a legacy submission,
     # a filter that matches nothing), so it is logged on its own.
@@ -594,7 +594,6 @@ async def llm_calls(
     if submission_summary and submission_summary["student_id"]:
         traced = uuid_lib.UUID(submission_summary["id"])
         await log_student_record_access(
-            db,
             accessor_user_id=current_user.user_id,
             accessor_role=current_user.role,
             target_student_id=submission_summary["student_id"],
@@ -604,7 +603,6 @@ async def llm_calls(
             request=request,
         )
     await log_student_record_accesses(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         record_type="ai_call_text",

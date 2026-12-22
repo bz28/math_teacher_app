@@ -125,6 +125,7 @@ async def _published_and_past_due(
 @router.get("/courses/{course_id}/grades")
 async def get_course_grades(
     course_id: uuid.UUID,
+    request: Request,
     section_id: uuid.UUID | None = None,
     current_user: CurrentUser = Depends(require_teacher),
     db: AsyncSession = Depends(get_db),
@@ -132,7 +133,8 @@ async def get_course_grades(
     """Grades tab roster. One row per enrolled student with
     graded/assigned/missing counts + avg of published grades.
     Missing = past-due HW with no submission; excluded from avg."""
-    await get_teacher_course(db, course_id, current_user.user_id)
+    course = await get_teacher_course(db, course_id, current_user.user_id)
+    school_id = course.school_id
 
     sections = (await db.execute(
         select(Section.id, Section.name)
@@ -239,6 +241,18 @@ async def get_course_grades(
             "avg_percent": _avg([graded[aid] for aid in graded_ids]),
         })
 
+    # FERPA: each enrolled student's average of published grades, so one
+    # course-wide access row, like the gradebook. The early return above
+    # shows no grade, so it logs nothing.
+    await log_student_record_access(
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        target_student_id=None,
+        record_type="grades_roster",
+        record_id=course_id,
+        school_id=school_id,
+        request=request,
+    )
     return {"sections": sections_out, "students": students_out}
 
 
@@ -281,7 +295,6 @@ async def get_section_gradebook(
     # FERPA: the grid discloses every student's per-homework record at
     # once, like the CSV export — log it as one section-wide access.
     await log_student_record_access(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=None,
@@ -449,9 +462,8 @@ async def get_student_grades(
     # FERPA: a teacher just read one student's full grade record.
     # Authorization is confirmed above (teacher owns the course, student
     # is enrolled in the section), so log the access before returning.
-    # The helper commits its own row and never raises.
+    # The helper writes its own row in its own session and never raises.
     await log_student_record_access(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=student_id,
@@ -667,19 +679,6 @@ async def export_course_grades_csv(
     """
     course = await get_teacher_course(db, course_id, current_user.user_id)
 
-    # FERPA: exporting the gradebook is a bulk disclosure of student
-    # records. Log it as a single export event (target_student_id=None
-    # since it spans the roster) before producing the file.
-    await log_student_record_access(
-        db,
-        accessor_user_id=current_user.user_id,
-        accessor_role=current_user.role,
-        target_student_id=None,
-        record_type="grades_export",
-        school_id=course.school_id,
-        request=request,
-    )
-
     # Roster (re-using the same shape as /grades for consistency).
     enrollments_q = (
         select(
@@ -795,6 +794,18 @@ async def export_course_grades_csv(
     # Course exposes `name`, not `title` — different convention from
     # Assignment.title. Slug it for filename safety.
     filename = f"grades-{_slug(course.name)}-{datetime.now(UTC).date().isoformat()}.csv"
+    # FERPA: exporting the gradebook is a bulk disclosure of student
+    # records. Log it as a single export event (target_student_id=None
+    # since it spans the roster), once the file is built.
+    await log_student_record_access(
+        accessor_user_id=current_user.user_id,
+        accessor_role=current_user.role,
+        target_student_id=None,
+        record_type="grades_export",
+        school_id=course.school_id,
+        request=request,
+    )
+
     return Response(
         content=csv_text,
         media_type="text/csv; charset=utf-8",

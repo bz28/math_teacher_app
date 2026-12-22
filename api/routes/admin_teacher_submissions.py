@@ -175,9 +175,8 @@ async def teacher_submissions(
     out = {"total": int(total), "submissions": [_row(r) for r in rows]}
     # FERPA: every row names a student with their scores and check
     # outcome: one access row per student shown, under the school of the
-    # course they handed in to. Logged last (see `admin_students._log_read`).
+    # course they handed in to. Logged last.
     await log_student_record_accesses(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         record_type="teacher_submissions",

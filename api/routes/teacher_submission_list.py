@@ -267,9 +267,8 @@ async def list_submissions(
     }
     # FERPA: the roster discloses every student's grade, notes and check
     # outcome on this homework at once, like the gradebook: one access
-    # row for the homework. Logged last (see `admin_students._log_read`).
+    # row for the homework. Logged last.
     await log_student_record_access(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=None,

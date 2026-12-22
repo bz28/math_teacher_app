@@ -449,8 +449,8 @@ async def extraction_detail(
     sub = row.Submission
     course_name, subject = row.name, row.subject
 
-    # The FERPA log for this read is deliberately at the END of the
-    # handler — see the note above the call, and `admin_students._log_read`.
+    # The FERPA log for this read is at the END of the handler, so a
+    # read that fails logs nothing.
 
     edits: dict[str, Any] = sub.extraction_edits or {}
     # A single float for the whole read — Vision does not score individual
@@ -612,15 +612,8 @@ async def extraction_detail(
     # their own — so it is logged the same way. See the module docstring
     # for why the image is returned at all.
     #
-    # LAST, after every `sub.*` attribute is materialized above. The
-    # helper swallows its own exceptions but recovers with
-    # `db.rollback()`, which expires the whole identity map
-    # (`expire_on_commit=False` does not cover a rollback) — so a failed
-    # audit insert followed by any further ORM read raises MissingGreenlet
-    # and 500s an authorized request. `admin_students._log_read` carries
-    # the full note.
+    # Last, once the payload is built, so a read that fails logs nothing.
     await log_student_record_access(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=sub.student_id,

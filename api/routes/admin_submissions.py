@@ -702,11 +702,9 @@ async def submission_case(
     )
 
     # FERPA: an admin just read one named student's grades and the
-    # transcript of their understanding check. Logged last, after every
-    # ORM attribute has been copied out — see `admin_students._log_read`
-    # for why order matters here.
+    # transcript of their understanding check. Logged last, once the
+    # response is built, so a read that fails logs nothing.
     await log_student_record_access(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=sub.student_id,

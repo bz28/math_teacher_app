@@ -246,11 +246,10 @@ async def list_reports(
     }
     # FERPA: a report about a student's work carries their name and the AI
     # and teacher grades. One access row per student (and school) on the
-    # list, logged last (see `admin_students._log_read`).
+    # list, logged last, once the response is built.
     about = [r for r in rows if r.student_id]
     schools = await _record_schools(db, about)
     await log_student_record_accesses(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         record_type="problem_report",
@@ -272,12 +271,11 @@ async def get_report(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
     out = _serialize_detail(r, (await _page_labels(db, [r]))[r.id])
     # FERPA: the detail adds the Workshop snapshot, the student's question
-    # and its AI chat. Logged last (see `admin_students._log_read`).
+    # and its AI chat. Logged last, once the response is built.
     if r.student_id:
         student_id = r.student_id
         school_id = (await _record_schools(db, [r]))[r.id]
         await log_student_record_access(
-            db,
             accessor_user_id=current_user.user_id,
             accessor_role=current_user.role,
             target_student_id=student_id,

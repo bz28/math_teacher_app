@@ -17,8 +17,10 @@ Both helpers are designed to be called from inside route handlers
 after authorization has already been confirmed. `record_activity` adds
 a row to the caller's transaction without flushing or committing, so
 the log lives or dies with the surrounding work. `log_student_record_access`
-commits its own row (a read has no other write to ride on) and rolls
-back on failure, which expires loaded ORM objects: call it last.
+writes in a session of its own and takes plain ids, never the caller's
+session: a read has no other write to ride on, and a failed log write
+can't roll back, expire or otherwise touch what the request loaded, so
+where in a handler it's called doesn't matter.
 
 Helpers never raise: a transient DB error in the audit write must not
 break the underlying request. Failures are logged and dropped.
@@ -30,9 +32,10 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from fastapi import Request
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api.database import get_session_factory
 from api.models.activity_log import ActivityLog
 from api.models.assignment import Assignment, Submission
 from api.models.course import Course
@@ -72,7 +75,6 @@ def _as_uuid(value: uuid.UUID | str | None) -> uuid.UUID | None:
 
 
 async def log_student_record_access(
-    db: AsyncSession,
     *,
     accessor_user_id: uuid.UUID | str,
     accessor_role: str,
@@ -92,12 +94,12 @@ async def log_student_record_access(
     district's report. Pass None only when the record has no school.
     Use `school_of_submission` / `schools_of_student` to find it.
 
-    Commits its own row (the calling GET handler has no other write).
-    On any failure the row is rolled back and the read proceeds — a
-    logging error must not 500 an already-authorized read.
+    Written and committed in a session of its own, never the caller's.
+    On any failure the row is dropped and the read proceeds: a logging
+    error must not 500 an already-authorized read, and the caller's
+    session and the objects it loaded are untouched either way.
     """
     await log_student_record_accesses(
-        db,
         accessor_user_id=accessor_user_id,
         accessor_role=accessor_role,
         record_type=record_type,
@@ -111,7 +113,6 @@ AccessRead = tuple[uuid.UUID | str | None, uuid.UUID | str | None, uuid.UUID | s
 
 
 async def log_student_record_accesses(
-    db: AsyncSession,
     *,
     accessor_user_id: uuid.UUID | str,
     accessor_role: str,
@@ -131,20 +132,25 @@ async def log_student_record_accesses(
         if not unique:
             return
         ip = client_ip(request)
-        for target, school, record in unique:
-            db.add(StudentRecordAccessLog(
-                accessor_user_id=_as_uuid(accessor_user_id),
-                accessor_role=accessor_role,
-                target_student_id=target,
-                record_type=record_type,
-                record_id=record,
-                school_id=school,
-                ip_address=ip,
-            ))
-        await db.commit()
+        accessor = _as_uuid(accessor_user_id)
+        rows = [
+            {
+                "accessor_user_id": accessor,
+                "accessor_role": accessor_role,
+                "target_student_id": target,
+                "record_type": record_type,
+                "record_id": record,
+                "school_id": school,
+                "ip_address": ip,
+            }
+            for target, school, record in unique
+        ]
+        # Its own session: a failure here rolls back only this write.
+        async with get_session_factory()() as log_db:
+            await log_db.execute(insert(StudentRecordAccessLog), rows)
+            await log_db.commit()
     except Exception:
         logger.exception("Failed to log student record access")
-        await db.rollback()
 
 
 async def school_of_submission(

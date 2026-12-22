@@ -73,9 +73,8 @@ async def get_attempt_files(
         raise HTTPException(status_code=404, detail="No such attempt")
     out = TeacherAttemptFiles(files=photo_store.pages_out(row[0] or []) or [])
     # FERPA: photos of one student's own handwriting. Logged last, once
-    # the response is built (see `admin_students._log_read` on order).
+    # the response is built.
     await log_student_record_access(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=student_id,
@@ -615,11 +614,8 @@ async def get_submission_detail(
         reviewed_at=grade.reviewed_at if grade else None,
     )
     # FERPA: one student's work, photos, grade and teacher notes. Logged
-    # last, once every ORM attribute is copied into `detail`: the helper
-    # recovers from a failed insert with a rollback, which expires the
-    # identity map (see `admin_students._log_read`).
+    # last, once `detail` is built, so a read that fails logs nothing.
     await log_student_record_access(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         target_student_id=detail.student_id,

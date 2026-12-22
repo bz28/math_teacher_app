@@ -13,10 +13,29 @@ emails, enrollment) and counts are not logged, the same line the existing
 logged reads draw.
 
 `test_record_access_coverage.py` and the per-feature tests check that the
-logged routes really write a row.
+logged routes really write a row. `test_every_logged_read_survives_a_failed_log_write`
+below checks that each one still answers when that write fails.
 """
 
+import logging
+import uuid
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+from httpx import AsyncClient
+from sqlalchemy import func, select, text
+
+from api.database import get_engine, get_session_factory
 from api.main import app
+from api.models.assignment import Assignment, AssignmentSection, SubmissionAttempt
+from api.models.course import CourseTeacher
+from api.models.section import Section
+from api.models.student_record_access_log import StudentRecordAccessLog
+from api.models.teacher_report import TeacherReport
+from tests.conftest import auth_headers
+from tests.test_record_access_coverage import _call, school_world  # noqa: F401 — fixture
 
 LOGGED = {
     "/v1/admin/extraction-quality/{submission_id}",
@@ -113,3 +132,140 @@ def test_the_lists_name_only_real_routes_and_dont_overlap() -> None:
     reads = _teacher_and_admin_reads()
     assert not (LOGGED & set(NOT_A_STUDENT_RECORD))
     assert (LOGGED | set(NOT_A_STUDENT_RECORD)) <= reads, sorted((LOGGED | set(NOT_A_STUDENT_RECORD)) - reads)
+
+
+# ── A failed log write never fails the read ─────────────────────────
+
+
+def _logged_urls(w: dict[str, Any]) -> dict[str, tuple[str, str]]:
+    """A real URL and the reader's token for every route in LOGGED."""
+    sub, st, c, sec = w["submission_id"], w["student_id"], w["course_id"], w["section_id"]
+    t, a = w["teacher_token"], w["admin_token"]
+    return {
+        "/v1/admin/extraction-quality/{submission_id}": (f"/v1/admin/extraction-quality/{sub}", a),
+        "/v1/admin/llm-calls": ("/v1/admin/llm-calls", a),
+        "/v1/admin/reports": ("/v1/admin/reports?status=all", a),
+        "/v1/admin/schools/{school_id}": (f"/v1/admin/schools/{w['school_id']}", a),
+        "/v1/admin/reports/{report_id}": (f"/v1/admin/reports/{w['report_id']}", a),
+        "/v1/admin/students/{student_id}": (f"/v1/admin/students/{st}", a),
+        "/v1/admin/students/{student_id}/submissions": (f"/v1/admin/students/{st}/submissions", a),
+        "/v1/admin/submissions/{submission_id}/case": (f"/v1/admin/submissions/{sub}/case", a),
+        "/v1/admin/users/{teacher_id}/submissions": (f"/v1/admin/users/{w['teacher_id']}/submissions", a),
+        "/v1/teacher/assignments/{assignment_id}/practiced": (
+            f"/v1/teacher/assignments/{w['practice_id']}/practiced", t,
+        ),
+        "/v1/teacher/assignments/{assignment_id}/submissions": (
+            f"/v1/teacher/assignments/{w['assignment_id']}/submissions", t,
+        ),
+        "/v1/teacher/courses/{course_id}/grades": (f"/v1/teacher/courses/{c}/grades", t),
+        "/v1/teacher/courses/{course_id}/grades/export.csv": (f"/v1/teacher/courses/{c}/grades/export.csv", t),
+        "/v1/teacher/courses/{course_id}/sections/{section_id}/gradebook": (
+            f"/v1/teacher/courses/{c}/sections/{sec}/gradebook", t,
+        ),
+        "/v1/teacher/courses/{course_id}/sections/{section_id}/insights": (
+            f"/v1/teacher/courses/{c}/sections/{sec}/insights", t,
+        ),
+        "/v1/teacher/courses/{course_id}/sections/{section_id}/students/{student_id}/context": (
+            f"/v1/teacher/courses/{c}/sections/{sec}/students/{st}/context", t),
+        "/v1/teacher/courses/{course_id}/sections/{section_id}/students/{student_id}/grades": (
+            f"/v1/teacher/courses/{c}/sections/{sec}/students/{st}/grades", t),
+        "/v1/teacher/courses/{course_id}/sections/{section_id}/students/{student_id}/practice-activity": (
+            f"/v1/teacher/courses/{c}/sections/{sec}/students/{st}/practice-activity", t),
+        "/v1/teacher/integrity/submissions/{submission_id}": (f"/v1/teacher/integrity/submissions/{sub}", t),
+        "/v1/teacher/submissions/{submission_id}": (f"/v1/teacher/submissions/{sub}", t),
+        "/v1/teacher/submissions/{submission_id}/attempts/{number}/files": (
+            f"/v1/teacher/submissions/{sub}/attempts/1/files", t),
+    }
+
+
+@pytest.fixture
+async def every_record(school_world: dict[str, Any]) -> dict[str, Any]:  # noqa: F811
+    """`school_world` with something behind every logged read: an earlier
+    attempt, a report about the student, an AI call on their work, and a
+    practice set published to their section. The teacher is on the
+    course, which the course-scoped teacher reads check."""
+    w = school_world
+    async with get_session_factory()() as s:
+        s.add(CourseTeacher(course_id=w["course_id"], teacher_id=w["teacher_id"], role="owner"))
+        section_id = (await s.execute(
+            select(Section.id).where(Section.course_id == w["course_id"])
+        )).scalar_one()
+        s.add(SubmissionAttempt(
+            submission_id=w["submission_id"], number=1, reason="retake",
+            files=[], submitted_at=datetime.now(UTC), replaced_at=datetime.now(UTC),
+        ))
+        report = TeacherReport(
+            teacher_id=w["teacher_id"], school_id=w["school_id"], course_id=w["course_id"],
+            kind="wrong_grade", student_id=w["student_id"], student_name="S",
+            submission_id=w["submission_id"],
+        )
+        s.add(report)
+        s.add(_call(submission_id=w["submission_id"], user_id=w["student_id"], school_id=w["school_id"]))
+        practice = Assignment(
+            course_id=w["course_id"], unit_ids=[w["unit_id"]], teacher_id=w["teacher_id"],
+            title="Practice", type="practice", status="published",
+            content={"problem_ids": [str(w["primary_id"])]},
+        )
+        s.add(practice)
+        await s.flush()
+        s.add(AssignmentSection(assignment_id=practice.id, section_id=section_id, published_at=datetime.now(UTC)))
+        await s.commit()
+        return {**w, "section_id": section_id, "report_id": report.id, "practice_id": practice.id}
+
+
+@pytest.fixture
+async def log_writes_fail() -> AsyncIterator[None]:
+    """Every insert into the access log fails at the database, as a full
+    disk or a lost connection would. NOT VALID leaves existing rows alone."""
+    name = f"ck_test_break_{uuid.uuid4().hex[:8]}"
+    async with get_engine().begin() as conn:
+        await conn.execute(text(
+            f"ALTER TABLE student_record_access_log ADD CONSTRAINT {name} CHECK (false) NOT VALID"
+        ))
+    try:
+        yield
+    finally:
+        async with get_engine().begin() as conn:
+            await conn.execute(text(f"ALTER TABLE student_record_access_log DROP CONSTRAINT {name}"))
+
+
+async def _log_count() -> int:
+    async with get_session_factory()() as s:
+        return (await s.execute(select(func.count()).select_from(StudentRecordAccessLog))).scalar_one()
+
+
+def test_every_logged_read_has_a_url_below() -> None:
+    """The failure test walks every route in LOGGED; a new one needs a URL here."""
+    assert set(_logged_urls(dict.fromkeys(
+        ("submission_id", "student_id", "course_id", "section_id", "teacher_token", "admin_token",
+         "school_id", "report_id", "teacher_id", "practice_id", "assignment_id"), "x",
+    ))) == LOGGED
+
+
+async def test_every_logged_read_logs_when_the_write_works(
+    client: AsyncClient, every_record: dict[str, Any],
+) -> None:
+    """The baseline for the failure test: each URL reaches its log call."""
+    for route, (url, token) in _logged_urls(every_record).items():
+        before = await _log_count()
+        r = await client.get(url, headers=auth_headers(token))
+        assert r.status_code == 200, (route, r.text)
+        assert await _log_count() > before, route
+
+
+async def test_every_logged_read_survives_a_failed_log_write(
+    client: AsyncClient, every_record: dict[str, Any], log_writes_fail: None,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A failed access-log write is dropped and the read still answers,
+    wherever in the handler the log call sits. The write runs in its own
+    session, so it can't roll back or expire what the handler loaded;
+    before that, Student Insights and the grades export 500'd here."""
+    before = await _log_count()
+    for route, (url, token) in _logged_urls(every_record).items():
+        caplog.clear()
+        with caplog.at_level(logging.ERROR, logger="api.core.audit_log"):
+            r = await client.get(url, headers=auth_headers(token))
+        assert r.status_code == 200, (route, r.text)
+        assert "Failed to log student record access" in caplog.text, route
+    assert await _log_count() == before

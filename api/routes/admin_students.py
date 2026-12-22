@@ -106,20 +106,13 @@ async def _log_read(
     Authorization is already settled by `require_admin` and
     `_load_student`.
 
-    CALL THIS LAST, after every ORM attribute the handler needs has been
-    read into plain values. The helper swallows its own exceptions, but
-    it recovers with `db.rollback()` (audit_log.py:100), and a rollback
-    expires every object in the identity map — `expire_on_commit=False`
-    does not cover it. Touching a lazily-expired attribute afterwards
-    triggers a refresh inside the async handler and raises
-    `MissingGreenlet`, turning an authorized 200 into a 500 on the one
-    path that was supposed to be unable to break the read.
+    The write uses its own session (`log_student_record_accesses`), so a
+    failed log can't touch the objects this handler loaded.
 
-    Logging last also means a handler that dies before returning logs
-    nothing — correct, because nothing was disclosed.
+    It is still called last, so a handler that dies before returning
+    logs nothing — correct, because nothing was disclosed.
     """
     await log_student_record_accesses(
-        db,
         accessor_user_id=current_user.user_id,
         accessor_role=current_user.role,
         record_type=record_type,
@@ -316,7 +309,7 @@ async def student_detail(
         "funnel": funnel,
         "total_submissions": len(stage_rows),
     }
-    # Last, once nothing further touches the ORM — see `_log_read`.
+    # Last, once the response is built — see `_log_read`.
     await _log_read(db, current_user, student_id, "student_case_file", request)
     return payload
 
@@ -531,6 +524,6 @@ async def student_submissions(
         }
 
     payload = {"total": int(total), "submissions": [_row(r) for r in rows]}
-    # Last, once nothing further touches the ORM — see `_log_read`.
+    # Last, once the response is built — see `_log_read`.
     await _log_read(db, current_user, student_id, "student_submissions", request)
     return payload
