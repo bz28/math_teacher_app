@@ -4,7 +4,7 @@
 **Owner:** Veradic LLC
 **Effective:** December 1, 2026
 
-This is Veradic's written information security program, as the amended COPPA Rule (16 CFR 312.8) requires and as the PA/National Data Privacy Agreement (section 5.3) expects. It is summarized publicly on https://veradicai.com/trust#security.
+This is Veradic's written information security program, as the amended COPPA Rule (16 CFR 312.8) requires and as the PA/National Data Privacy Agreement (section 5.3) expects. It is summarized publicly on https://veradicai.com/trust#encryption.
 
 ---
 
@@ -30,7 +30,7 @@ We align to the NIST Cybersecurity Framework's five functions, at a scale that f
 | Data minimization | No date of birth, ID numbers or location; no analytics in the product; no student identity in error reports or signup emails | `web/src/lib/marketing-paths.ts`, `api/main.py`, `api/routes/auth.py` |
 | AI provider | Anthropic processes what we send only to generate responses, keeps it up to 30 days for safety review, and never trains on it | Anthropic's commercial terms |
 | Backups | Database backups encrypted, stored in the US by Railway, access-restricted; deleted student data never restored except to recover from a system failure | `retention-policy.md` |
-| Public repository | Debug tooling may only send teacher-authoring calls with no student attached | `api/routes/admin_llm.py` |
+| Public repository | No tool sends data to the public GitHub repository (the debug tool that did was removed in #1099); a new one must carry no student data | — |
 | Retention | Written retention policy, enforced in code | `retention-policy.md` |
 | Secrets | Held in the hosting provider's secret store; never in client code | |
 

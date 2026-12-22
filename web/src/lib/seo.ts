@@ -56,7 +56,7 @@ export const districtFaqs = [
   {
     question: "Can we sign our own DPA instead of yours?",
     answer:
-      "Yes. We don't require districts to use our paperwork; we work through whatever you use. Send us your standard DPA, we sign it. If you have a custom version, we'll redline it.",
+      "Yes. We don't require districts to use our paperwork; we work through whatever you use. We sign the SDPC National DPA and state addenda (including Pennsylvania Exhibit E) on request. If you have a custom version, we'll redline it.",
   },
   {
     question: "Do you support SSO?",
