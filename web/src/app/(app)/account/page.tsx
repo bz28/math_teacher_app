@@ -259,10 +259,9 @@ export default function AccountPage() {
         </motion.section>
       )}
 
-      {/* Usage card — free students only. Teachers have a totally
-          different cap shape (10 problem generations/day, surfaced by
-          the sidebar meter pill), and these student counters
-          (Problems/Scans/Chats) don't apply to them at all. */}
+      {/* Usage card — free students only. These self-study counters
+          (Problems/Scans/Chats) don't apply to teachers, who have no
+          plan or daily cap. */}
       {!isTeacher && !isPro && !isSchoolAffiliated && loaded && dailySessionsLimit < Infinity && (
         <motion.section
           initial={{ opacity: 0, y: 12 }}

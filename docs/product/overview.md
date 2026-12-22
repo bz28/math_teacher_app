@@ -110,7 +110,7 @@ Concrete inventory of **what exists today**, derived from
 - Classroom: student school home, course detail, homework detail, per-assignment practice,
   grades, practice-history; join a section via invite/`JoinClassScreen`.
 - Homework submission by photo → extraction confirm → grade + integrity understanding-check chat.
-- Account, pricing/subscription (Stripe on web, RevenueCat on mobile), onboarding tours.
+- Account, pricing/subscription (RevenueCat; hidden with self-study), onboarding tours.
 
 ### Teacher — web `/school/teacher/*`
 - Courses, **units**, **sections** (+ section invites), assignments/homework (draft →
@@ -121,6 +121,8 @@ Concrete inventory of **what exists today**, derived from
 - **Question bank** (build/generate reusable questions; question-bank chat).
 - Documents, unit suggestions, **"Try as Student" preview** (shadow preview student),
   section **visibility** controls, practice-activity analytics.
+- Access is the school's: no teacher plan or daily generation cap. A teacher whose school is
+  deactivated is refused on every teacher route and sees "Your school's Veradic access has ended."
 
 ### Admin — `dashboard/`
 - **Ops**: Schools + school detail,
