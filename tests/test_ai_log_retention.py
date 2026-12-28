@@ -648,8 +648,9 @@ async def test_calls_with_every_metadata_shape_are_deidentified(world: dict[str,
 async def test_a_person_with_no_school_that_fails_does_not_hold_up_the_others(
     world: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """1b commits per person. While one person's calls are left over, 1c
-    waits: it would stamp them with that person's name still in the text."""
+    """1b commits per person. A failed person's calls are left for the next
+    pass (stamped now, their name would stay in the text); 1c still stamps
+    every other no-school call."""
     from api.core import ai_log_retention
 
     ids = await _seed(world)
@@ -661,25 +662,45 @@ async def test_a_person_with_no_school_that_fails_does_not_hold_up_the_others(
                                  _call(OLD, "nobody's, mail a@b.org"))
         s.add_all([lee_call, nobody_call])
         await s.commit()
-    real = ai_log_retention.deidentify_llm_calls
+    real = ai_log_retention.scrub_llm_call_text
 
-    async def scrub(db: Any, condition: Any, names: Any = (), **kw: Any) -> int:
-        if "Lee Kim" in list(names):
+    async def scrub(db: Any, condition: Any, patterns: list[str]) -> None:
+        if any("Lee" in p for p in patterns):
             raise RuntimeError("failed on Lee Kim")
-        return await real(db, condition, names, **kw)
+        await real(db, condition, patterns)
 
-    monkeypatch.setattr(ai_log_retention, "deidentify_llm_calls", scrub)
+    monkeypatch.setattr(ai_log_retention, "scrub_llm_call_text", scrub)
     async with get_session_factory()() as s:
         counts = await run_retention(s, now=NOW)
     assert counts["unschooled_failed"] == 1
     assert (await _call_row(ids["outsider_old"])).deidentified_at is not None  # Omar went through
     assert (await _call_row(lee_call.id)).deidentified_at is None
-    assert (await _call_row(nobody_call.id)).deidentified_at is None  # 1c waited
+    assert (await _call_row(nobody_call.id)).input_text == f"nobody's, mail {NAME_PLACEHOLDER}"
 
-    monkeypatch.setattr(ai_log_retention, "deidentify_llm_calls", real)
+    monkeypatch.setattr(ai_log_retention, "scrub_llm_call_text", real)
     async with get_session_factory()() as s:
         counts = await run_retention(s, now=NOW)
     assert counts["unschooled_failed"] == 0
     lee = await _call_row(lee_call.id)
     assert lee.deidentified_at is not None and lee.input_text == f"{NAME_PLACEHOLDER} wrote x=3"
-    assert (await _call_row(nobody_call.id)).input_text == f"nobody's, mail {NAME_PLACEHOLDER}"
+
+
+async def test_a_no_school_call_linked_to_two_people_loses_both_names(world: dict[str, Any]) -> None:
+    """A teacher with no school stamp working on a student's chat: the call
+    names both, and is stamped only once both are scrubbed from it."""
+    await _seed(world)
+    async with get_session_factory()() as s:
+        teacher = User(email="t.ross@x.org", password_hash="x", grade_level=12, role="teacher", name="Tara Ross")
+        s.add(teacher)
+        await s.flush()
+        chat = Session(user_id=world["outsider_id"], problem="p", problem_type="linear", exchanges=[])
+        s.add(chat)
+        await s.flush()
+        call = _call(OLD, "Tara Ross helps Omar Diaz", user_id=teacher.id, session_id=chat.id)
+        s.add(call)
+        await s.commit()
+    async with get_session_factory()() as s:
+        await run_retention(s, now=NOW)
+    row = await _call_row(call.id)
+    assert row.deidentified_at is not None
+    assert row.input_text == f"{NAME_PLACEHOLDER} helps {NAME_PLACEHOLDER}"

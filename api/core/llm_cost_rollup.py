@@ -71,7 +71,6 @@ async def roll_up_before(db: AsyncSession, cutoff: datetime) -> int:
 
     groups = (
         select(
-            func.gen_random_uuid(),
             day,
             LLMCall.school_id,
             teacher,
@@ -97,7 +96,7 @@ async def roll_up_before(db: AsyncSession, cutoff: datetime) -> int:
     t = LLMCostDaily
     result = await db.execute(
         insert(t).from_select(
-            [t.id, t.day, t.school_id, t.teacher_id, t.homework_teacher_id, t.function, t.model, t.preview,
+            [t.day, t.school_id, t.teacher_id, t.homework_teacher_id, t.function, t.model, t.preview,
              t.call_count, t.input_tokens, t.output_tokens, t.cache_read_tokens,
              t.cache_write_tokens, t.cost_usd],
             groups,
