@@ -158,12 +158,16 @@ class LLMPayloadSource(Base):
     """Where a stored system prompt's calls came from (a school, or a person
     with no school), noted by the 60-day pass before it clears the calls'
     links, so the prompt is scrubbed with every roster it needs once its
-    last call is de-identified. Deleted as soon as the prompt is stamped."""
+    last call is de-identified. Deleted as soon as the prompt is stamped.
+
+    The id is the database's alone, with no Python-side default: notes are
+    inserted from a SELECT (`insert().from_select`), where SQLAlchemy renders
+    a Python default as one bound value shared by every row it inserts."""
 
     __tablename__ = "llm_payload_sources"
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=func.gen_random_uuid(),
+        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid(),
     )
     payload_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("llm_payloads.id", ondelete="CASCADE"), nullable=False, index=True,
