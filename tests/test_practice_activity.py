@@ -27,6 +27,9 @@ from api.models.section_enrollment import SectionEnrollment
 from api.models.user import User
 from tests.conftest import auth_headers as _auth
 
+# One run for the recording tests: its rows are distinct problems/modes.
+_RUN = str(uuid.uuid4())
+
 
 async def _seed_practice(world: dict[str, Any]) -> dict[str, Any]:
     """Create a published practice set cloned from the world HW with two
@@ -126,11 +129,11 @@ async def test_enrolled_student_records_activity(
 ) -> None:
     p = await _seed_practice(world)
     body = [
-        {"bank_item_id": str(p["item_ids"][0]), "mode": "practice",
+        {"bank_item_id": str(p["item_ids"][0]), "run_id": _RUN, "mode": "practice",
          "outcome": "first_try", "tutor_message_count": 0},
-        {"bank_item_id": str(p["item_ids"][1]), "mode": "practice",
+        {"bank_item_id": str(p["item_ids"][1]), "run_id": _RUN, "mode": "practice",
          "outcome": "retry", "tutor_message_count": 3},
-        {"bank_item_id": str(p["item_ids"][1]), "mode": "learn",
+        {"bank_item_id": str(p["item_ids"][1]), "run_id": _RUN, "mode": "learn",
          "outcome": "completed", "tutor_message_count": 1},
     ]
     r = await client.post(
@@ -155,7 +158,7 @@ async def test_outsider_cannot_record(
     client: AsyncClient, world: dict[str, Any],
 ) -> None:
     p = await _seed_practice(world)
-    body = [{"bank_item_id": str(p["item_ids"][0]), "mode": "practice",
+    body = [{"bank_item_id": str(p["item_ids"][0]), "run_id": _RUN, "mode": "practice",
              "outcome": "first_try"}]
     r = await client.post(
         f"/v1/school/student/practice/{p['practice_id']}/activity",
@@ -177,7 +180,7 @@ async def test_wrong_assignment_item_rejected(
 ) -> None:
     p = await _seed_practice(world)
     # world["primary_id"] is a HW bank item, not part of this practice set.
-    body = [{"bank_item_id": str(world["primary_id"]), "mode": "practice",
+    body = [{"bank_item_id": str(world["primary_id"]), "run_id": _RUN, "mode": "practice",
              "outcome": "first_try"}]
     r = await client.post(
         f"/v1/school/student/practice/{p['practice_id']}/activity",
@@ -190,7 +193,7 @@ async def test_bad_outcome_for_mode_rejected(
     client: AsyncClient, world: dict[str, Any],
 ) -> None:
     p = await _seed_practice(world)
-    body = [{"bank_item_id": str(p["item_ids"][0]), "mode": "practice",
+    body = [{"bank_item_id": str(p["item_ids"][0]), "run_id": _RUN, "mode": "practice",
              "outcome": "completed"}]  # learn-only outcome on a practice row
     r = await client.post(
         f"/v1/school/student/practice/{p['practice_id']}/activity",
@@ -209,11 +212,11 @@ async def test_student_read_returns_own_history_scoped(
     await client.post(
         f"/v1/school/student/practice/{p['practice_id']}/activity",
         json=[
-            {"bank_item_id": str(p["item_ids"][0]), "mode": "practice",
+            {"bank_item_id": str(p["item_ids"][0]), "run_id": _RUN, "mode": "practice",
              "outcome": "first_try"},
-            {"bank_item_id": str(p["item_ids"][1]), "mode": "practice",
+            {"bank_item_id": str(p["item_ids"][1]), "run_id": _RUN, "mode": "practice",
              "outcome": "retry"},
-            {"bank_item_id": str(p["item_ids"][0]), "mode": "learn",
+            {"bank_item_id": str(p["item_ids"][0]), "run_id": _RUN, "mode": "learn",
              "outcome": "completed"},
         ],
         headers=_auth(world["student_token"]),

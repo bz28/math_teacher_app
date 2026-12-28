@@ -15,6 +15,7 @@ import {
   type TimelineStep,
 } from "@/components/shared/step-timeline";
 import { ProblemChat } from "@/components/shared/problem-chat";
+import { newRunId, usePracticeRunEvents } from "./use-practice-run";
 
 interface Props {
   /** The practice set this walkthrough belongs to — used to record a
@@ -31,6 +32,9 @@ interface Props {
   /** Set when this walkthrough was opened from inside a practice run:
    *  the last problem hands back here instead of showing the finale. */
   onFinish?: () => void;
+  /** Log this walkthrough's start/finish as a Learn run. False when it
+   *  is opened inside a practice run, which it is part of. */
+  trackRun?: boolean;
 }
 
 /**
@@ -47,9 +51,20 @@ export function LearnRunner({
   onPractice,
   onExit,
   onFinish,
+  trackRun = true,
 }: Props) {
   const [qIndex, setQIndex] = useState(0);
   const [done, setDone] = useState(false);
+  // One mount = one Learn run. Its id dedupes the per-problem rows below.
+  const [runId] = useState(newRunId);
+  usePracticeRunEvents({
+    assignmentId,
+    mode: "learn",
+    runId,
+    problemCount: problems.length,
+    finished: done,
+    enabled: trackRun,
+  });
 
   // Records a finished walkthrough exactly once per problem. We log on
   // leaving the problem (it's only reachable post-completion) so the
@@ -170,6 +185,7 @@ export function LearnRunner({
       .recordActivity(assignmentId, [
         {
           bank_item_id: id,
+          run_id: runId,
           mode: "learn",
           outcome: "completed",
           tutor_message_count: stepMsgs + problemChat.length,

@@ -12,6 +12,7 @@ import { CheckIcon } from "@/components/ui/icons";
 import { useConfetti } from "@/components/ui/confetti";
 import { cn } from "@/lib/utils";
 import { LearnRunner } from "./learn-runner";
+import { newRunId, usePracticeRunEvents } from "./use-practice-run";
 import { buildChoices } from "@/lib/practice-choices";
 import {
   firstStepHint,
@@ -23,8 +24,8 @@ import {
 } from "./practice-shared";
 
 interface Props {
-  /** The practice set this runner belongs to — used to record the
-   *  finished session's per-problem outcomes to the activity log. */
+  /** The practice set this runner belongs to — used to record each
+   *  answered problem's outcome, and the run's start and finish. */
   assignmentId: string;
   problems: StudentPracticeProblem[];
   /** Whether a Learn walkthrough exists for this set — gates the
@@ -39,8 +40,8 @@ interface Props {
 /**
  * One-problem-at-a-time practice runner. Ungraded: the only thing that
  * leaves the browser is the coarse per-problem outcome (first try /
- * retry / revealed) recorded to the activity log on completion — never
- * the student's actual picks. Answer mode is retry-once-then-reveal:
+ * retry / revealed), recorded as each problem resolves, plus the run's
+ * start and finish — never the student's actual picks. Answer mode is retry-once-then-reveal:
  * a wrong first pick lets the student try once more; a second miss
  * reveals the answer, and the student can walk through that problem's
  * worked steps with the tutor before moving on. Ends in a celebration
@@ -57,33 +58,18 @@ export function PracticeRunner({
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
   const [done, setDone] = useState(false);
 
-  // Fire-and-forget activity recording. When the session reaches its
-  // summary (`done`), POST one row per answered problem — the honest
-  // engagement signal the teacher sees (that they practiced, never which
-  // answers they picked). Posts once per completed run; `postedRef`
-  // resets on "Practice again" so a genuine second run records again.
-  // Practice is formative, so a failed write is swallowed.
-  const postedRef = useRef(false);
-  useEffect(() => {
-    if (!done || postedRef.current) return;
-    postedRef.current = true;
-    const rows = problems
-      .map((p, i) => {
-        const o = outcomes[i];
-        return o
-          ? {
-              bank_item_id: p.bank_item_id,
-              mode: "practice" as const,
-              outcome: toActivityOutcome(o),
-              tutor_message_count: 0,
-            }
-          : null;
-      })
-      .filter((r): r is NonNullable<typeof r> => r !== null);
-    if (rows.length > 0) {
-      schoolStudent.recordActivity(assignmentId, rows).catch(() => {});
-    }
-  }, [done, problems, outcomes, assignmentId]);
+  // One run = one pass through the set; "Practice again" starts another.
+  // Each answer is recorded the moment it resolves (see `resolve`), so a
+  // run the student walks away from still shows what they did — the
+  // teacher sees that they practiced, never which answers they picked.
+  const [runId, setRunId] = useState(newRunId);
+  usePracticeRunEvents({
+    assignmentId,
+    mode: "practice",
+    runId,
+    problemCount: problems.length,
+    finished: done,
+  });
 
   // Per-problem answering state. Reset on advance.
   const [picked, setPicked] = useState<string | null>(null);
@@ -134,6 +120,19 @@ export function PracticeRunner({
   function resolve(o: Outcome) {
     setResult(o);
     setOutcomes((prev) => [...prev, o]);
+    // Fire-and-forget: practice is formative, so a failed write is
+    // swallowed. The server ignores a resend of the same (run, problem).
+    schoolStudent
+      .recordActivity(assignmentId, [
+        {
+          bank_item_id: problem.bank_item_id,
+          run_id: runId,
+          mode: "practice",
+          outcome: toActivityOutcome(o),
+          tutor_message_count: 0,
+        },
+      ])
+      .catch(() => {});
   }
 
   function advance() {
@@ -164,7 +163,7 @@ export function PracticeRunner({
           setResult(null);
           setHintOpen(false);
           setDone(false);
-          postedRef.current = false; // a fresh run records its own session
+          setRunId(newRunId()); // a fresh run records its own answers
         }}
       />
     );
@@ -188,6 +187,7 @@ export function PracticeRunner({
           onPractice={() => setWalkingThrough(false)}
           onExit={() => setWalkingThrough(false)}
           onFinish={() => setWalkingThrough(false)}
+          trackRun={false}
         />
       </div>
     );

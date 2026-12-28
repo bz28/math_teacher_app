@@ -9,6 +9,7 @@ import LLMCalls from "./pages/LLMCalls";
 import Accuracy from "./pages/Accuracy";
 import Users from "./pages/Users";
 import ReportDetail from "./pages/ReportDetail";
+import Practice from "./pages/Practice";
 import Reports from "./pages/Reports";
 import Schools from "./pages/Schools";
 import SchoolDetail from "./pages/SchoolDetail";
@@ -42,6 +43,7 @@ export default function App() {
         >
           {/* Landing = LLM calls, the debugging home. */}
           <Route path="/" element={<Navigate to="/llm-calls" replace />} />
+          <Route path="/practice" element={<Practice />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/reports/:reportId" element={<ReportDetail />} />
           <Route path="/schools" element={<Schools />} />

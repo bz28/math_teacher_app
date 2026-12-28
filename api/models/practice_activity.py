@@ -1,10 +1,13 @@
 """Practice/Learn activity log — persists what each school student
 practiced or learned.
 
-Today the practice/learn runner computes per-problem outcomes and then
-discards them. This table keeps one row per problem per finished session
-so (a) the student can see their own practice history and (b) the teacher
-gets engagement + struggle INSIGHTS.
+One row per problem per run, written as the student answers it (Learn:
+as they leave a finished walkthrough), so (a) the student can see their
+own practice history, (b) the teacher gets engagement + struggle
+INSIGHTS, and (c) a run the student abandoned still shows how far it
+got. Opening a set and starting / finishing a run are recorded in the
+activity log (`practice.open` / `practice.start` / `practice.finish`),
+not here — this table only holds answered problems.
 
 It is explicitly NOT a grade store: practice stays ungraded by design.
 There are no scores, no raw student answers, and no correctness beyond
@@ -17,7 +20,7 @@ which is why this is a separate table.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, func
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -43,11 +46,12 @@ STRUGGLE_OUTCOMES = (OUTCOME_RETRY, OUTCOME_REVEALED)
 
 
 class PracticeActivity(Base):
-    """One row per problem practiced/learned in a finished session.
+    """One row per problem practiced/learned in a run.
 
-    Append-only: the runner posts a session's rows once the student
-    leaves the loop. Rows are never mutated — they're an immutable
-    activity log, not live state.
+    Append-only: the runner posts each problem's row as it is resolved,
+    tagged with the run's client-generated `run_id`. Rows are never
+    mutated. The unique key makes a re-sent row a no-op, so a retried
+    POST can't count a problem twice.
     """
 
     __tablename__ = "practice_activity"
@@ -57,6 +61,10 @@ class PracticeActivity(Base):
         Index("ix_practice_activity_section_created", "section_id", "created_at"),
         # Student read + per-student teacher read scope by student/set.
         Index("ix_practice_activity_student_assignment", "student_id", "practice_assignment_id"),
+        UniqueConstraint(
+            "student_id", "run_id", "bank_item_id", "mode",
+            name="uq_practice_activity_run_problem",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -75,6 +83,9 @@ class PracticeActivity(Base):
     bank_item_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("question_bank_items.id", ondelete="CASCADE"), nullable=False,
     )
+    # One practice or learn run (client-generated). Groups a run's rows;
+    # rows from before runs existed were backfilled one id per batch.
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, default=uuid.uuid4)
     # "practice" | "learn". See VALID_MODES.
     mode: Mapped[str] = mapped_column(String(16), nullable=False)
     # practice → "first_try" | "retry" | "revealed"; learn → "completed".

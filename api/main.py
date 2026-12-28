@@ -29,6 +29,7 @@ from api.routes.integrity_resolve import router as integrity_resolve_router
 from api.routes.practice import router as practice_router
 from api.routes.privacy_retention import router as privacy_retention_router
 from api.routes.school_student_practice import router as school_student_router
+from api.routes.school_student_practice_activity import router as school_student_practice_activity_router
 from api.routes.session import router as session_router
 from api.routes.teacher import router as teacher_router
 from api.routes.weak_spots import router as weak_spots_router
@@ -180,6 +181,7 @@ app.include_router(webhook_router, prefix="/v1")
 app.include_router(contact_router, prefix="/v1")
 app.include_router(teacher_router, prefix="/v1")
 app.include_router(school_student_router, prefix="/v1")
+app.include_router(school_student_practice_activity_router, prefix="/v1")
 app.include_router(integrity_router, prefix="/v1")
 app.include_router(integrity_resolve_router, prefix="/v1")
 app.include_router(weak_spots_router, prefix="/v1")

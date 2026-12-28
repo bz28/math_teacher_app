@@ -27,6 +27,12 @@ const DEBUG: NavItem[] = [
   { to: "/accuracy", label: "Accuracy" },
 ];
 
+// LEARNING is whether what we built for students is used, and whether it
+// goes with better work.
+const LEARNING: NavItem[] = [
+  { to: "/practice", label: "Practice" },
+];
+
 const MONEY: NavItem[] = [
   { to: "/costs", label: "Costs" },
 ];
@@ -159,6 +165,21 @@ export default function Layout() {
         <div className="nav-section-label">Debug</div>
         <div className="nav-primary">
           {DEBUG.map((n) => (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              className={({ isActive }) =>
+                `nav-link nav-link-primary ${isActive ? "active" : ""}`
+              }
+            >
+              {n.label}
+            </NavLink>
+          ))}
+        </div>
+
+        <div className="nav-section-label">Learning</div>
+        <div className="nav-primary">
+          {LEARNING.map((n) => (
             <NavLink
               key={n.to}
               to={n.to}
