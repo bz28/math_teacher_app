@@ -127,7 +127,8 @@ async def test_second_pass_has_nothing_to_do(world: dict[str, Any]) -> None:
         await run_retention(s, now=NOW)
     async with get_session_factory()() as s:
         assert await run_retention(s, now=NOW) == {
-            "rolled_up": 0, "deidentified": 0, "text_deleted": 0, "prompts_deidentified": 0,
+            "rolled_up": 0, "deidentified": 0, "text_deleted": 0, "prompts_deidentified": 0, "schools_failed": 0,
+            "prompts_failed": 0,
         }
 
 
@@ -159,7 +160,8 @@ async def test_endpoint_requires_the_operator_token(client: AsyncClient, _token:
     assert (await client.post(url, headers={"X-Grading-Token": "wrong"})).status_code == 401
     r = await client.post(url, headers={"X-Grading-Token": _token})
     assert r.status_code == 200
-    assert set(r.json()) == {"rolled_up", "deidentified", "text_deleted", "prompts_deidentified"}
+    assert set(r.json()) == {"rolled_up", "deidentified", "text_deleted", "prompts_deidentified",
+                           "schools_failed", "prompts_failed"}
 
 
 async def test_endpoint_unconfigured_is_503(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -425,3 +427,181 @@ async def test_a_prompt_no_pass_noted_still_loses_emails_and_phones(world: dict[
     kept = await _payload(prompt.id)
     assert kept.text == f"Questions to the teacher at {NAME_PLACEHOLDER} or {NAME_PLACEHOLDER}."
     assert kept.deidentified_at is not None
+
+
+async def _two_prompts_scrubbing_alike(school_id: uuid.UUID | None, **links: Any) -> list[Any]:
+    """Two distinct old prompts one source used, which scrub to the same text."""
+    prompts = [await _prompt("Notes from ms.t@radnor.org"), await _prompt("Notes from mr.k@radnor.org")]
+    async with get_session_factory()() as s:
+        s.add_all([_call(OLD, f"grade {i}", school_id=school_id, system_prompt_id=p.id, **links)
+                   for i, p in enumerate(prompts)])
+        await s.commit()
+    return prompts
+
+
+async def test_a_school_with_several_old_prompts_is_noted_and_scrubbed(world: dict[str, Any]) -> None:
+    """The daily 500 since 2026-12-23: a school whose old calls used two or
+    more prompts. The notes are inserted from a SELECT, which must give each
+    row an id of its own (a Python-side default is rendered once, as one
+    bound value, for every row: duplicate key on llm_payload_sources_pkey)."""
+    ids = await _seed(world)
+    prompts = await _two_prompts_scrubbing_alike(ids["school_id"])
+    async with get_session_factory()() as s:
+        counts = await run_retention(s, now=NOW)
+    assert counts["prompts_deidentified"] == 2
+    kept = [await _payload(p.id) for p in prompts]
+    assert {k.text for k in kept} == {f"Notes from {NAME_PLACEHOLDER}"}
+    assert all(k.deidentified_at is not None for k in kept)
+    assert kept[0].sha256 != kept[1].sha256  # identical scrubbed text, two rows, no collision
+    async with get_session_factory()() as s:
+        assert (await run_retention(s, now=NOW))["prompts_deidentified"] == 0
+
+
+async def test_a_person_with_no_school_and_several_old_prompts(world: dict[str, Any]) -> None:
+    """The same multi-row note insert on the no-school paths (1b and 1c)."""
+    await _seed(world)
+    mine = await _two_prompts_scrubbing_alike(None, user_id=world["outsider_id"])
+    nobodys = [await _prompt("Ask ms.t@radnor.org"), await _prompt("Ask mr.k@radnor.org")]
+    async with get_session_factory()() as s:
+        s.add_all([_call(OLD, "x", system_prompt_id=p.id) for p in nobodys])
+        await s.commit()
+    async with get_session_factory()() as s:
+        counts = await run_retention(s, now=NOW)
+    assert counts["prompts_deidentified"] == 4
+    assert all([(await _payload(p.id)).deidentified_at is not None for p in [*mine, *nobodys]])
+
+
+async def test_a_prompt_scrubbing_to_text_already_stored_keeps_both_rows(world: dict[str, Any]) -> None:
+    """A prompt whose scrubbed text is already a stored prompt (one a live
+    call sends) is re-keyed off its own id, so neither row is disturbed."""
+    import hashlib
+
+    from api.models.llm_payload import LLMPayload
+
+    ids = await _seed(world)
+    scrubbed = f"Notes from {NAME_PLACEHOLDER}"
+    async with get_session_factory()() as s:
+        existing = LLMPayload(sha256=hashlib.sha256(scrubbed.encode()).hexdigest(), text=scrubbed,
+                              char_len=len(scrubbed), kind="system_prompt", function="ai_grading")
+        s.add(existing)
+        await s.flush()
+        s.add(_call(RECENT, "live", school_id=ids["school_id"], system_prompt_id=existing.id))
+        await s.commit()
+    prompts = await _two_prompts_scrubbing_alike(ids["school_id"])
+    async with get_session_factory()() as s:
+        await run_retention(s, now=NOW)
+    shas = {(await _payload(p.id)).sha256 for p in prompts}
+    assert len(shas) == 2 and existing.sha256 not in shas
+    assert (await _payload(existing.id)).deidentified_at is None  # still live, untouched
+
+
+async def test_a_pass_left_unfinished_completes_on_the_next_run(world: dict[str, Any]) -> None:
+    """A pass that failed after committing some schools (their calls stamped
+    and their prompt notes kept, the prompt step never reached) is picked
+    up by the next run: the notes are used, not inserted again."""
+    from sqlalchemy import func
+
+    from api.core import ai_log_retention
+    from api.models.llm_payload import LLMPayloadSource
+
+    ids = await _seed(world)
+    prompts = await _two_prompts_scrubbing_alike(ids["school_id"])
+
+    async def fail(*_: Any, **__: Any) -> int:
+        raise RuntimeError("the pass died before the prompt step")
+
+    mp = pytest.MonkeyPatch()
+    mp.setattr(ai_log_retention, "_deidentify_prompts", fail)
+    try:
+        async with get_session_factory()() as s:
+            with pytest.raises(RuntimeError):
+                await run_retention(s, now=NOW)
+    finally:
+        mp.undo()
+    async with get_session_factory()() as s:
+        notes = (await s.execute(select(func.count()).select_from(LLMPayloadSource))).scalar()
+    assert notes == 2  # one per prompt, committed with the school
+    async with get_session_factory()() as s:
+        counts = await run_retention(s, now=NOW)
+    assert counts["prompts_deidentified"] == 2 and counts["deidentified"] == 0
+    assert all([(await _payload(p.id)).deidentified_at is not None for p in prompts])
+    async with get_session_factory()() as s:
+        assert (await s.execute(select(func.count()).select_from(LLMPayloadSource))).scalar() == 0
+
+
+async def test_a_school_that_fails_does_not_hold_up_the_others(
+    client: AsyncClient, world: dict[str, Any], _token: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One school's failure rolls back that school alone: every other
+    school, and the prompt step, still go through, the endpoint answers 500
+    with the counts, and the next pass finishes the failed school."""
+    from api.core.ai_log_retention import _Rosters
+
+    ids = await _seed(world)
+    async with get_session_factory()() as s:
+        broken = School(name="Lower Merion", contact_name="L", contact_email="l@lm.org")
+        s.add(broken)
+        await s.commit()
+        broken_id = broken.id
+    healthy = await _two_prompts_scrubbing_alike(ids["school_id"])
+    stuck = await _prompt("Notes from ms.t@radnor.org, for Lower Merion")
+    async with get_session_factory()() as s:
+        stuck_call = _call(OLD, "grade it", school_id=broken_id, system_prompt_id=stuck.id)
+        s.add(stuck_call)
+        await s.commit()
+
+    real = _Rosters.school
+
+    async def school(self: Any, school_id: uuid.UUID) -> Any:
+        if school_id == broken_id:
+            raise RuntimeError("roster read failed")
+        return await real(self, school_id)
+
+    monkeypatch.setattr(_Rosters, "school", school)
+    r = await client.post("/v1/internal/privacy/retention", headers={"X-Grading-Token": _token})
+    assert r.status_code == 500
+    counts = r.json()["detail"]
+    assert counts["schools_failed"] == 1 and counts["prompts_deidentified"] == 2
+    assert counts["prompts_failed"] == 0
+    assert (await _call_row(ids["teacher_old"])).deidentified_at is not None
+    assert all([(await _payload(p.id)).deidentified_at is not None for p in healthy])
+    assert (await _call_row(stuck_call.id)).school_id == broken_id  # rolled back, still pending
+    assert (await _payload(stuck.id)).text == stuck.text  # its prompt still live, untouched
+
+    monkeypatch.setattr(_Rosters, "school", real)
+    r = await client.post("/v1/internal/privacy/retention", headers={"X-Grading-Token": _token})
+    assert r.status_code == 200 and r.json()["schools_failed"] == 0 and r.json()["prompts_deidentified"] == 1
+    assert (await _payload(stuck.id)).text == f"Notes from {NAME_PLACEHOLDER}, for {NAME_PLACEHOLDER}"
+
+
+async def test_a_stored_prompt_that_fails_does_not_hold_up_the_others(
+    world: dict[str, Any], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The prompt step commits per prompt: one that fails is rolled back and
+    counted, the rest are stamped, and the next pass finishes it. The log
+    line names no one (a database error's text carries the roster names)."""
+    from api.core import ai_log_retention
+
+    ids = await _seed(world)
+    prompts = await _two_prompts_scrubbing_alike(ids["school_id"])
+    real = ai_log_retention.deidentify_system_prompts
+    broken = prompts[0].id
+
+    async def scrub(db: Any, payload_ids: list[uuid.UUID], *a: Any, **kw: Any) -> int:
+        if payload_ids == [broken]:
+            raise RuntimeError("regexp failed on Ava Thompson")
+        return await real(db, payload_ids, *a, **kw)
+
+    monkeypatch.setattr(ai_log_retention, "deidentify_system_prompts", scrub)
+    async with get_session_factory()() as s:
+        counts = await run_retention(s, now=NOW)
+    assert counts["prompts_failed"] == 1 and counts["prompts_deidentified"] == 1
+    assert (await _payload(broken)).deidentified_at is None
+    assert (await _payload(prompts[1].id)).deidentified_at is not None
+    assert "Ava" not in caplog.text and "RuntimeError" in caplog.text
+
+    monkeypatch.setattr(ai_log_retention, "deidentify_system_prompts", real)
+    async with get_session_factory()() as s:
+        counts = await run_retention(s, now=NOW)
+    assert counts["prompts_failed"] == 0 and counts["prompts_deidentified"] == 1
+    assert (await _payload(broken)).text == f"Notes from {NAME_PLACEHOLDER}"
