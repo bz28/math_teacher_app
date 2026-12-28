@@ -10,7 +10,7 @@ per call type and model. There is deliberately no student column.
 import uuid
 from datetime import date
 
-from sqlalchemy import BigInteger, Boolean, Date, Float, ForeignKey, Integer, String
+from sqlalchemy import BigInteger, Boolean, Date, Float, ForeignKey, Integer, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -20,7 +20,12 @@ from api.database import Base
 class LLMCostDaily(Base):
     __tablename__ = "llm_cost_daily"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # The database's id, with no Python-side default: rows are inserted
+    # from a SELECT, where SQLAlchemy renders a Python default as one bound
+    # value shared by every row (the llm_payload_sources bug).
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=func.gen_random_uuid(),
+    )
     # The UTC day the calls were made: the same day edges as the Spend
     # chart's buckets.
     day: Mapped[date] = mapped_column(Date, nullable=False, index=True)

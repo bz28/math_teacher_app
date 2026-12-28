@@ -28,7 +28,7 @@ import uuid
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import ColumnElement, Text, cast, delete, exists, func, or_, select, update
+from sqlalchemy import ColumnElement, Text, and_, case, cast, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import ARRAY, array
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -109,8 +109,20 @@ def still_linked() -> ColumnElement[bool]:
         LLMCall.deidentified_at.is_(None),
         LLMCall.school_id.is_not(None),
         LLMCall.generation_job_id.is_not(None),
-        LLMCall.call_metadata.op("?|")(cast(array(LINK_KEYS), ARRAY(Text))),
+        and_(_metadata_is_object(), LLMCall.call_metadata.op("?|")(_link_keys())),
     )
+
+
+def _link_keys() -> ColumnElement[Any]:
+    return cast(array(LINK_KEYS), ARRAY(Text))
+
+
+def _metadata_is_object() -> ColumnElement[bool]:
+    """Only a jsonb object has link keys. `-` on any other jsonb (the
+    literal null an explicit None stored before the column took
+    none_as_null) raises "cannot delete from scalar", and `?|` is true for
+    a jsonb string that is a key's name, which `-` would never clear."""
+    return func.jsonb_typeof(LLMCall.call_metadata) == "object"
 
 
 def exact_pattern(phrases: Iterable[str | None], *, min_len: int = 4) -> str | None:
@@ -166,7 +178,10 @@ async def deidentify_llm_calls(
     if for_evals:
         values["school_id"] = None
         values["generation_job_id"] = None
-        values["call_metadata"] = LLMCall.call_metadata.op("-")(cast(array(LINK_KEYS), ARRAY(Text)))
+        values["call_metadata"] = case(
+            (_metadata_is_object(), LLMCall.call_metadata.op("-")(_link_keys())),
+            else_=LLMCall.call_metadata,
+        )
         patterns = eval_patterns(names, phrases)
     if patterns:
         values["input_text"] = _scrubbed(LLMCall.input_text, patterns)
@@ -178,6 +193,20 @@ async def deidentify_llm_calls(
         .execution_options(synchronize_session=False)
     )
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
+
+
+async def scrub_llm_call_text(db: AsyncSession, condition: ColumnElement[bool], patterns: list[str]) -> None:
+    """Replace `patterns` in the matching calls' logged text, and nothing
+    else: links and the stamp stay for `deidentify_llm_calls` to clear once
+    every person a call names has been scrubbed from it."""
+    if not patterns:
+        return
+    await db.execute(
+        update(LLMCall).where(condition)
+        .values(input_text=_scrubbed(LLMCall.input_text, patterns),
+                output_text=_scrubbed(LLMCall.output_text, patterns))
+        .execution_options(synchronize_session=False)
+    )
 
 
 # Patterns per UPDATE when scrubbing a stored prompt: a template retired

@@ -41,13 +41,21 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import ColumnElement, and_, delete, exists, insert, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.core.deidentify import deidentify_llm_calls, deidentify_system_prompts, live_prompts, still_linked
+from api.core.deidentify import (
+    deidentify_llm_calls,
+    deidentify_system_prompts,
+    eval_patterns,
+    live_prompts,
+    scrub_llm_call_text,
+    still_linked,
+)
 from api.core.llm_cost_rollup import day_start, roll_up_before
 from api.models.assignment import Assignment, Submission
 from api.models.course import Course, CourseTeacher
@@ -64,18 +72,18 @@ logger = logging.getLogger(__name__)
 
 
 async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[str, int]:
-    """One pass. Commits per school, and per stored prompt, so a large
-    backlog makes steady progress. A school or a prompt that fails is rolled
-    back, logged and counted (`schools_failed`, `prompts_failed`; the
-    endpoint then answers 500) while the rest go on, and the next pass takes
-    it up again: a failed school's calls stay pending, so its prompts stay
-    live and untouched."""
+    """One pass. Commits per school, per person with no school, and per
+    stored prompt, so a large backlog makes steady progress. One that fails
+    is rolled back, logged and counted (`schools_failed`,
+    `unschooled_failed`, `prompts_failed`; the endpoint then answers 500)
+    while the rest go on, and the next pass takes it up again: its calls
+    stay pending, so their prompts stay live and untouched."""
     now = now or datetime.now(UTC)
     cutoff = day_start((now - DEIDENTIFY_AFTER).astimezone(UTC).date())
     counts = {
         "rolled_up": await roll_up_before(db, cutoff),
         "deidentified": 0, "text_deleted": 0, "prompts_deidentified": 0,
-        "schools_failed": 0, "prompts_failed": 0,
+        "schools_failed": 0, "unschooled_failed": 0, "prompts_failed": 0,
     }
     await db.commit()
 
@@ -111,41 +119,42 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
     )).scalars().all()
     for school_id in school_ids:
         assert school_id is not None
-        try:
-            counts["deidentified"] += await _deidentify_school(
-                db, rosters, school_id, and_(pending, LLMCall.school_id == school_id),
-                opted_in=school_id in opted_ids,
-            )
-        except Exception as exc:
-            await db.rollback()
-            _log_failure("school", school_id, exc)
+        this_school = and_(pending, LLMCall.school_id == school_id)
+        done = await _own_transaction(db, "school", school_id, lambda: _deidentify_school(
+            db, rosters, school_id, this_school, opted_in=school_id in opted_ids))
+        if done is None:
             counts["schools_failed"] += 1
+        else:
+            counts["deidentified"] += done
 
-    # 1b. Calls with no school: scrub the student each is linked to.
+    # 1b. Calls with no school: scrub from each the names of every person it
+    # is linked to (a teacher's call on a student's submission names both),
+    # without clearing links yet, so the next person's calls are still found.
     unschooled = and_(pending, LLMCall.school_id.is_(None))
     people = (await db.execute(
-        select(User).where(or_(
+        select(User.id, User.name, User.email).where(or_(
             User.id.in_(select(LLMCall.user_id).where(unschooled)),
             User.id.in_(select(Session.user_id).where(
                 Session.id.in_(select(LLMCall.session_id).where(unschooled)))),
             User.id.in_(select(Submission.student_id).where(
                 Submission.id.in_(select(LLMCall.submission_id).where(unschooled)))),
         ))
-    )).scalars().all()
-    for person in people:
-        theirs = and_(unschooled, or_(
-            LLMCall.user_id == person.id,
-            LLMCall.session_id.in_(select(Session.id).where(Session.user_id == person.id)),
-            LLMCall.submission_id.in_(select(Submission.id).where(Submission.student_id == person.id)),
-        ))
-        await _note_prompt_sources(db, theirs, user_id=person.id)
-        counts["deidentified"] += await deidentify_llm_calls(
-            db, theirs, names=[person.name, person.email], for_evals=True,
-        )
-    # 1c. Whatever is left names no student we know: clear their links, stamp it.
-    await _note_prompt_sources(db, unschooled)
-    counts["deidentified"] += await deidentify_llm_calls(db, unschooled, for_evals=True)
-    await db.commit()
+    )).all()
+    failed: list[uuid.UUID] = []
+    for person_id, name, email in people:
+        theirs = and_(unschooled, _linked_to([person_id]))
+        if await _own_transaction(db, "person", person_id,
+                                  lambda: _scrub_person(db, theirs, person_id, [name, email])) is None:
+            failed.append(person_id)
+    counts["unschooled_failed"] = len(failed)
+    # 1c. Then clear every no-school call's links and stamp it, but not a
+    # failed person's: their name is still in the text, so the next pass.
+    rest = and_(unschooled, ~LLMCall.id.in_(select(LLMCall.id).where(_linked_to(failed)))) if failed else unschooled
+    done = await _own_transaction(db, "no-school calls", None, lambda: _stamp_unschooled(db, rest))
+    if done is None:
+        counts["unschooled_failed"] += 1
+    else:
+        counts["deidentified"] += done
 
     # 1d. Stored system prompts only de-identified calls use any more: the
     # same scrub, with every roster any of their calls came from (a prompt
@@ -157,11 +166,50 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
     return counts
 
 
+async def _own_transaction(
+    db: AsyncSession, what: str, key: uuid.UUID | None, work: Callable[[], Awaitable[int]],
+) -> int | None:
+    """Run one unit of the pass and commit it; on failure roll back just it,
+    log it and return None, so the rest of the pass goes on. Logged by the
+    error's type only: a database error's text carries the statement's
+    parameters, which here are the roster's names."""
+    try:
+        done = await work()
+        await db.commit()
+        return done
+    except Exception as exc:
+        await db.rollback()
+        logger.error("AI log retention failed for %s %s (%s); the next pass retries it",
+                     what, key or "", type(exc).__name__)
+        return None
+
+
+def _linked_to(people: list[uuid.UUID]) -> ColumnElement[bool]:
+    return or_(
+        LLMCall.user_id.in_(people),
+        LLMCall.session_id.in_(select(Session.id).where(Session.user_id.in_(people))),
+        LLMCall.submission_id.in_(select(Submission.id).where(Submission.student_id.in_(people))),
+    )
+
+
+async def _scrub_person(
+    db: AsyncSession, theirs: ColumnElement[bool], person_id: uuid.UUID, names: list[str | None],
+) -> int:
+    await _note_prompt_sources(db, theirs, user_id=person_id)
+    await scrub_llm_call_text(db, theirs, eval_patterns(names))
+    return 0
+
+
+async def _stamp_unschooled(db: AsyncSession, calls: ColumnElement[bool]) -> int:
+    await _note_prompt_sources(db, calls)
+    return await deidentify_llm_calls(db, calls, for_evals=True)
+
+
 async def _deidentify_school(
     db: AsyncSession, rosters: _Rosters, school_id: uuid.UUID, this_school: ColumnElement[bool],
     *, opted_in: bool,
 ) -> int:
-    """Step 1a for one school, committed as one unit: scrub everyone in its roster."""
+    """Step 1a for one school: scrub everyone in its roster."""
     names, phrases = await rosters.school(school_id)
     if opted_in:
         await db.execute(
@@ -170,9 +218,7 @@ async def _deidentify_school(
             .execution_options(synchronize_session=False)
         )
     await _note_prompt_sources(db, this_school, school_id=school_id)
-    done = await deidentify_llm_calls(db, this_school, names, for_evals=True, phrases=phrases)
-    await db.commit()
-    return done
+    return await deidentify_llm_calls(db, this_school, names, for_evals=True, phrases=phrases)
 
 
 class _Rosters:
@@ -236,7 +282,7 @@ async def _deidentify_prompt(
     db: AsyncSession, rosters: _Rosters, payload_id: uuid.UUID,
     found: set[tuple[uuid.UUID | None, uuid.UUID | None]],
 ) -> int:
-    """One prompt, with every source's names, committed as one unit."""
+    """One prompt, with every source's names."""
     names: list[str | None] = []
     phrases: list[str] = []
     for school_id, user_id in found:
@@ -246,16 +292,7 @@ async def _deidentify_prompt(
             phrases += p
         if user_id is not None:
             names += await rosters.person(user_id)
-    stamped = await deidentify_system_prompts(db, [payload_id], names, phrases)
-    await db.commit()
-    return stamped
-
-
-def _log_failure(what: str, key: uuid.UUID, exc: Exception) -> None:
-    """The error's type only: a database error's text carries the statement's
-    parameters, which here are the roster's names."""
-    logger.error("AI log retention failed for %s %s (%s); the next pass retries it",
-                 what, key, type(exc).__name__)
+    return await deidentify_system_prompts(db, [payload_id], names, phrases)
 
 
 async def _deidentify_prompts(db: AsyncSession, rosters: _Rosters, cutoff: datetime) -> tuple[int, int]:
@@ -273,12 +310,12 @@ async def _deidentify_prompts(db: AsyncSession, rosters: _Rosters, cutoff: datet
     stamped = 0
     failed = 0
     for payload_id, found in sources.items():
-        try:
-            stamped += await _deidentify_prompt(db, rosters, payload_id, found)
-        except Exception as exc:
-            await db.rollback()
-            _log_failure("stored prompt", payload_id, exc)
+        done = await _own_transaction(db, "stored prompt", payload_id,
+                                      lambda: _deidentify_prompt(db, rosters, payload_id, found))
+        if done is None:
             failed += 1
+        else:
+            stamped += done
     # A prompt no pass noted (its calls carried no link left to note, such
     # as an account delete's): emails, phones and nothing else to go by.
     unnoted = (await db.execute(
