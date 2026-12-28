@@ -39,6 +39,7 @@ First, **delete text** for schools that opted in (`ai_log_retention_days`):
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -59,14 +60,22 @@ from api.models.user import User
 
 DEIDENTIFY_AFTER = timedelta(days=60)
 
+logger = logging.getLogger(__name__)
+
 
 async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[str, int]:
-    """One pass. Commits per school so a large backlog makes steady progress."""
+    """One pass. Commits per school, and per stored prompt, so a large
+    backlog makes steady progress. A school or a prompt that fails is rolled
+    back, logged and counted (`schools_failed`, `prompts_failed`; the
+    endpoint then answers 500) while the rest go on, and the next pass takes
+    it up again: a failed school's calls stay pending, so its prompts stay
+    live and untouched."""
     now = now or datetime.now(UTC)
     cutoff = day_start((now - DEIDENTIFY_AFTER).astimezone(UTC).date())
     counts = {
         "rolled_up": await roll_up_before(db, cutoff),
         "deidentified": 0, "text_deleted": 0, "prompts_deidentified": 0,
+        "schools_failed": 0, "prompts_failed": 0,
     }
     await db.commit()
 
@@ -102,19 +111,15 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
     )).scalars().all()
     for school_id in school_ids:
         assert school_id is not None
-        names, phrases = await rosters.school(school_id)
-        this_school = and_(pending, LLMCall.school_id == school_id)
-        if school_id in opted_ids:
-            await db.execute(
-                update(LLMCall).where(this_school)
-                .values(input_text=None, output_text=None)
-                .execution_options(synchronize_session=False)
+        try:
+            counts["deidentified"] += await _deidentify_school(
+                db, rosters, school_id, and_(pending, LLMCall.school_id == school_id),
+                opted_in=school_id in opted_ids,
             )
-        await _note_prompt_sources(db, this_school, school_id=school_id)
-        counts["deidentified"] += await deidentify_llm_calls(
-            db, this_school, names, for_evals=True, phrases=phrases,
-        )
-        await db.commit()
+        except Exception as exc:
+            await db.rollback()
+            _log_failure("school", school_id, exc)
+            counts["schools_failed"] += 1
 
     # 1b. Calls with no school: scrub the student each is linked to.
     unschooled = and_(pending, LLMCall.school_id.is_(None))
@@ -146,10 +151,28 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
     # same scrub, with every roster any of their calls came from (a prompt
     # can be shared by two schools, or by a school's call and a call whose
     # student had no school stamp), then kept and stamped.
-    counts["prompts_deidentified"] = await _deidentify_prompts(db, rosters, cutoff)
+    counts["prompts_deidentified"], counts["prompts_failed"] = await _deidentify_prompts(db, rosters, cutoff)
     await db.commit()
 
     return counts
+
+
+async def _deidentify_school(
+    db: AsyncSession, rosters: _Rosters, school_id: uuid.UUID, this_school: ColumnElement[bool],
+    *, opted_in: bool,
+) -> int:
+    """Step 1a for one school, committed as one unit: scrub everyone in its roster."""
+    names, phrases = await rosters.school(school_id)
+    if opted_in:
+        await db.execute(
+            update(LLMCall).where(this_school)
+            .values(input_text=None, output_text=None)
+            .execution_options(synchronize_session=False)
+        )
+    await _note_prompt_sources(db, this_school, school_id=school_id)
+    done = await deidentify_llm_calls(db, this_school, names, for_evals=True, phrases=phrases)
+    await db.commit()
+    return done
 
 
 class _Rosters:
@@ -209,10 +232,36 @@ async def _note_prompt_sources(
     )
 
 
-async def _deidentify_prompts(db: AsyncSession, rosters: _Rosters, cutoff: datetime) -> int:
+async def _deidentify_prompt(
+    db: AsyncSession, rosters: _Rosters, payload_id: uuid.UUID,
+    found: set[tuple[uuid.UUID | None, uuid.UUID | None]],
+) -> int:
+    """One prompt, with every source's names, committed as one unit."""
+    names: list[str | None] = []
+    phrases: list[str] = []
+    for school_id, user_id in found:
+        if school_id is not None:
+            n, p = await rosters.school(school_id)
+            names += n
+            phrases += p
+        if user_id is not None:
+            names += await rosters.person(user_id)
+    stamped = await deidentify_system_prompts(db, [payload_id], names, phrases)
+    await db.commit()
+    return stamped
+
+
+def _log_failure(what: str, key: uuid.UUID, exc: Exception) -> None:
+    """The error's type only: a database error's text carries the statement's
+    parameters, which here are the roster's names."""
+    logger.error("AI log retention failed for %s %s (%s); the next pass retries it",
+                 what, key, type(exc).__name__)
+
+
+async def _deidentify_prompts(db: AsyncSession, rosters: _Rosters, cutoff: datetime) -> tuple[int, int]:
     """Scrub each prompt only de-identified calls use, with every source's
     names, and drop the notes of prompts that are done. Live prompts are
-    skipped before any roster is read."""
+    skipped before any roster is read. Returns (stamped, failed)."""
     dead = and_(LLMPayload.kind == "system_prompt", LLMPayload.deidentified_at.is_(None), ~live_prompts())
     notes = (await db.execute(
         select(LLMPayloadSource.payload_id, LLMPayloadSource.school_id, LLMPayloadSource.user_id).distinct()
@@ -222,18 +271,14 @@ async def _deidentify_prompts(db: AsyncSession, rosters: _Rosters, cutoff: datet
     for payload_id, school_id, user_id in notes:
         sources.setdefault(payload_id, set()).add((school_id, user_id))
     stamped = 0
+    failed = 0
     for payload_id, found in sources.items():
-        names: list[str | None] = []
-        phrases: list[str] = []
-        for school_id, user_id in found:
-            if school_id is not None:
-                n, p = await rosters.school(school_id)
-                names += n
-                phrases += p
-            if user_id is not None:
-                names += await rosters.person(user_id)
-        stamped += await deidentify_system_prompts(db, [payload_id], names, phrases)
-        await db.commit()
+        try:
+            stamped += await _deidentify_prompt(db, rosters, payload_id, found)
+        except Exception as exc:
+            await db.rollback()
+            _log_failure("stored prompt", payload_id, exc)
+            failed += 1
     # A prompt no pass noted (its calls carried no link left to note, such
     # as an account delete's): emails, phones and nothing else to go by.
     unnoted = (await db.execute(
@@ -245,4 +290,4 @@ async def _deidentify_prompts(db: AsyncSession, rosters: _Rosters, cutoff: datet
     # Notes are only needed until their prompt is stamped.
     await db.execute(delete(LLMPayloadSource).where(LLMPayloadSource.payload_id.in_(
         select(LLMPayload.id).where(LLMPayload.deidentified_at.is_not(None)))))
-    return stamped
+    return stamped, failed
