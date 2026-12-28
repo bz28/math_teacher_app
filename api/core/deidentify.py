@@ -28,7 +28,7 @@ import uuid
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import ColumnElement, Text, cast, delete, exists, func, or_, select, update
+from sqlalchemy import ColumnElement, Text, and_, case, cast, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import ARRAY, array
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -109,8 +109,15 @@ def still_linked() -> ColumnElement[bool]:
         LLMCall.deidentified_at.is_(None),
         LLMCall.school_id.is_not(None),
         LLMCall.generation_job_id.is_not(None),
-        LLMCall.call_metadata.op("?|")(cast(array(LINK_KEYS), ARRAY(Text))),
+        and_(_metadata_is_object(), LLMCall.call_metadata.op("?|")(cast(array(LINK_KEYS), ARRAY(Text)))),
     )
+
+
+def _metadata_is_object() -> ColumnElement[bool]:
+    """Only a jsonb object has keys to strip: `-` on any other jsonb (the
+    literal null that an explicit None stored before the column took
+    none_as_null) raises "cannot delete from scalar"."""
+    return func.jsonb_typeof(LLMCall.call_metadata) == "object"
 
 
 def exact_pattern(phrases: Iterable[str | None], *, min_len: int = 4) -> str | None:
@@ -166,7 +173,10 @@ async def deidentify_llm_calls(
     if for_evals:
         values["school_id"] = None
         values["generation_job_id"] = None
-        values["call_metadata"] = LLMCall.call_metadata.op("-")(cast(array(LINK_KEYS), ARRAY(Text)))
+        values["call_metadata"] = case(
+            (_metadata_is_object(), LLMCall.call_metadata.op("-")(cast(array(LINK_KEYS), ARRAY(Text)))),
+            else_=LLMCall.call_metadata,
+        )
         patterns = eval_patterns(names, phrases)
     if patterns:
         values["input_text"] = _scrubbed(LLMCall.input_text, patterns)

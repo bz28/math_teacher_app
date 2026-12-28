@@ -64,18 +64,18 @@ logger = logging.getLogger(__name__)
 
 
 async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[str, int]:
-    """One pass. Commits per school, and per stored prompt, so a large
-    backlog makes steady progress. A school or a prompt that fails is rolled
-    back, logged and counted (`schools_failed`, `prompts_failed`; the
-    endpoint then answers 500) while the rest go on, and the next pass takes
-    it up again: a failed school's calls stay pending, so its prompts stay
-    live and untouched."""
+    """One pass. Commits per school, per person with no school, and per
+    stored prompt, so a large backlog makes steady progress. One that fails
+    is rolled back, logged and counted (`schools_failed`,
+    `unschooled_failed`, `prompts_failed`; the endpoint then answers 500)
+    while the rest go on, and the next pass takes it up again: its calls
+    stay pending, so their prompts stay live and untouched."""
     now = now or datetime.now(UTC)
     cutoff = day_start((now - DEIDENTIFY_AFTER).astimezone(UTC).date())
     counts = {
         "rolled_up": await roll_up_before(db, cutoff),
         "deidentified": 0, "text_deleted": 0, "prompts_deidentified": 0,
-        "schools_failed": 0, "prompts_failed": 0,
+        "schools_failed": 0, "unschooled_failed": 0, "prompts_failed": 0,
     }
     await db.commit()
 
@@ -123,29 +123,45 @@ async def run_retention(db: AsyncSession, now: datetime | None = None) -> dict[s
 
     # 1b. Calls with no school: scrub the student each is linked to.
     unschooled = and_(pending, LLMCall.school_id.is_(None))
+    # Plain rows, not User objects: a rollback below expires those.
     people = (await db.execute(
-        select(User).where(or_(
+        select(User.id, User.name, User.email).where(or_(
             User.id.in_(select(LLMCall.user_id).where(unschooled)),
             User.id.in_(select(Session.user_id).where(
                 Session.id.in_(select(LLMCall.session_id).where(unschooled)))),
             User.id.in_(select(Submission.student_id).where(
                 Submission.id.in_(select(LLMCall.submission_id).where(unschooled)))),
         ))
-    )).scalars().all()
-    for person in people:
+    )).all()
+    for person_id, name, email in people:
         theirs = and_(unschooled, or_(
-            LLMCall.user_id == person.id,
-            LLMCall.session_id.in_(select(Session.id).where(Session.user_id == person.id)),
-            LLMCall.submission_id.in_(select(Submission.id).where(Submission.student_id == person.id)),
+            LLMCall.user_id == person_id,
+            LLMCall.session_id.in_(select(Session.id).where(Session.user_id == person_id)),
+            LLMCall.submission_id.in_(select(Submission.id).where(Submission.student_id == person_id)),
         ))
-        await _note_prompt_sources(db, theirs, user_id=person.id)
-        counts["deidentified"] += await deidentify_llm_calls(
-            db, theirs, names=[person.name, person.email], for_evals=True,
-        )
-    # 1c. Whatever is left names no student we know: clear their links, stamp it.
-    await _note_prompt_sources(db, unschooled)
-    counts["deidentified"] += await deidentify_llm_calls(db, unschooled, for_evals=True)
-    await db.commit()
+        try:
+            await _note_prompt_sources(db, theirs, user_id=person_id)
+            done = await deidentify_llm_calls(db, theirs, names=[name, email], for_evals=True)
+            await db.commit()
+            counts["deidentified"] += done
+        except Exception as exc:
+            await db.rollback()
+            _log_failure("person", person_id, exc)
+            counts["unschooled_failed"] += 1
+    # 1c. Whatever is left names no student we know: clear their links, stamp
+    # it. Not while a person's calls are left over from 1b: this would stamp
+    # them with their name still in the text (and note their prompts with no
+    # roster), so the next pass does both.
+    if not counts["unschooled_failed"]:
+        try:
+            await _note_prompt_sources(db, unschooled)
+            done = await deidentify_llm_calls(db, unschooled, for_evals=True)
+            await db.commit()
+            counts["deidentified"] += done
+        except Exception as exc:
+            await db.rollback()
+            _log_failure("calls with", "no person", exc)
+            counts["unschooled_failed"] += 1
 
     # 1d. Stored system prompts only de-identified calls use any more: the
     # same scrub, with every roster any of their calls came from (a prompt
@@ -251,7 +267,7 @@ async def _deidentify_prompt(
     return stamped
 
 
-def _log_failure(what: str, key: uuid.UUID, exc: Exception) -> None:
+def _log_failure(what: str, key: object, exc: Exception) -> None:
     """The error's type only: a database error's text carries the statement's
     parameters, which here are the roster's names."""
     logger.error("AI log retention failed for %s %s (%s); the next pass retries it",

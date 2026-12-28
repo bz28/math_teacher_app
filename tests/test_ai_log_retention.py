@@ -128,7 +128,7 @@ async def test_second_pass_has_nothing_to_do(world: dict[str, Any]) -> None:
     async with get_session_factory()() as s:
         assert await run_retention(s, now=NOW) == {
             "rolled_up": 0, "deidentified": 0, "text_deleted": 0, "prompts_deidentified": 0, "schools_failed": 0,
-            "prompts_failed": 0,
+            "unschooled_failed": 0, "prompts_failed": 0,
         }
 
 
@@ -161,7 +161,7 @@ async def test_endpoint_requires_the_operator_token(client: AsyncClient, _token:
     r = await client.post(url, headers={"X-Grading-Token": _token})
     assert r.status_code == 200
     assert set(r.json()) == {"rolled_up", "deidentified", "text_deleted", "prompts_deidentified",
-                           "schools_failed", "prompts_failed"}
+                           "schools_failed", "unschooled_failed", "prompts_failed"}
 
 
 async def test_endpoint_unconfigured_is_503(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -605,3 +605,81 @@ async def test_a_stored_prompt_that_fails_does_not_hold_up_the_others(
         counts = await run_retention(s, now=NOW)
     assert counts["prompts_failed"] == 0 and counts["prompts_deidentified"] == 1
     assert (await _payload(broken)).text == f"Notes from {NAME_PLACEHOLDER}"
+
+
+async def _metadata_shapes(name: str, **links: Any) -> dict[str, uuid.UUID]:
+    """One old call per shape call_metadata takes in prod: SQL NULL, the
+    jsonb literal null (what an explicit None used to store), an object."""
+    from sqlalchemy import text
+
+    async with get_session_factory()() as s:
+        calls = {"sql_null": _call(OLD, f"{name} a", **links),
+                 "json_null": _call(OLD, f"{name} b", **links),
+                 "object": _call(OLD, f"{name} c", call_metadata={"student_id": "x", "phase": "p"}, **links)}
+        s.add_all(calls.values())
+        await s.flush()
+        await s.execute(text("UPDATE llm_calls SET call_metadata = NULL WHERE id = :i"), {"i": calls["sql_null"].id})
+        await s.execute(text("UPDATE llm_calls SET call_metadata = 'null'::jsonb WHERE id = :i"),
+                        {"i": calls["json_null"].id})
+        await s.commit()
+        return {k: c.id for k, c in calls.items()}
+
+
+@pytest.mark.parametrize("schooled", [True, False])
+async def test_calls_with_every_metadata_shape_are_deidentified(world: dict[str, Any], schooled: bool) -> None:
+    """The 500 after the notes fix: `call_metadata - keys` raises "cannot
+    delete from scalar" on the jsonb literal null, which 748 prod calls hold."""
+    ids = await _seed(world)
+    links = {"school_id": ids["school_id"]} if schooled else {"user_id": world["outsider_id"]}
+    name = "Ava Thompson" if schooled else "Omar Diaz"
+    shapes = await _metadata_shapes(name, **links)
+    async with get_session_factory()() as s:
+        counts = await run_retention(s, now=NOW)
+    assert counts["schools_failed"] == 0
+    for shape, call_id in shapes.items():
+        row = await _call_row(call_id)
+        assert row.deidentified_at is not None and row.school_id is None and row.user_id is None, shape
+        assert name not in (row.input_text or ""), shape
+    assert (await _call_row(shapes["object"])).call_metadata == {"phase": "p"}
+    async with get_session_factory()() as s:
+        assert (await run_retention(s, now=NOW))["deidentified"] == 0
+
+
+async def test_a_person_with_no_school_that_fails_does_not_hold_up_the_others(
+    world: dict[str, Any], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """1b commits per person. While one person's calls are left over, 1c
+    waits: it would stamp them with that person's name still in the text."""
+    from api.core import ai_log_retention
+
+    ids = await _seed(world)
+    async with get_session_factory()() as s:
+        other = User(email="lee.k@x.org", password_hash="x", grade_level=9, role="student", name="Lee Kim")
+        s.add(other)
+        await s.flush()
+        lee_call, nobody_call = (_call(OLD, "Lee Kim wrote x=3", user_id=other.id),
+                                 _call(OLD, "nobody's, mail a@b.org"))
+        s.add_all([lee_call, nobody_call])
+        await s.commit()
+    real = ai_log_retention.deidentify_llm_calls
+
+    async def scrub(db: Any, condition: Any, names: Any = (), **kw: Any) -> int:
+        if "Lee Kim" in list(names):
+            raise RuntimeError("failed on Lee Kim")
+        return await real(db, condition, names, **kw)
+
+    monkeypatch.setattr(ai_log_retention, "deidentify_llm_calls", scrub)
+    async with get_session_factory()() as s:
+        counts = await run_retention(s, now=NOW)
+    assert counts["unschooled_failed"] == 1
+    assert (await _call_row(ids["outsider_old"])).deidentified_at is not None  # Omar went through
+    assert (await _call_row(lee_call.id)).deidentified_at is None
+    assert (await _call_row(nobody_call.id)).deidentified_at is None  # 1c waited
+
+    monkeypatch.setattr(ai_log_retention, "deidentify_llm_calls", real)
+    async with get_session_factory()() as s:
+        counts = await run_retention(s, now=NOW)
+    assert counts["unschooled_failed"] == 0
+    lee = await _call_row(lee_call.id)
+    assert lee.deidentified_at is not None and lee.input_text == f"{NAME_PLACEHOLDER} wrote x=3"
+    assert (await _call_row(nobody_call.id)).input_text == f"nobody's, mail {NAME_PLACEHOLDER}"

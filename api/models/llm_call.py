@@ -119,8 +119,10 @@ class LLMCall(Base):
     # whatever's there as labeled chips — no consumer code needs to
     # know all possible keys at once. Column is named call_metadata
     # because `metadata` is reserved on SQLAlchemy's Base class.
+    # none_as_null: no metadata is SQL NULL, never the jsonb literal null
+    # (jsonb operators such as the retention pass's `-` raise on it).
     call_metadata: Mapped[dict[str, Any] | None] = mapped_column(
-        JSONB, nullable=True,
+        JSONB(none_as_null=True), nullable=True,
     )
 
     # When this call was de-identified (links cleared, known names

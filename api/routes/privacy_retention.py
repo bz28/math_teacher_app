@@ -27,7 +27,7 @@ async def ai_log_retention(
 ) -> dict[str, int]:
     """Run one retention pass; report how many calls it de-identified and
     how many had their text deleted for opted-in schools. 500, with the
-    same counts, when a school or a stored prompt failed (the others still went through)."""
+    same counts, when a school, a person or a stored prompt failed (the others still went through)."""
     token = settings.grading_drain_token
     if not token:
         raise HTTPException(
@@ -38,7 +38,7 @@ async def ai_log_retention(
     if not secrets.compare_digest(supplied, token.encode("utf-8")):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
     counts = await run_retention(db)
-    if counts["schools_failed"] or counts["prompts_failed"]:
+    if counts["schools_failed"] or counts["unschooled_failed"] or counts["prompts_failed"]:
         # The rest of the pass is done and committed; fail loudly so the
         # workflow goes red on what it couldn't finish.
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=counts)
